@@ -26,11 +26,8 @@ import {
   isPrecisionRequired,
   MAX_DEMARCHES_MESSAGE,
   NOMBRE_MAX_DEMARCHES,
-  removeDemarche,
-  replaceDemarche,
   TYPE_DEMARCHE_AUTRE,
   type CurrentDemarche,
-  type Demarche,
 } from "./demarche";
 import { OUI_NON } from "./oui-non";
 
@@ -260,31 +257,6 @@ describe("formatCancelAnnouncement", () => {
   });
 });
 
-describe("replaceDemarche", () => {
-  const salon: Demarche<TypeDemarche> = {
-    id: "a",
-    typeDemarche: TYPE_DEMARCHE.SALON,
-    precisionTypeDemarche: "",
-    apportDemarche: "J’ai rencontré trois artisans.",
-    piecesJustificatives: [],
-  };
-  const immersion: Demarche<TypeDemarche> = {
-    ...salon,
-    id: "b",
-    typeDemarche: TYPE_DEMARCHE.IMMERSION,
-  };
-
-  it("remplace la démarche de même `id`, à sa place", () => {
-    const modifiee = { ...salon, apportDemarche: "J’en ai rencontré cinq." };
-
-    expect(replaceDemarche([salon, immersion], modifiee)).toEqual([modifiee, immersion]);
-  });
-
-  it("ne touche à rien quand aucune démarche ne porte cet `id`", () => {
-    expect(replaceDemarche([salon], immersion)).toEqual([salon]);
-  });
-});
-
 describe("modification d'une démarche", () => {
   it("nomme le bouton et annonce la modification par le rang de la démarche", () => {
     expect(formatEditLabel(0)).toBe("Modifier la démarche 1");
@@ -294,24 +266,6 @@ describe("modification d'une démarche", () => {
 });
 
 describe("suppression d'une démarche", () => {
-  const salon: Demarche<TypeDemarche> = {
-    id: "a",
-    typeDemarche: TYPE_DEMARCHE.SALON,
-    precisionTypeDemarche: "",
-    apportDemarche: "J’ai rencontré trois artisans.",
-    piecesJustificatives: [],
-  };
-  const immersion: Demarche<TypeDemarche> = {
-    ...salon,
-    id: "b",
-    typeDemarche: TYPE_DEMARCHE.IMMERSION,
-  };
-
-  it("retire la démarche de cet `id` et garde les autres dans l'ordre", () => {
-    expect(removeDemarche([salon, immersion], "a")).toEqual([immersion]);
-    expect(removeDemarche([salon, immersion], "inconnu")).toEqual([salon, immersion]);
-  });
-
   it("nomme la corbeille et annonce la suppression par le rang de la démarche", () => {
     expect(formatRemoveLabel(1)).toBe("Supprimer la démarche 2");
     expect(formatRemovalAnnouncement(1)).toBe("Démarche 2 supprimée.");

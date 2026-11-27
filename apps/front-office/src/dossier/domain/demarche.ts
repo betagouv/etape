@@ -222,14 +222,6 @@ export function formatEditLabel(index: number): string {
   return `Modifier la démarche ${index + 1}`;
 }
 
-/** La liste où la démarche modifiée a pris la place de celle qui porte son `id`. */
-export function replaceDemarche<TType extends string>(
-  demarches: readonly Demarche<TType>[],
-  demarche: Demarche<TType>,
-): Demarche<TType>[] {
-  return demarches.map((current) => (current.id === demarche.id ? demarche : current));
-}
-
 /** Pour la région `role="status"` : « Démarche 1 modifiée. » */
 export function formatEditAnnouncement(index: number): string {
   return `${formatDemarcheLabel(index)} modifiée.`;
@@ -277,14 +269,6 @@ export function formatRemovalMessage(
 /** Le nom accessible de la corbeille d'une démarche validée : « Supprimer la démarche 1 ». */
 export function formatRemoveLabel(index: number): string {
   return `Supprimer la démarche ${index + 1}`;
-}
-
-/** La liste sans la démarche qui porte cet `id` : les suivantes remontent d'un rang. */
-export function removeDemarche<TType extends string>(
-  demarches: readonly Demarche<TType>[],
-  demarcheId: string,
-): Demarche<TType>[] {
-  return demarches.filter(({ id }) => id !== demarcheId);
 }
 
 /** Pour la région `role="status"` : « Démarche 1 supprimée. » */

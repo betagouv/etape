@@ -8,9 +8,13 @@ import {
 } from "@etape/ui/components/form-section";
 import { Separator } from "@etape/ui/components/separator";
 
-import { PiecesJustificativesField } from "../components/pieces-justificatives-field";
+import {
+  PiecesJustificativesField,
+  PiecesJustificativesHeader,
+} from "../components/pieces-justificatives-field";
 import { SectionCounter } from "../components/section-counter";
 import { VoletNotice } from "../components/volet-notice";
+import { getStatutDocument } from "../domain/statut-document";
 import { PROGRESS_UNIT } from "../domain/statut-volet";
 import type { VoletNoticeContent } from "../domain/volets";
 import { useDossierVolets } from "../hooks/use-dossier-volets";
@@ -58,11 +62,17 @@ export function DocumentsForm({ formId, notice, onSubmitValid }: DocumentsFormPr
                 <PiecesJustificativesField
                   pieces={field.value}
                   onChange={field.onChange}
-                  labels={{ title, description, dropLabel }}
+                  labels={{ dropLabel }}
                   variant="card"
-                  isRequired
-                  describeChange={(pieces) => describeStatutChange(name, pieces)}
-                />
+                  options={{ describeChange: (pieces) => describeStatutChange(name, pieces) }}
+                >
+                  <PiecesJustificativesHeader
+                    title={title}
+                    description={description}
+                    isRequired
+                    statut={getStatutDocument(true, field.value.length)}
+                  />
+                </PiecesJustificativesField>
               )}
             />
           ))}
