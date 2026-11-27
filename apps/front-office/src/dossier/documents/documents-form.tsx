@@ -1,6 +1,5 @@
 import { Controller } from "react-hook-form";
 
-import { FieldDescription } from "@etape/ui/components/field";
 import {
   FormSection,
   FormSectionHeader,
@@ -13,13 +12,15 @@ import {
   PiecesJustificativesHeader,
 } from "../components/pieces-justificatives-field";
 import { SectionCounter } from "../components/section-counter";
+import { VoletErrorsAlert } from "../components/volet-errors-alert";
 import { VoletNotice } from "../components/volet-notice";
 import { getStatutDocument } from "../domain/statut-document";
 import { PROGRESS_UNIT } from "../domain/statut-volet";
 import type { VoletNoticeContent } from "../domain/volets";
 import { useDossierVolets } from "../hooks/use-dossier-volets";
+import { useErrorsAlert } from "../hooks/use-errors-alert";
+import { DocumentsComplementaires } from "./components/documents-complementaires";
 import { DocumentsDemarches } from "./components/documents-demarches";
-import { FacultatifTag } from "./components/facultatif-tag";
 import { DOCUMENTS_OBLIGATOIRES } from "./domain/document-obligatoire";
 import { DOCUMENTS_SECTION, type DocumentsFormData } from "./schema";
 
@@ -32,10 +33,13 @@ export interface DocumentsFormProps {
 
 /** Le volet « Mes documents » : les documents obligatoires, puis les justificatifs des démarches et les documents complémentaires. */
 export function DocumentsForm({ formId, notice, onSubmitValid }: DocumentsFormProps) {
-  const { form, sections, describeStatutChange } = useDossierVolets().documents;
+  const { form, sections, voletErrors, describeStatutChange } = useDossierVolets().documents;
+  const { submitCount } = form.formState;
+  const { ref: errorsAlertRef, errors: submittedErrors } = useErrorsAlert(submitCount, voletErrors);
 
   return (
     <>
+      <VoletErrorsAlert ref={errorsAlertRef} errors={submittedErrors} />
       <VoletNotice notice={notice} />
 
       <form
@@ -82,16 +86,7 @@ export function DocumentsForm({ formId, notice, onSubmitValid }: DocumentsFormPr
 
         <DocumentsDemarches />
 
-        <FormSection>
-          <FormSectionHeader>
-            <FormSectionTitle>Documents complémentaires</FormSectionTitle>
-            <FacultatifTag />
-          </FormSectionHeader>
-          <FieldDescription>
-            Tout autre document utile à votre dossier, par exemple le bilan de positionnement ou les
-            justificatifs de prérequis demandés par l’organisme de formation.
-          </FieldDescription>
-        </FormSection>
+        <DocumentsComplementaires />
       </form>
     </>
   );
