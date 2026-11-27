@@ -4,8 +4,9 @@ import { ConfirmationDialog } from "@etape/ui/components/confirmation-dialog";
 
 import { RemovalPreviewCard } from "../../components/removal-preview-card";
 import {
+  createEmptyCurrentDocumentComplementaire,
+  formatDocumentTitle,
   formatRemovalMessage,
-  NOUVEAU_DOCUMENT_TITLE,
   REMOVAL_CONFIRM_LABEL,
   REMOVAL_KIND,
   REMOVAL_TITLE,
@@ -26,7 +27,7 @@ export function DocumentComplementaireRemovalDialog({
 }: DocumentComplementaireRemovalDialogProps) {
   const { removal } = removalDialog;
   const kind = removal?.kind ?? REMOVAL_KIND.DOCUMENT;
-  const document = removal?.document ?? { nomDocument: "", piecesJustificatives: [] };
+  const document = removal?.document ?? createEmptyCurrentDocumentComplementaire();
 
   return (
     <ConfirmationDialog
@@ -43,7 +44,7 @@ export function DocumentComplementaireRemovalDialog({
     >
       <ul>
         <RemovalPreviewCard
-          title={document.nomDocument.trim() || NOUVEAU_DOCUMENT_TITLE}
+          title={formatDocumentTitle(document.nomDocument)}
           pieces={document.piecesJustificatives}
         />
       </ul>

@@ -121,7 +121,7 @@ export function usePiecesJustificatives(
   };
 
   const dismissRejection = (id: string): void => {
-    setRejections((current) => current.filter((item) => item.id !== id));
+    setRejections((current) => removeById(current, id));
     triggerRef.current?.focus();
   };
 

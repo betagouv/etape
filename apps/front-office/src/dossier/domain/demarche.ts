@@ -1,4 +1,5 @@
 import { selectPlural, type PluralForms } from "@/lib/plural";
+import { quote } from "@/lib/quote";
 import { isOui, type OuiNon } from "./oui-non";
 import {
   FORMATS_PIECE_JUSTIFICATIVE_LABEL,
@@ -262,7 +263,7 @@ export function formatRemovalMessage(
   demarcheCount: number,
   isCurrentDemarcheRemoved: boolean,
 ): string {
-  const message = `En cliquant sur «\u00a0Supprimer\u00a0», ${selectPlural(demarcheCount, REMOVAL_SUBJECTS)} seront supprimés de votre dossier, y compris dans «\u00a0Mes documents\u00a0».`;
+  const message = `En cliquant sur ${quote("Supprimer")}, ${selectPlural(demarcheCount, REMOVAL_SUBJECTS)} seront supprimés de votre dossier, y compris dans ${quote("Mes documents")}.`;
   return isCurrentDemarcheRemoved ? `${message} ${CURRENT_DEMARCHE_REMOVAL_MESSAGE}` : message;
 }
 

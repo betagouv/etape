@@ -1,4 +1,4 @@
-import { useId, type ReactNode } from "react";
+import { useId, type ReactNode, type Ref } from "react";
 import { CircleAlertIcon, CircleCheckIcon, type LucideIcon } from "lucide-react";
 
 import { Alert, AlertActions, AlertDescription, AlertTitle } from "@etape/ui/components/alert";
@@ -76,6 +76,24 @@ export function PiecesJustificativesHeader({
         </Tag>
       )}
     </FileUploadHeader>
+  );
+}
+
+/** Ce que reçoit `PiecesJustificativesTrigger` : l'invitation à relâcher les fichiers, et de quoi y placer le focus. */
+export interface PiecesJustificativesTriggerProps {
+  dropLabel: string;
+  ref?: Ref<HTMLButtonElement>;
+}
+
+/** « Ajouter un fichier » et l'invitation à glisser-déposer, communs à tous les dépôts de pièces. */
+export function PiecesJustificativesTrigger({ dropLabel, ref }: PiecesJustificativesTriggerProps) {
+  return (
+    <FileUploadTrigger
+      ref={ref}
+      label="Ajouter un fichier"
+      hint="ou glissez vos fichiers ici"
+      dropLabel={dropLabel}
+    />
   );
 }
 
@@ -182,10 +200,8 @@ export function PiecesJustificativesField({
 
       <PieceRejections rejections={rejections} onDismiss={dismissRejection} />
 
-      <FileUploadTrigger
+      <PiecesJustificativesTrigger
         ref={triggerRef}
-        label="Ajouter un fichier"
-        hint="ou glissez vos fichiers ici"
         dropLabel={labels.dropLabel ?? DEFAULT_DROP_LABEL}
       />
       <StatusRegion message={announcement} />

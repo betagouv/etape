@@ -43,7 +43,7 @@ export function DocumentComplementaireCard({
       options={{ onLastPieceRemove: () => list.requestLastPieceRemoval(document) }}
     >
       <FileUploadHeader>
-        <FileUploadTitle className="min-w-0 wrap-anywhere">{document.nomDocument}</FileUploadTitle>
+        <FileUploadTitle className="min-w-0">{document.nomDocument}</FileUploadTitle>
         <EditRemoveActions
           edit={{
             label: "Renommer",

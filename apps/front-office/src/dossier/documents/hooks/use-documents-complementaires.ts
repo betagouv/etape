@@ -22,8 +22,8 @@ import {
   CANCEL_ANNOUNCEMENT,
   createCurrentDocumentComplementaire,
   createDocumentComplementaire,
+  createEmptyCurrentDocumentComplementaire,
   EDIT_BLOCKED_MESSAGE,
-  EMPTY_CURRENT_DOCUMENT_COMPLEMENTAIRE,
   formatEditAnnouncement,
   formatEditCancelAnnouncement,
   formatRemovalAnnouncement,
@@ -170,10 +170,7 @@ export function useDocumentsComplementaires(
   const closeCurrentDocument = (focus?: () => void): void => {
     if (focus) focusAfterRender(focus);
     form.setValue(DOCUMENTS_FIELD.HAS_CURRENT_DOCUMENT_COMPLEMENTAIRE, false);
-    setCurrentDocument(
-      { ...EMPTY_CURRENT_DOCUMENT_COMPLEMENTAIRE, piecesJustificatives: [] },
-      null,
-    );
+    setCurrentDocument(createEmptyCurrentDocumentComplementaire(), null);
     form.clearErrors(DOCUMENTS_FIELD.NOM_DOCUMENT);
     setBlockedDocumentId(null);
     setInitialRejections([]);
@@ -190,7 +187,7 @@ export function useDocumentsComplementaires(
   };
 
   const addFichiers = (fichiers: File[]): void => {
-    if (fichiers.length === 0) return;
+    if (isOpen || fichiers.length === 0) return;
     const checked = checkFichiers(fichiers);
     const rejections = createDisplayedRejections(checked.rejected);
     announce(formatAddAnnouncement(checked));
@@ -207,7 +204,7 @@ export function useDocumentsComplementaires(
   };
 
   const dismissDropZoneRejection = (id: string): void => {
-    setDropZoneRejections((current) => current.filter((item) => item.id !== id));
+    setDropZoneRejections((current) => removeById(current, id));
     focusDropZone();
   };
 
@@ -284,9 +281,12 @@ export function useDocumentsComplementaires(
 
   const removeLastPiece = (): void => {
     const values = form.getValues();
+    const { currentDocumentComplementaire } = values;
     dialog.requestRemoval({
       kind: REMOVAL_KIND.DERNIERE_PIECE,
-      document: values.currentDocumentComplementaire,
+      document: editedDocument
+        ? { ...currentDocumentComplementaire, nomDocument: editedDocument.nomDocument }
+        : currentDocumentComplementaire,
       documentId: values.currentDocumentComplementaireId,
       isCurrent: true,
       opener: findFocusedElement(),

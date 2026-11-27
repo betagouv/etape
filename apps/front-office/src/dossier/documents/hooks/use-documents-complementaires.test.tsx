@@ -300,4 +300,33 @@ describe("useDocumentsComplementaires", () => {
     expect(state.list.documents.map(({ id }) => id)).toEqual(["bac"]);
     expect(state.announcement).toBe("Document «\u00a0Bilan de positionnement\u00a0» supprimé.");
   });
+
+  it("nomme le document enregistré quand on retire le dernier fichier d'un document qu'on renomme", () => {
+    const result = renderSection();
+    seedDocuments(result);
+    const bilan = result.current.state.list.documents[1];
+    if (!bilan) throw new Error("document attendu");
+    act(() => result.current.state.list.edit(bilan));
+    act(() => result.current.form.setValue(DOCUMENTS_FIELD.NOM_DOCUMENT, ""));
+
+    act(() => result.current.state.currentDocument.removeLastPiece());
+    expect(result.current.state.removalDialog.removal?.document.nomDocument).toBe(
+      "Bilan de positionnement",
+    );
+    act(() => result.current.state.removalDialog.confirmRemoval());
+
+    expect(result.current.state.announcement).toBe(
+      "Document «\u00a0Bilan de positionnement\u00a0» supprimé.",
+    );
+  });
+
+  it("ignore un dépôt dans la carte de dépôt quand un bloc est déjà ouvert", () => {
+    const result = renderSection();
+    act(() => result.current.state.dropZone.addFichiers([createFichier("BAC.pdf")]));
+
+    act(() => result.current.state.dropZone.addFichiers([createFichier("releve-notes.pdf")]));
+
+    const pieces = result.current.form.getValues(DOCUMENTS_FIELD.PIECES_DOCUMENT);
+    expect(pieces.map(({ fichier }) => fichier.name)).toEqual(["BAC.pdf"]);
+  });
 });

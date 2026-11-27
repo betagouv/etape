@@ -24,11 +24,22 @@ export interface DocumentsComplementairesValues {
   documentsComplementaires: DocumentComplementaire[];
 }
 
-/** La saisie telle qu'elle se referme : vide. */
-export const EMPTY_CURRENT_DOCUMENT_COMPLEMENTAIRE: CurrentDocumentComplementaire = {
-  nomDocument: "",
-  piecesJustificatives: [],
-};
+/** Le titre du bloc de saisie d'un document qui n'est pas encore enregistré (maquette, écrans 10 à 13). */
+export const NOUVEAU_DOCUMENT_TITLE = "Nouveau document";
+
+/** La saisie telle qu'elle se referme : vide, avec une liste de fichiers à elle. */
+export function createEmptyCurrentDocumentComplementaire(): CurrentDocumentComplementaire {
+  return { nomDocument: "", piecesJustificatives: [] };
+}
+
+function isUnnamed(nomDocument: string): boolean {
+  return nomDocument.trim() === "";
+}
+
+/** Le titre d'un document : son nom, ou « Nouveau document » tant qu'il n'en a pas. */
+export function formatDocumentTitle(nomDocument: string): string {
+  return isUnnamed(nomDocument) ? NOUVEAU_DOCUMENT_TITLE : nomDocument.trim();
+}
 
 /** Le chemin du nom dans le formulaire : le `name` du champ, son `id` et la clé de son erreur. */
 export const NOM_DOCUMENT_PATH = "currentDocumentComplementaire.nomDocument";
@@ -48,9 +59,6 @@ export const NOM_DOCUMENT_DESCRIPTION =
   "Par exemple : copie des diplômes, bilan de positionnement, justificatif de prérequis.";
 
 export const NOM_DOCUMENT_REQUIRED_MESSAGE = "Veuillez saisir le nom du document.";
-
-/** Le titre du bloc de saisie d'un document qui n'est pas encore enregistré (maquette, écrans 10 à 13). */
-export const NOUVEAU_DOCUMENT_TITLE = "Nouveau document";
 
 /** Le nom n'est exigé que tant que le bloc de saisie est ouvert. */
 export function findOpenDocumentComplementaireFields(
@@ -117,8 +125,9 @@ export function formatEditCancelAnnouncement(nomDocument: string): string {
 
 /** Pour la région `role="status"`, après la suppression d'un document, enregistré ou en cours de saisie. */
 export function formatRemovalAnnouncement(nomDocument: string): string {
-  const nom = nomDocument.trim();
-  return nom === "" ? "Nouveau document supprimé." : `Document ${quote(nom)} supprimé.`;
+  return isUnnamed(nomDocument)
+    ? `${NOUVEAU_DOCUMENT_TITLE} supprimé.`
+    : `Document ${quote(nomDocument.trim())} supprimé.`;
 }
 
 /** Ce qui ouvre la fenêtre de suppression : la corbeille du document, ou celle de son dernier fichier. */
@@ -143,8 +152,9 @@ const REMOVED_FICHIERS: PluralForms<string> = {
 
 /** Le nom d'un document dans la fenêtre : celui de la saisie, s'il en a déjà un. */
 function formatDocumentSubject(nomDocument: string): string {
-  const nom = nomDocument.trim();
-  return nom === "" ? "le nouveau document" : `le document ${quote(nom)}`;
+  return isUnnamed(nomDocument)
+    ? "le nouveau document"
+    : `le document ${quote(nomDocument.trim())}`;
 }
 
 const REMOVAL_MESSAGES: Record<RemovalKind, (subject: string, pieceCount: number) => string> = {

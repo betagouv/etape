@@ -1,6 +1,7 @@
-import { FileUpload, FileUploadTitle, FileUploadTrigger } from "@etape/ui/components/file-upload";
+import { FileUpload, FileUploadTitle } from "@etape/ui/components/file-upload";
 
 import { PieceRejections } from "../../components/piece-rejections";
+import { PiecesJustificativesTrigger } from "../../components/pieces-justificatives-field";
 import { ACCEPT_PIECE_JUSTIFICATIVE } from "../../domain/piece-justificative";
 import type { DropZoneState } from "../hooks/use-documents-complementaires";
 
@@ -20,10 +21,8 @@ export function DocumentComplementaireDropZone({ dropZone }: DocumentComplementa
     <FileUpload accept={ACCEPT_PIECE_JUSTIFICATIVE} onFilesAdd={addFichiers}>
       <FileUploadTitle className="sr-only">Ajouter un document complémentaire</FileUploadTitle>
       <PieceRejections rejections={rejections} onDismiss={dismissRejection} />
-      <FileUploadTrigger
+      <PiecesJustificativesTrigger
         ref={triggerRef}
-        label="Ajouter un fichier"
-        hint="ou glissez vos fichiers ici"
         dropLabel="Relâchez pour ajouter vos fichiers à un nouveau document"
       />
     </FileUpload>

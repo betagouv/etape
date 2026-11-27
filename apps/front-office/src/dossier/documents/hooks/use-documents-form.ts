@@ -14,7 +14,7 @@ import {
   findDocumentsRequiredFields,
   formatDocumentsStatutChange,
 } from "../domain/document-obligatoire";
-import { EMPTY_CURRENT_DOCUMENT_COMPLEMENTAIRE } from "../domain/document-complementaire";
+import { createEmptyCurrentDocumentComplementaire } from "../domain/document-complementaire";
 import {
   DOCUMENTS_SECTION,
   documentsSchema,
@@ -50,10 +50,7 @@ export function useDocumentsForm(): UseDocumentsFormResult {
       programmeFormation: [],
       calendrierFormation: [],
       devisFormation: [],
-      currentDocumentComplementaire: {
-        ...EMPTY_CURRENT_DOCUMENT_COMPLEMENTAIRE,
-        piecesJustificatives: [],
-      },
+      currentDocumentComplementaire: createEmptyCurrentDocumentComplementaire(),
       hasCurrentDocumentComplementaire: false,
       currentDocumentComplementaireId: null,
       documentsComplementaires: [],
