@@ -33,6 +33,35 @@ export {
   type SearchAppellationsRomeResponse,
 } from "./metier-rome/metier-rome.schemas.js";
 export {
+  createPieceDownloadUrl,
+  createPieceJustificative,
+  deletePieceJustificative,
+} from "./piece-justificative/piece-justificative.routes.js";
+export {
+  CONTENT_DISPOSITION,
+  CreatePieceDownloadUrlQuerySchema,
+  FORMATS_PIECE_JUSTIFICATIVE,
+  PIECE_JUSTIFICATIVE_FORM_FIELD,
+  FICHIER_REFUSE_CODE,
+  PieceDownloadUrlSchema,
+  PieceJustificativeParamsSchema,
+  PieceJustificativeSchema,
+  FichierRefuseSchema,
+  FormatPieceJustificativeFromFilenameSchema,
+  FormatPieceJustificativeSchema,
+  REJECTION_REASON,
+  TAILLE_MAX_PIECE_BYTES,
+  TAILLE_MAX_PIECE_MO,
+  type ContentDisposition,
+  type CreatePieceDownloadUrlQuery,
+  type FormatPieceJustificative,
+  type PieceDownloadUrl,
+  type PieceJustificative,
+  type PieceJustificativeParams,
+  type FichierRefuse,
+  type RejectionReason,
+} from "./piece-justificative/piece-justificative.schemas.js";
+export {
   HTTP_METHODS,
   type HttpMethod,
   type RouteBody,

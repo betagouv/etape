@@ -7,6 +7,21 @@ const FRONT_URL_KEYS = [
   ["BACK_OFFICE_BASE_URL", "BACK_OFFICE_API_BASE_URL"],
 ] as const;
 
+const S3_REQUIRED_KEYS = [
+  "S3_ENDPOINT",
+  "S3_REGION",
+  "S3_BUCKET",
+  "S3_ACCESS_KEY_ID",
+  "S3_SECRET_ACCESS_KEY",
+] as const;
+
+const SIGNED_URL_MAX_TTL_SECONDS = 7 * 24 * 60 * 60;
+
+const emptyAsUndefined = (value: unknown): unknown => (value === "" ? undefined : value);
+
+const optionalSetting = <T extends z.ZodType>(schema: T) =>
+  z.preprocess(emptyAsUndefined, schema.optional());
+
 export const NODE_ENV = {
   DEVELOPMENT: "development",
   PRODUCTION: "production",
@@ -64,6 +79,24 @@ const envSchema = z
     FRANCE_TRAVAIL_TOKEN_URL: z.url(),
     /** Version comprise, sans slash final : `https://api.francetravail.io/partenaire/rome-metiers/v1`. */
     API_ROME_METIERS_URL: z.url(),
+
+    /**
+     * Stockage objet compatible S3 des pièces justificatives : tout ou rien. Sans
+     * lui, l'API démarre et ses routes de pièces répondent 503. Le point d'accès
+     * doit être joignable depuis le navigateur : les liens signés y mènent.
+     */
+    S3_ENDPOINT: optionalSetting(z.url()),
+    S3_REGION: optionalSetting(z.string().min(1)),
+    S3_BUCKET: optionalSetting(z.string().min(1)),
+    S3_ACCESS_KEY_ID: optionalSetting(z.string().min(1)),
+    S3_SECRET_ACCESS_KEY: optionalSetting(z.string().min(1)),
+    /** Le bucket dans le chemin (`/bucket/clé`) plutôt qu'en sous-domaine, comme le demande Cegedim. */
+    S3_FORCE_PATH_STYLE: z.preprocess(emptyAsUndefined, z.stringbool().default(true)),
+    /** Durée de vie d'un lien signé de lecture, en secondes ; sept jours au plus (SigV4). */
+    S3_SIGNED_URL_TTL_SECONDS: z.preprocess(
+      emptyAsUndefined,
+      z.coerce.number().int().positive().max(SIGNED_URL_MAX_TTL_SECONDS).default(300),
+    ),
   })
   // Deux fronts sur le même hôte seraient indiscernables, et une API servie
   // ailleurs que sur l'origine de son front ne recevrait pas ses cookies.
@@ -92,6 +125,17 @@ const envSchema = z
           code: "custom",
           path: [apiKey],
           message: `origine différente de ${frontKey} : chaque front relaie lui-même /api`,
+        });
+      }
+    }
+
+    const missingS3Keys = S3_REQUIRED_KEYS.filter((key) => env[key] === undefined);
+    if (missingS3Keys.length > 0 && missingS3Keys.length < S3_REQUIRED_KEYS.length) {
+      for (const key of missingS3Keys) {
+        context.addIssue({
+          code: "custom",
+          path: [key],
+          message: "absente alors que d'autres variables S3_ sont renseignées : toutes ou aucune",
         });
       }
     }

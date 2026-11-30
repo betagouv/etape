@@ -95,6 +95,13 @@ Modèle complet et commenté : [`deploy/.env.example`](../deploy/.env.example).
 | `INSEE_API_KEY`                       | oui         | Clé de l'API Sirene, recherche de l'employeur                     |
 | `FRANCE_TRAVAIL_IO_ID`                | oui         | Identifiant de l'application francetravail.io, référentiel ROME   |
 | `FRANCE_TRAVAIL_IO_API_KEY`           | oui         | Clé de la même application                                        |
+| `S3_ENDPOINT`                         | non         | Stockage des pièces justificatives, joignable du navigateur       |
+| `S3_REGION`                           | non         | Région du stockage                                                |
+| `S3_BUCKET`                           | non         | Bucket des pièces justificatives                                  |
+| `S3_ACCESS_KEY_ID`                    | non         | Identifiant d'accès au bucket                                     |
+| `S3_SECRET_ACCESS_KEY`                | non         | Secret du même accès                                              |
+| `S3_FORCE_PATH_STYLE`                 | non         | Bucket dans le chemin, `true` par défaut                          |
+| `S3_SIGNED_URL_TTL_SECONDS`           | non         | Durée de vie d'un lien signé, `300` secondes par défaut           |
 | `FRANCECONNECT_CLIENT_ID`             | non         | Identifiant du client FranceConnect                               |
 | `FRANCECONNECT_CLIENT_SECRET`         | non         | Secret du client FranceConnect                                    |
 | `FRANCECONNECT_ENVIRONMENT`           | non         | `INTEGRATION_STANDARD_V2` (bac à sable) par défaut                |
@@ -114,6 +121,9 @@ Quatre pièges tiennent au moment où ces valeurs sont lues :
   `@`, `:` ou `/`, qui y changeraient de sens.
 - Les deux `…_KEYCLOAK_CLIENT_SECRET`, à l'inverse, sont réappliqués à chaque
   démarrage de Keycloak : ce sont les seuls qui se corrigent en redéployant.
+- Les cinq premières `S3_*` vont ensemble : toutes ou aucune, sans quoi l'API
+  refuse de démarrer. Sans elles, l'API démarre et les routes de pièces
+  justificatives répondent 503 (`docs/documents.md`).
 - `MATOMO_SITE_ID` est un **argument de build**, pas une variable d'exécution :
   les bundles des fronts le figent. Le changer demande de reconstruire les
   images, un simple redémarrage garde l'ancien. Chaque environnement a son site

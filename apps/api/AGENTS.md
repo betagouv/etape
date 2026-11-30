@@ -38,6 +38,8 @@ pnpm --filter @etape/api run typecheck
 - `src/etablissement/` — `GET /api/etablissement`, recherche dans le répertoire Sirene de l'Insee (clé `INSEE_API_KEY`).
 - `src/secteur-activite/` — `GET /api/secteur-activite`, les 732 sous-classes de la NAF rév. 2 (`libelles-naf.ts`, lu aussi par `etablissement/`), sans session.
 - `src/metier-rome/` — copie du référentiel ROME de France Travail : `FranceTravailClient` (identifiants `FRANCE_TRAVAIL_IO_*`), `MetierRomeService.syncMetiersRome()`, et `MetierRomeSyncTask`, qui la lance chaque jour et au démarrage tant que la base est vide, jamais deux fois en même temps. `GET /api/appellation-rome` (`appellation-rome.controller.ts`) y cherche une appellation mot par mot, sans accents, avec session. Détail dans `docs/donnees.md`.
+- `src/storage/` — `ObjectStorageClient`, seul à voir le SDK S3 : écrire un objet, en lire les métadonnées, le supprimer, signer un lien de lecture. Générique, il ne connaît pas les pièces. Sans les variables `S3_*`, chaque appel répond 503.
+- `src/piece-justificative/` — `POST /api/piece-justificative`, `GET …/:pieceId/download-url` et `DELETE …/:pieceId`, avec session : contrôle du fichier (format reconnu au contenu, taille, empreinte SHA-256), clé tirée du compte. Détail dans `docs/documents.md`.
 - `src/common/validation.pipe.ts` — pipe global : une entrée déclarée par `{ schema }` est validée par le schéma du contrat.
 - `src/common/like-pattern.ts` — `escapeLikePattern`, pour tout `like` construit à partir d'une saisie.
 - `src/common/wait.ts` — `wait(ms)`, une promesse résolue après le délai.
@@ -48,7 +50,7 @@ Le découpage cible des modules métier est dans `architecture-api.md`, « Déco
 
 - **`docs/conventions/architecture-api.md`** — trois couches (contrôleur → service → repository), repository abstrait par module, un type Prisma ne franchit jamais la frontière HTTP. Résumé chargé automatiquement : `.claude/rules/api.md`.
 - **Avant toute table, colonne, enum, module ou migration : lire `docs/conventions/nommage.md` en entier** (skill `convention-nommage`) et vérifier `glossaire.md`.
-- `docs/authentification.md` (parcours) et `docs/donnees.md` (base : Keycloak fait foi, `account` et `session` sont une projection).
+- `docs/authentification.md` (parcours), `docs/donnees.md` (base : Keycloak fait foi, `account` et `session` sont une projection) et `docs/documents.md` (stockage S3 des pièces justificatives).
 - ESLint `@etape/eslint-config/base`.
 
 ## État et pièges

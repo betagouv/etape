@@ -89,6 +89,7 @@ Flèche pleine : dépendance ou appel réel. Pointillés : prévu, pas encore en
 | Une couleur, un rayon, une typographie                         | `packages/ui/src/styles/globals.css` (tokens)                                                                                                            | `react.md` §4                                                  |
 | Une route métier, de bout en bout                              | 1. `packages/api-contract` (contrat zod) → 2. `apps/api/src/<module>/` (contrôleur, service, repository) → 3. FO ou BO (TanStack Query sur `api-client`) | `architecture-api.md`, skill `convention-nommage`              |
 | Une table, une colonne, une migration                          | `apps/api/prisma/schema.prisma`, puis `pnpm --filter @etape/api run db:migrate`                                                                          | **lire `nommage.md` en entier**, `docs/donnees.md`             |
+| Une pièce justificative, le stockage S3                        | `apps/api/src/piece-justificative/` (routes, contrôles) ; `apps/api/src/storage/` (client S3)                                                            | `docs/documents.md`                                            |
 | Le parcours de connexion, la session, le compte                | `apps/api/src/auth/`, `apps/api/src/account/`                                                                                                            | `docs/authentification.md`                                     |
 | La session dans FO et BO (garde, inactivité, session expirée)  | `packages/session/src/` ; la logique sans React (échéances, messages, 401) dans `packages/api-client/src/`                                               | `docs/authentification.md`                                     |
 | Un écran de connexion ou un e-mail (inscription, mot de passe) | `apps/keycloak-theme/src/login/pages/`, `apps/keycloak-theme/src/email/`                                                                                 | README du thème, section 5 ci-dessous                          |
@@ -141,7 +142,7 @@ C'est `keycloak-providers` qui recopie le JAR : un simple redémarrage de Keyclo
 
 **En production**, `docker-compose.prod.yml` place un proxy nginx `auth` devant Keycloak (seul le realm applicatif passe), et Keycloak tourne en build optimisé avec le JAR du thème et l'extension FranceConnect.
 
-Pour aller plus loin : [`authentification.md`](./authentification.md) (parcours et architecture), [`donnees.md`](./donnees.md) (base applicative), [`deploiement.md`](./deploiement.md).
+Pour aller plus loin : [`authentification.md`](./authentification.md) (parcours et architecture), [`donnees.md`](./donnees.md) (base applicative), [`documents.md`](./documents.md) (stockage des pièces justificatives), [`deploiement.md`](./deploiement.md).
 
 ## 6. Hors workspaces
 

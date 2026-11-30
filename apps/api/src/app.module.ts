@@ -11,6 +11,7 @@ import { validateEnv } from "./config/env.js";
 import { DatabaseModule } from "./database/database.module.js";
 import { EtablissementModule } from "./etablissement/etablissement.module.js";
 import { MetierRomeModule } from "./metier-rome/metier-rome.module.js";
+import { PieceJustificativeModule } from "./piece-justificative/piece-justificative.module.js";
 import { SecteurActiviteModule } from "./secteur-activite/secteur-activite.module.js";
 
 @Module({
@@ -28,6 +29,7 @@ import { SecteurActiviteModule } from "./secteur-activite/secteur-activite.modul
     AuthModule,
     EtablissementModule,
     MetierRomeModule,
+    PieceJustificativeModule,
     SecteurActiviteModule,
   ],
   // Dans cet ordre : le front d'abord, qu'un hôte inconnu soit refusé avant de

@@ -23,6 +23,10 @@ location /api/ {
     proxy_buffering off;
     add_header Cache-Control "no-store" always;
     include /etc/nginx/snippets/front-headers.inc;
+
+    # 1 Mo par défaut : une pièce justificative en fait jusqu'à 10, que l'API
+    # contrôle elle-même. La marge couvre l'enveloppe `multipart/form-data`.
+    client_max_body_size 11m;
 }
 
 # Assets versionnés de Vite.

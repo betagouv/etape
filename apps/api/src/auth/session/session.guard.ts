@@ -1,4 +1,10 @@
-import { CanActivate, ExecutionContext, Injectable, UnauthorizedException } from "@nestjs/common";
+import {
+  CanActivate,
+  createParamDecorator,
+  ExecutionContext,
+  Injectable,
+  UnauthorizedException,
+} from "@nestjs/common";
 import type { Request } from "express";
 
 import type { FrontRequest } from "../front.guard.js";
@@ -32,3 +38,9 @@ export class SessionGuard implements CanActivate {
     return true;
   }
 }
+
+/** Le compte de la session que `SessionGuard` a rattachée à la requête. */
+export const CurrentAccountId = createParamDecorator(
+  (_data: unknown, context: ExecutionContext): string =>
+    context.switchToHttp().getRequest<AuthenticatedRequest>().session.accountId,
+);
