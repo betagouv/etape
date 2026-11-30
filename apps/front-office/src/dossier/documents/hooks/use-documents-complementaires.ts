@@ -1,7 +1,8 @@
-import { useRef, useState, type RefCallback, type RefObject } from "react";
+import { useRef, useState, type KeyboardEvent, type RefCallback, type RefObject } from "react";
 import { useWatch, type UseFormReturn } from "react-hook-form";
 
 import { useAnnouncement } from "@etape/ui/hooks/use-announcement";
+import { KEY } from "@etape/ui/lib/keys";
 
 import { removeById, replaceById } from "@/lib/list-by-id";
 
@@ -73,6 +74,8 @@ export interface CurrentDocumentComplementaireState {
   /** Les fichiers refusés du dépôt qui a ouvert le bloc. */
   initialRejections: readonly DisplayedRejection[];
   validate: () => Promise<void>;
+  /** Entrée dans le nom enregistre le document, au lieu d'envoyer tout le volet. */
+  saveOnEnter: (event: KeyboardEvent<HTMLInputElement>) => void;
   cancel: () => void;
   /** Le dernier fichier du bloc : la fenêtre demande confirmation, le document part avec lui. */
   removeLastPiece: () => void;
@@ -232,6 +235,12 @@ export function useDocumentsComplementaires(
     closeCurrentDocument(focusEditButton(saved.id));
   };
 
+  const saveOnEnter = (event: KeyboardEvent<HTMLInputElement>): void => {
+    if (event.key !== KEY.ENTER) return;
+    event.preventDefault();
+    void validate();
+  };
+
   const editedDocument = documents.find(({ id }) => id === currentDocumentId);
 
   const cancel = (): void => {
@@ -336,6 +345,7 @@ export function useDocumentsComplementaires(
       isFilled,
       initialRejections,
       validate,
+      saveOnEnter,
       cancel,
       removeLastPiece,
     },

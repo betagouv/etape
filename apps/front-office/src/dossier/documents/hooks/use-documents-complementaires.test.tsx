@@ -1,6 +1,9 @@
 // @vitest-environment jsdom
+import type { KeyboardEvent } from "react";
 import { act, cleanup, renderHook } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+import { KEY } from "@etape/ui/lib/keys";
 
 import type { PieceJustificative } from "../../domain/piece-justificative";
 import { NOUVEAU_DOCUMENT_TITLE, REMOVAL_KIND } from "../domain/document-complementaire";
@@ -328,5 +331,23 @@ describe("useDocumentsComplementaires", () => {
 
     const pieces = result.current.form.getValues(DOCUMENTS_FIELD.PIECES_DOCUMENT);
     expect(pieces.map(({ fichier }) => fichier.name)).toEqual(["BAC.pdf"]);
+  });
+
+  it("enregistre le document par Entrée dans le nom, sans envoyer le volet", async () => {
+    const result = renderSection();
+    act(() => result.current.state.dropZone.addFichiers([createFichier("BAC.pdf")]));
+    act(() => result.current.form.setValue(DOCUMENTS_FIELD.NOM_DOCUMENT, "Diplôme du BAC"));
+    const preventDefault = vi.fn();
+    const pressKey = (key: string) =>
+      ({ key, preventDefault }) as unknown as KeyboardEvent<HTMLInputElement>;
+
+    act(() => result.current.state.currentDocument.saveOnEnter(pressKey("a")));
+    expect(preventDefault).not.toHaveBeenCalled();
+
+    await act(async () => result.current.state.currentDocument.saveOnEnter(pressKey(KEY.ENTER)));
+    expect(preventDefault).toHaveBeenCalledOnce();
+    expect(result.current.state.list.documents.map(({ nomDocument }) => nomDocument)).toEqual([
+      "Diplôme du BAC",
+    ]);
   });
 });

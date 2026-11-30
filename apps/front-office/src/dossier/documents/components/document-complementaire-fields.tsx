@@ -42,7 +42,9 @@ export function DocumentComplementaireFields({
           label={NOM_DOCUMENT_LABEL}
           required
           description={NOM_DOCUMENT_DESCRIPTION}
-          render={({ field, attributes }) => <Input {...field} {...attributes} />}
+          render={({ field, attributes }) => (
+            <Input {...field} {...attributes} onKeyDown={currentDocument.saveOnEnter} />
+          )}
         />
 
         <Controller
