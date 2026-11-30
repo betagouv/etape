@@ -1,6 +1,7 @@
 import type { OrganismeFormationRepository } from "./organisme-formation.repository.js";
 import type {
   ChangementOrganismeFormation,
+  CheckedOrganismeFormation,
   SavedOrganismeFormation,
   StoredOrganismeFormation,
 } from "./organisme-formation.types.js";
@@ -37,6 +38,13 @@ export class FakeOrganismeFormationRepository implements OrganismeFormationRepos
         this.findByNumero(organismeFormation.numeroDeclarationActivite)?.id ??
         `organisme-formation-${this.organismesFormation.size + 1}`;
       this.organismesFormation.set(id, { ...organismeFormation, id, isRetire: false });
+    }
+  }
+
+  async saveCheckedOrganismesFormation(checked: CheckedOrganismeFormation[]): Promise<void> {
+    for (const { id, ...suivi } of checked) {
+      const organismeFormation = this.organismesFormation.get(id);
+      if (organismeFormation) this.organismesFormation.set(id, { ...organismeFormation, ...suivi });
     }
   }
 

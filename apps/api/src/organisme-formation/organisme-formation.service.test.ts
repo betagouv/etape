@@ -3,6 +3,11 @@ import { ConfigService } from "@nestjs/config";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { Env } from "../config/env.js";
+import { EtablissementService } from "../etablissement/etablissement.service.js";
+import {
+  STATUT_DIFFUSION,
+  type AdresseEtablissement,
+} from "../etablissement/etablissement.types.js";
 import { ListePubliqueClient } from "./liste-publique.client.js";
 import { FakeOrganismeFormationRepository } from "./organisme-formation.repository.fake.js";
 import { OrganismeFormationService } from "./organisme-formation.service.js";
@@ -46,14 +51,28 @@ const GRETA: ImportedOrganismeFormation = {
   codeRegion: "27",
 };
 
+const LYON: AdresseEtablissement = {
+  siret: FORMA_LYON.siret,
+  adresse: "12 RUE DE LA REPUBLIQUE",
+  codePostal: "69002",
+  commune: "LYON",
+  statutDiffusion: STATUT_DIFFUSION.DIFFUSIBLE,
+};
+
 function setup() {
-  const client = new ListePubliqueClient(new ConfigService<Env, true>({}));
+  const config = new ConfigService<Env, true>({});
+  const client = new ListePubliqueClient(config);
+  const etablissementService = new EtablissementService(config);
   const repository = new FakeOrganismeFormationRepository();
 
   return {
     repository,
-    service: new OrganismeFormationService(client, repository),
+    service: new OrganismeFormationService(client, etablissementService, repository),
     fetchListePublique: vi.spyOn(client, "fetchListePublique"),
+    // Sirene ne connaît aucun SIRET, sauf réponse préparée par le test.
+    findAdressesBySiret: vi
+      .spyOn(etablissementService, "findAdressesBySiret")
+      .mockResolvedValue([]),
   };
 }
 
@@ -90,7 +109,6 @@ describe("OrganismeFormationService : import", () => {
     expect(context.repository.findByNumero("84691234569")).toMatchObject({
       ...FORMA_LYON,
       origineAdresse: null,
-      sireneCheckedAt: null,
     });
   });
 
@@ -101,9 +119,14 @@ describe("OrganismeFormationService : import", () => {
 
     await importListe(context, [{ ...CONTROLE, siret: "33506030700105" }, GRETA], 1);
 
-    expect(log).toHaveBeenCalledExactlyOnceWith(
-      "Organismes de formation importés : 2 dans la liste, 1 lignes illisibles, 0 renumérotés, 1 retirés, 1 changements.",
-    );
+    expect(log.mock.calls).toEqual([
+      [
+        "Organismes de formation importés : 2 dans la liste, 1 lignes illisibles, 0 renumérotés, 1 retirés, 1 changements.",
+      ],
+      [
+        "Adresses des organismes de formation vérifiées dans Sirene : 1 organismes, 1 au SIRET inconnu, 0 changements.",
+      ],
+    ]);
   });
 
   it("marque retiré un organisme sorti de la liste, puis le rend à la liste s'il y revient", async () => {
@@ -162,6 +185,84 @@ describe("OrganismeFormationService : import", () => {
       "Liste publique des organismes de formation incomplète",
     );
     expect(context.repository.findByNumero("26210000021")?.isRetire).toBe(false);
+  });
+});
+
+describe("OrganismeFormationService : adresses de Sirene", () => {
+  const CHECKED_AT = new Date("2026-11-30T05:00:00.000Z");
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.setSystemTime(CHECKED_AT);
+    vi.spyOn(Logger.prototype, "log").mockImplementation(() => undefined);
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+  });
+
+  it("demande à Sirene les seuls organismes dont la liste ne donne pas l'adresse, et la leur écrit", async () => {
+    const context = setup();
+    context.findAdressesBySiret.mockResolvedValueOnce([LYON]);
+
+    await importListe(context, [CONTROLE, FORMA_LYON]);
+
+    expect(context.findAdressesBySiret).toHaveBeenCalledExactlyOnceWith([FORMA_LYON.siret]);
+    expect(context.repository.findByNumero("84691234569")).toMatchObject({
+      adresse: "12 RUE DE LA REPUBLIQUE",
+      codePostal: "69002",
+      commune: "LYON",
+      origineAdresse: ORIGINE_ADRESSE.SIRENE,
+      statutDiffusion: STATUT_DIFFUSION.DIFFUSIBLE,
+      sireneCheckedAt: CHECKED_AT,
+    });
+    expect(context.repository.changements).toEqual([]);
+  });
+
+  it("ne demande qu'une fois un SIRET que deux organismes partagent", async () => {
+    const context = setup();
+
+    await importListe(context, [FORMA_LYON, { ...GRETA, siret: FORMA_LYON.siret }]);
+
+    expect(context.findAdressesBySiret).toHaveBeenCalledExactlyOnceWith([FORMA_LYON.siret]);
+  });
+
+  it("note au journal l'adresse que Sirene rend différente au passage suivant", async () => {
+    const context = setup();
+    context.findAdressesBySiret.mockResolvedValueOnce([LYON]);
+    await importListe(context, [FORMA_LYON]);
+    const id = context.repository.findByNumero("84691234569")?.id;
+
+    context.findAdressesBySiret.mockResolvedValueOnce([
+      { ...LYON, adresse: "3 QUAI CLAUDE BERNARD", codePostal: "69007" },
+    ]);
+    await importListe(context, [FORMA_LYON]);
+
+    expect(context.repository.changements).toEqual([
+      {
+        organismeFormationId: id,
+        typeChangement: TYPE_CHANGEMENT.ADRESSE,
+        previousValue: "12 RUE DE LA REPUBLIQUE 69002 LYON",
+        newValue: "3 QUAI CLAUDE BERNARD 69007 LYON",
+      },
+    ]);
+  });
+
+  it("garde la liste importée quand Sirene échoue, et redemande au passage suivant", async () => {
+    const context = setup();
+    context.findAdressesBySiret.mockRejectedValueOnce(new Error("Sirene a répondu 503"));
+
+    await expect(importListe(context, [CONTROLE, FORMA_LYON])).rejects.toThrow(
+      "Sirene a répondu 503",
+    );
+    expect(context.repository.organismesFormation.size).toBe(2);
+    expect(context.repository.findByNumero("84691234569")?.sireneCheckedAt).toBeNull();
+
+    context.findAdressesBySiret.mockResolvedValueOnce([LYON]);
+    await importListe(context, [CONTROLE, FORMA_LYON]);
+
+    expect(context.repository.findByNumero("84691234569")?.commune).toBe("LYON");
   });
 });
 

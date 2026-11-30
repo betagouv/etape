@@ -72,6 +72,15 @@ export interface ChangementOrganismeFormation {
   newValue: string | null;
 }
 
+/** Ce que Sirene a répondu pour un organisme : l'adresse de son SIRET, ou rien s'il ne le connaît pas. */
+export type CheckedOrganismeFormation = AdresseOrganismeFormation & SuiviAdresse & { id: string };
+
+/** Ce qu'une vérification dans Sirene doit écrire. */
+export interface SireneCheck {
+  checked: CheckedOrganismeFormation[];
+  changements: ChangementOrganismeFormation[];
+}
+
 /** Organisme connu sous un autre numéro, que la liste du jour publie sous `numeroDeclarationActivite`. */
 export interface RenumberedOrganismeFormation {
   id: string;

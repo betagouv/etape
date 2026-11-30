@@ -1,5 +1,6 @@
 import type {
   ChangementOrganismeFormation,
+  CheckedOrganismeFormation,
   SavedOrganismeFormation,
   StoredOrganismeFormation,
 } from "./organisme-formation.types.js";
@@ -14,6 +15,8 @@ export abstract class OrganismeFormationRepository {
   abstract renumberOrganismeFormation(id: string, numeroDeclarationActivite: string): Promise<void>;
   /** Crée ou met à jour chaque organisme par son numéro ; écrit, il n'est plus marqué retiré. */
   abstract saveOrganismesFormation(organismesFormation: SavedOrganismeFormation[]): Promise<void>;
+  /** Écrit pour chaque organisme l'adresse, son origine, le statut de diffusion et la date de vérification. */
+  abstract saveCheckedOrganismesFormation(checked: CheckedOrganismeFormation[]): Promise<void>;
   /** Marque retirés les organismes `ids`. */
   abstract markOrganismesFormationRetired(ids: string[]): Promise<void>;
   /** Ajoute au journal les changements constatés. */

@@ -1,19 +1,28 @@
 import { Injectable, Logger } from "@nestjs/common";
 
+import { chunk } from "../common/chunk.js";
+import { EtablissementService } from "../etablissement/etablissement.service.js";
+import { SIRENE_MAX_SIRETS_PER_REQUEST } from "../etablissement/sirene.js";
 import { buildImportPlan } from "./import-plan.js";
 import { ListePubliqueClient } from "./liste-publique.client.js";
 import { OrganismeFormationRepository } from "./organisme-formation.repository.js";
+import { buildSireneCheck, selectOrganismesFormationToCheck } from "./sirene-check.js";
 
 // Une liste deux fois plus courte que la base est un fichier tronqué, pas une vague de retraits.
 const MIN_LISTE_PUBLIQUE_RATIO = 0.5;
 
-/** Tient la copie locale des organismes de formation à la liste publique du jour. */
+// Dix appels à Sirene par nuit, en plus des organismes jamais vérifiés : chacun des 90 000 organismes
+// sans adresse dans la liste est revu tous les 9 jours environ.
+const SIRENE_RECHECK_LIMIT = 10_000;
+
+/** Tient la copie locale des organismes de formation à la liste publique du jour, complétée par Sirene. */
 @Injectable()
 export class OrganismeFormationService {
   private readonly logger = new Logger(OrganismeFormationService.name);
 
   constructor(
     private readonly listePubliqueClient: ListePubliqueClient,
+    private readonly etablissementService: EtablissementService,
     private readonly organismeFormationRepository: OrganismeFormationRepository,
   ) {}
 
@@ -24,11 +33,17 @@ export class OrganismeFormationService {
     await this.syncOrganismesFormation();
   }
 
+  /** La liste d'abord, écrite même si Sirene échoue ensuite : ce qu'il n'a pas rendu attend le passage suivant. */
+  async syncOrganismesFormation(): Promise<void> {
+    await this.importListePublique();
+    await this.checkAdresses();
+  }
+
   /**
    * Un organisme absent de la liste est marqué retiré, jamais supprimé ; les changements de numéro,
    * de SIRET et d'adresse sont notés au journal.
    */
-  async syncOrganismesFormation(): Promise<void> {
+  private async importListePublique(): Promise<void> {
     const { organismesFormation, invalidRowCount } =
       await this.listePubliqueClient.fetchListePublique();
     const stored = await this.organismeFormationRepository.findOrganismesFormation();
@@ -57,6 +72,37 @@ export class OrganismeFormationService {
     this.logger.log(
       // Des compteurs seulement : la dénomination d'un organisme est souvent le nom d'une personne.
       `Organismes de formation importés : ${organismesFormation.length} dans la liste, ${invalidRowCount} lignes illisibles, ${plan.renumbered.length} renumérotés, ${plan.retiredIds.length} retirés, ${plan.changements.length} changements.`,
+    );
+  }
+
+  /**
+   * Demande à Sirene l'adresse des organismes dont la liste n'en donne pas, par paquets écrits un à
+   * un : une erreur en cours de route garde les paquets déjà écrits.
+   */
+  private async checkAdresses(): Promise<void> {
+    const toCheck = selectOrganismesFormationToCheck(
+      await this.organismeFormationRepository.findOrganismesFormation(),
+      SIRENE_RECHECK_LIMIT,
+    );
+
+    let foundCount = 0;
+    let changementCount = 0;
+    for (const batch of chunk(toCheck, SIRENE_MAX_SIRETS_PER_REQUEST)) {
+      // Quelques organismes partagent un SIRET.
+      const sirets = [...new Set(batch.map(({ siret }) => siret))];
+      const adresses = await this.etablissementService.findAdressesBySiret(sirets);
+      const { checked, changements } = buildSireneCheck(batch, adresses, new Date());
+
+      await this.organismeFormationRepository.transaction(async (repository) => {
+        await repository.saveCheckedOrganismesFormation(checked);
+        await repository.saveChangements(changements);
+      });
+      foundCount += checked.filter(({ origineAdresse }) => origineAdresse !== null).length;
+      changementCount += changements.length;
+    }
+
+    this.logger.log(
+      `Adresses des organismes de formation vérifiées dans Sirene : ${toCheck.length} organismes, ${toCheck.length - foundCount} au SIRET inconnu, ${changementCount} changements.`,
     );
   }
 }

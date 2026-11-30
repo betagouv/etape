@@ -101,6 +101,24 @@ describe("buildImportPlan : écriture", () => {
     expect(changements).toEqual([]);
   });
 
+  it("ne redemande pas avant son tour un organisme dont Sirene ne connaît pas le SIRET", () => {
+    const unknownToSirene = {
+      ...STORED_FORMA_LYON,
+      adresse: null,
+      codePostal: null,
+      commune: null,
+      origineAdresse: null,
+      statutDiffusion: null,
+    };
+
+    const { organismesFormation } = buildImportPlan([unknownToSirene], [FORMA_LYON]);
+
+    expect(organismesFormation[0]).toMatchObject({
+      origineAdresse: null,
+      sireneCheckedAt: SIRENE_CHECKED_AT,
+    });
+  });
+
   it("redemande Sirene quand le SIRET change, en gardant l'ancienne adresse d'ici là", () => {
     const { organismesFormation, changements } = buildImportPlan(
       [STORED_FORMA_LYON],
