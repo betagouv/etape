@@ -47,6 +47,16 @@ function buildZip(entries: Record<string, string>, comment = ""): Buffer {
   return Buffer.concat([...parts, centralDirectory, end, Buffer.from(comment)]);
 }
 
+function withTruncatedLastName(zip: Buffer): Buffer {
+  const truncated = Buffer.concat([
+    zip.subarray(0, zip.length - END_LENGTH - 5),
+    zip.subarray(-END_LENGTH),
+  ]);
+  const end = truncated.length - END_LENGTH;
+  truncated.writeUInt32LE(truncated.readUInt32LE(end + 12) - 5, end + 12);
+  return truncated;
+}
+
 const CONTENT_TYPES = { "[Content_Types].xml": "<Types/>" };
 const DOCX = buildZip({ ...CONTENT_TYPES, "word/document.xml": "<w:document/>" });
 const XLSX = buildZip({ ...CONTENT_TYPES, "xl/workbook.xml": "<workbook/>" });
@@ -85,6 +95,7 @@ describe("matchesFormat", () => {
     ["XLSX", DOCX_WITH_EXCEL_BYTES],
     ["DOCX", ZIP_WITH_PASSWORD_FOLDER],
     ["DOCX", DOCX.subarray(0, DOCX.length - 10)],
+    ["DOCX", withTruncatedLastName(DOCX)],
     ["CSV", EXECUTABLE],
     ["CSV", Buffer.from("n\u0000o\u0000m\u0000")],
   ])("refuse un faux %s", (format, content) => {

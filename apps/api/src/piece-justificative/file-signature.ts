@@ -9,6 +9,7 @@ const ZIP_END_OF_CENTRAL_DIRECTORY = 0x06054b50;
 const ZIP_END_OF_CENTRAL_DIRECTORY_LENGTH = 22;
 const ZIP_COMMENT_MAX_LENGTH = 0xffff;
 const ZIP_ENTRY_COUNT_OFFSET = 10;
+const ZIP_CENTRAL_DIRECTORY_SIZE_OFFSET = 12;
 const ZIP_CENTRAL_DIRECTORY_START_OFFSET = 16;
 const ZIP_CENTRAL_DIRECTORY_HEADER = 0x02014b50;
 const ZIP_CENTRAL_DIRECTORY_HEADER_LENGTH = 46;
@@ -54,16 +55,21 @@ function listZipEntries(content: Buffer): string[] {
   if (end < 0) return [];
 
   const entryCount = content.readUInt16LE(end + ZIP_ENTRY_COUNT_OFFSET);
+  const directoryStart = content.readUInt32LE(end + ZIP_CENTRAL_DIRECTORY_START_OFFSET);
+  const directoryEnd =
+    directoryStart + content.readUInt32LE(end + ZIP_CENTRAL_DIRECTORY_SIZE_OFFSET);
+  if (directoryEnd > end) return [];
+
   const names: string[] = [];
-  let offset = content.readUInt32LE(end + ZIP_CENTRAL_DIRECTORY_START_OFFSET);
+  let offset = directoryStart;
 
   for (let index = 0; index < entryCount; index += 1) {
     const nameStart = offset + ZIP_CENTRAL_DIRECTORY_HEADER_LENGTH;
-    if (nameStart > content.length) return [];
+    if (nameStart > directoryEnd) return [];
     if (content.readUInt32LE(offset) !== ZIP_CENTRAL_DIRECTORY_HEADER) return [];
 
     const nameEnd = nameStart + content.readUInt16LE(offset + ZIP_NAME_LENGTH_OFFSET);
-    if (nameEnd > content.length) return [];
+    if (nameEnd > directoryEnd) return [];
 
     names.push(content.toString("utf8", nameStart, nameEnd));
     offset =
@@ -72,7 +78,7 @@ function listZipEntries(content: Buffer): string[] {
       content.readUInt16LE(offset + ZIP_COMMENT_LENGTH_OFFSET);
   }
 
-  return names;
+  return offset === directoryEnd ? names : [];
 }
 
 const isOfficeZip =
