@@ -2,6 +2,7 @@ import { parse } from "csv-parse/sync";
 import { unzipSync } from "fflate";
 import { z } from "zod";
 
+import { collapseWhitespace } from "../common/collapse-whitespace.js";
 import {
   REPERTOIRE_CERTIFICATION,
   STATUT_CERTIFICATION,
@@ -118,6 +119,7 @@ export function parseCertifications(
     certifications.set(row.Numero_Fiche, {
       numeroFiche: row.Numero_Fiche,
       repertoire: toRepertoire(row.Numero_Fiche),
+      // 3 045 intitulés de l'export contiennent un retour à la ligne.
       intitule: collapseWhitespace(row.Intitule),
       abrege: toAbrege(row.Abrege_Libelle),
       niveau: toNiveau(row.Nomenclature_Europe_Niveau),
@@ -131,11 +133,6 @@ export function parseCertifications(
 
 function parseCsv(csv: string): unknown[] {
   return parse(csv, { columns: true, delimiter: CSV_DELIMITER, bom: true, skip_empty_lines: true });
-}
-
-// 3 045 intitulés de l'export contiennent un retour à la ligne.
-function collapseWhitespace(text: string): string {
-  return text.replace(/\s+/g, " ").trim();
 }
 
 function toRepertoire(numeroFiche: string): RepertoireCertification {
