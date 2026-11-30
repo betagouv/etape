@@ -22,6 +22,14 @@ const validEnv = {
   API_ROME_METIERS_URL: "https://api.francetravail.io/partenaire/rome-metiers/v1",
 };
 
+const s3Env = {
+  S3_ENDPOINT: "https://storage.example.org",
+  S3_REGION: "fr-paris",
+  S3_BUCKET: "etape-dev",
+  S3_ACCESS_KEY_ID: "identifiant",
+  S3_SECRET_ACCESS_KEY: "secret",
+};
+
 describe("validateEnv", () => {
   it("accepte une configuration complète", () => {
     expect(validateEnv(validEnv).BACK_OFFICE_BASE_URL).toBe("http://localhost:5174");
@@ -50,5 +58,38 @@ describe("validateEnv", () => {
     expect(() =>
       validateEnv({ ...validEnv, FRONT_OFFICE_API_BASE_URL: "http://localhost:3002/api" }),
     ).toThrow(/FRONT_OFFICE_API_BASE_URL : origine différente/);
+  });
+
+  it("démarre sans stockage S3, et en lit les valeurs par défaut", () => {
+    const env = validateEnv({ ...validEnv, S3_ENDPOINT: "", S3_FORCE_PATH_STYLE: "" });
+
+    expect(env.S3_ENDPOINT).toBeUndefined();
+    expect(env.S3_FORCE_PATH_STYLE).toBe(true);
+    expect(env.S3_SIGNED_URL_TTL_SECONDS).toBe(300);
+  });
+
+  it("accepte un stockage S3 complet", () => {
+    const env = validateEnv({
+      ...validEnv,
+      ...s3Env,
+      S3_FORCE_PATH_STYLE: "false",
+      S3_SIGNED_URL_TTL_SECONDS: "600",
+    });
+
+    expect(env.S3_BUCKET).toBe("etape-dev");
+    expect(env.S3_FORCE_PATH_STYLE).toBe(false);
+    expect(env.S3_SIGNED_URL_TTL_SECONDS).toBe(600);
+  });
+
+  it("refuse un stockage S3 à moitié renseigné", () => {
+    expect(() => validateEnv({ ...validEnv, ...s3Env, S3_SECRET_ACCESS_KEY: "" })).toThrow(
+      /S3_SECRET_ACCESS_KEY : absente alors que d'autres variables S3_ sont renseignées/,
+    );
+  });
+
+  it("refuse un lien signé de plus de sept jours", () => {
+    expect(() =>
+      validateEnv({ ...validEnv, ...s3Env, S3_SIGNED_URL_TTL_SECONDS: "604801" }),
+    ).toThrow(/S3_SIGNED_URL_TTL_SECONDS/);
   });
 });

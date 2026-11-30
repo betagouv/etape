@@ -33,4 +33,4 @@ pnpm --filter @etape/api-contract run typecheck
 
 ## État
 
-Routes : `auth/` (session), `etablissement/` (recherche Sirene du volet « Ma situation professionnelle »), `secteur-activite/` (NAF rév. 2) et `metier-rome/` (recherche d'une appellation ROME du volet « Mon futur métier »). Un contrat s'écrit avec l'écran qui appelle la route, pas avant : ne pas en ajouter « pour préparer ».
+Routes : `auth/` (session), `etablissement/` (recherche Sirene du volet « Ma situation professionnelle »), `secteur-activite/` (NAF rév. 2), `metier-rome/` (recherche d'une appellation ROME du volet « Mon futur métier ») et `piece-justificative/` (dépôt, lien signé, suppression ; formats et taille maximale partagés avec le front). Ce dernier contrat précède son écran : c'est le socle du stockage, que « Mes documents » appellera (`docs/documents.md`). Un contrat s'écrit avec l'écran qui appelle la route, pas avant : ne pas en ajouter « pour préparer ».
