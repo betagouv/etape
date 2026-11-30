@@ -1,0 +1,25 @@
+import type {
+  ChangementOrganismeFormation,
+  SavedOrganismeFormation,
+  StoredOrganismeFormation,
+} from "./organisme-formation.types.js";
+
+/** Copie locale de la liste publique des organismes de formation : le ministère fait foi, la base recopie. */
+export abstract class OrganismeFormationRepository {
+  /** Au moins un organisme en base. */
+  abstract hasOrganismeFormation(): Promise<boolean>;
+  /** Tous les organismes, retirés compris. */
+  abstract findOrganismesFormation(): Promise<StoredOrganismeFormation[]>;
+  /** Donne son nouveau numéro de déclaration d'activité à un organisme connu. */
+  abstract renumberOrganismeFormation(id: string, numeroDeclarationActivite: string): Promise<void>;
+  /** Crée ou met à jour chaque organisme par son numéro ; écrit, il n'est plus marqué retiré. */
+  abstract saveOrganismesFormation(organismesFormation: SavedOrganismeFormation[]): Promise<void>;
+  /** Marque retirés les organismes `ids`. */
+  abstract markOrganismesFormationRetired(ids: string[]): Promise<void>;
+  /** Ajoute au journal les changements constatés. */
+  abstract saveChangements(changements: ChangementOrganismeFormation[]): Promise<void>;
+  /** Tout ou rien : les écritures de `run` passent par le repository qu'il reçoit. */
+  abstract transaction<T>(
+    run: (repository: OrganismeFormationRepository) => Promise<T>,
+  ): Promise<T>;
+}
