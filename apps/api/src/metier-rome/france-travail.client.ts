@@ -1,6 +1,7 @@
 import { HttpStatus, Injectable } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 
+import { parseRetryAfterMs } from "../common/retry-after.js";
 import { wait } from "../common/wait.js";
 import type { Env } from "../config/env.js";
 import {
@@ -8,7 +9,6 @@ import {
   buildTokenRequestBody,
   buildVersionRomeUrl,
   metiersRomeResponseSchema,
-  parseRetryAfterMs,
   tokenResponseSchema,
   toVersionRome,
   versionRomeResponseSchema,

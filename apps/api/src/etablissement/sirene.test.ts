@@ -1,6 +1,14 @@
 import { describe, expect, it } from "vitest";
 
-import { buildSireneSearchUrl, toSearchEtablissementsResponse } from "./sirene.js";
+import { STATUT_DIFFUSION } from "./etablissement.types.js";
+import {
+  buildSireneAdressesRequestBody,
+  buildSireneSearchUrl,
+  sireneAdressesResponseSchema,
+  SIRENE_MAX_SIRETS_PER_REQUEST,
+  toAdressesEtablissement,
+  toSearchEtablissementsResponse,
+} from "./sirene.js";
 
 const BASE_URL = "https://api.insee.fr/api-sirene/3.11";
 
@@ -109,5 +117,136 @@ describe("toSearchEtablissementsResponse", () => {
 
     expect(etablissement.denomination).toBe("SEPHORA CABRION");
     expect(etablissement.secteurActivite).toBeNull();
+  });
+});
+
+describe("buildSireneAdressesRequestBody", () => {
+  it("demande chaque SIRET, autant de résultats que de SIRET, et les seuls champs de l'adresse", () => {
+    const body = buildSireneAdressesRequestBody(["50393256800010", "65201405100732"]);
+
+    expect(Object.fromEntries(body)).toEqual({
+      q: "siret:50393256800010 OR siret:65201405100732",
+      nombre: "2",
+      champs:
+        "siret,statutDiffusionEtablissement,numeroVoieEtablissement,typeVoieEtablissement," +
+        "libelleVoieEtablissement,codePostalEtablissement,libelleCommuneEtablissement",
+    });
+  });
+
+  it("refuse plus de SIRET que Sirene n'en accepte par appel", () => {
+    const sirets = Array.from(
+      { length: SIRENE_MAX_SIRETS_PER_REQUEST + 1 },
+      () => "50393256800010",
+    );
+
+    expect(() => buildSireneAdressesRequestBody(sirets)).toThrow(
+      "Sirene accepte 1000 SIRET par appel au plus",
+    );
+  });
+
+  it("refuse un SIRET qui porterait de la syntaxe de requête", () => {
+    expect(() => buildSireneAdressesRequestBody(["50393256800010 OR siren:*"])).toThrow(
+      "SIRET mal formé dans une recherche d'adresses",
+    );
+  });
+});
+
+describe("toAdressesEtablissement", () => {
+  it("rend la voie, le code postal et la commune d'un établissement diffusible", () => {
+    const response = sireneAdressesResponseSchema.parse({
+      etablissements: [
+        {
+          siret: "65201405100732",
+          statutDiffusionEtablissement: "O",
+          adresseEtablissement: {
+            numeroVoieEtablissement: "93",
+            typeVoieEtablissement: "AVENUE",
+            libelleVoieEtablissement: "DE PARIS",
+            codePostalEtablissement: "91300",
+            libelleCommuneEtablissement: "MASSY",
+          },
+        },
+      ],
+    });
+
+    expect(toAdressesEtablissement(response)).toEqual([
+      {
+        siret: "65201405100732",
+        adresse: "93 AVENUE DE PARIS",
+        codePostal: "91300",
+        commune: "MASSY",
+        statutDiffusion: STATUT_DIFFUSION.DIFFUSIBLE,
+      },
+    ]);
+  });
+
+  it("ne rend que la commune d'un établissement en diffusion partielle", () => {
+    const response = sireneAdressesResponseSchema.parse({
+      etablissements: [
+        {
+          siret: "79123456700018",
+          statutDiffusionEtablissement: "P",
+          adresseEtablissement: {
+            numeroVoieEtablissement: "[ND]",
+            typeVoieEtablissement: "[ND]",
+            libelleVoieEtablissement: "[ND]",
+            codePostalEtablissement: "[ND]",
+            libelleCommuneEtablissement: "CALUIRE-ET-CUIRE",
+          },
+        },
+      ],
+    });
+
+    expect(toAdressesEtablissement(response)).toEqual([
+      {
+        siret: "79123456700018",
+        adresse: null,
+        codePostal: null,
+        commune: "CALUIRE-ET-CUIRE",
+        statutDiffusion: STATUT_DIFFUSION.PARTIELLE,
+      },
+    ]);
+  });
+
+  it("rend une voie sans numéro, pour un lieu-dit", () => {
+    const [adresse] = toAdressesEtablissement(
+      sireneAdressesResponseSchema.parse({
+        etablissements: [
+          {
+            siret: "31497181300022",
+            statutDiffusionEtablissement: "O",
+            adresseEtablissement: {
+              numeroVoieEtablissement: null,
+              typeVoieEtablissement: null,
+              libelleVoieEtablissement: "LE BOURG",
+              codePostalEtablissement: "17700",
+              libelleCommuneEtablissement: "SURGERES",
+            },
+          },
+        ],
+      }),
+    );
+
+    expect(adresse?.adresse).toBe("LE BOURG");
+  });
+
+  it("refuse un statut de diffusion inconnu", () => {
+    expect(
+      sireneAdressesResponseSchema.safeParse({
+        etablissements: [
+          {
+            siret: "31497181300022",
+            statutDiffusionEtablissement: "N",
+            adresseEtablissement: {
+              numeroVoieEtablissement: null,
+              typeVoieEtablissement: null,
+              libelleVoieEtablissement: null,
+              codePostalEtablissement: null,
+              libelleCommuneEtablissement: null,
+            },
+          },
+        ],
+      }).success,
+    ).toBe(false);
   });
 });

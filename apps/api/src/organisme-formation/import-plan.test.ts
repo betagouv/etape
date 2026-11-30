@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 
 import { buildImportPlan } from "./import-plan.js";
+import { STATUT_DIFFUSION } from "../etablissement/etablissement.types.js";
 import {
   ORIGINE_ADRESSE,
-  STATUT_DIFFUSION,
   TYPE_CHANGEMENT,
   type ImportedOrganismeFormation,
   type StoredOrganismeFormation,

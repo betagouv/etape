@@ -1,3 +1,5 @@
+import type { StatutDiffusion } from "../etablissement/etablissement.types.js";
+
 /** D'où vient l'adresse gardée : de la liste publique, ou de l'établissement du SIRET dans Sirene. */
 export const ORIGINE_ADRESSE = {
   LISTE_PUBLIQUE: "LISTE_PUBLIQUE",
@@ -5,14 +7,6 @@ export const ORIGINE_ADRESSE = {
 } as const;
 
 export type OrigineAdresse = (typeof ORIGINE_ADRESSE)[keyof typeof ORIGINE_ADRESSE];
-
-/** Statut de l'établissement dans Sirene : en diffusion partielle, seule sa commune est connue. */
-export const STATUT_DIFFUSION = {
-  DIFFUSIBLE: "DIFFUSIBLE",
-  PARTIELLE: "PARTIELLE",
-} as const;
-
-export type StatutDiffusion = (typeof STATUT_DIFFUSION)[keyof typeof STATUT_DIFFUSION];
 
 export const TYPE_CHANGEMENT = {
   NUMERO_DECLARATION_ACTIVITE: "NUMERO_DECLARATION_ACTIVITE",

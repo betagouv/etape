@@ -8,5 +8,7 @@ import { EtablissementService } from "./etablissement.service.js";
   imports: [AuthModule],
   controllers: [EtablissementController],
   providers: [EtablissementService],
+  // Lu par `organisme-formation`, qui complète par Sirene les adresses que sa liste ne donne pas.
+  exports: [EtablissementService],
 })
 export class EtablissementModule {}

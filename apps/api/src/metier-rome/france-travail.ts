@@ -7,8 +7,6 @@ const TOKEN_SCOPE = "api_rome-metiersv1 nomenclatureRome";
 // Sans `champs`, la liste ne rend que `code` et `libelle`.
 const ROME_FIELDS = "code,libelle,appellations(code,libelle,libellecourt,classification)";
 
-const MS_PER_SECOND = 1_000;
-
 export const tokenResponseSchema = z.object({ access_token: z.string().min(1) });
 
 /** Réponse de `GET /metiers/version`. */
@@ -60,10 +58,4 @@ export function toVersionRome(response: VersionRomeResponse): VersionRome {
     version: response.version,
     dateModification: new Date(response.lastModifiedDate),
   };
-}
-
-/** `Retry-After` en secondes ; `0` s'il est absent ou illisible. */
-export function parseRetryAfterMs(retryAfter: string | null): number {
-  const seconds = Number(retryAfter);
-  return Number.isFinite(seconds) && seconds > 0 ? seconds * MS_PER_SECOND : 0;
 }
