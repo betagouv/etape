@@ -19,14 +19,14 @@ import {
   createPieceJustificative,
   deletePieceJustificative,
   PIECE_JUSTIFICATIVE_FORM_FIELD,
-  TAILLE_MAX_PIECE_BYTES,
+  TAILLE_MAX_PIECE_OCTETS,
   type RouteParams,
   type RouteQuery,
   type RouteResponse,
 } from "@etape/api-contract";
 
 import { CurrentAccountId, SessionGuard } from "../auth/session/session.guard.js";
-import { FichierTooLargeExceptionFilter } from "./fichier-too-large-exception.filter.js";
+import { FichierUploadExceptionFilter } from "./fichier-upload-exception.filter.js";
 import { ParseFichierPipe } from "./parse-fichier.pipe.js";
 import {
   toCreatePieceDownloadUrlResponse,
@@ -49,10 +49,10 @@ export class PieceJustificativeController {
   /** Lu en mémoire et coupé au-delà de la taille maximale ; les gardes passent avant la lecture. */
   @Post()
   @Throttle({ default: { limit: UPLOADS_PER_MINUTE, ttl: minutes(1) } })
-  @UseFilters(FichierTooLargeExceptionFilter)
+  @UseFilters(FichierUploadExceptionFilter)
   @UseInterceptors(
     FileInterceptor(PIECE_JUSTIFICATIVE_FORM_FIELD, {
-      limits: { fileSize: TAILLE_MAX_PIECE_BYTES, files: 1, fields: 0 },
+      limits: { fileSize: TAILLE_MAX_PIECE_OCTETS, files: 1, fields: 0 },
       defParamCharset: "utf8",
     }),
   )

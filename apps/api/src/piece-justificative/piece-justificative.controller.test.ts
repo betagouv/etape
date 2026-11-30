@@ -2,7 +2,9 @@ import {
   BadRequestException,
   HttpStatus,
   PayloadTooLargeException,
+  UnsupportedMediaTypeException,
   type ArgumentsHost,
+  type HttpException,
 } from "@nestjs/common";
 import { GUARDS_METADATA } from "@nestjs/common/constants.js";
 import { ConfigService } from "@nestjs/config";
@@ -13,7 +15,7 @@ import { describe, expect, it, vi } from "vitest";
 import { SessionGuard } from "../auth/session/session.guard.js";
 import type { Env } from "../config/env.js";
 import { ObjectStorageClient } from "../storage/object-storage.client.js";
-import { FichierTooLargeExceptionFilter } from "./fichier-too-large-exception.filter.js";
+import { FichierUploadExceptionFilter } from "./fichier-upload-exception.filter.js";
 import { ParseFichierPipe } from "./parse-fichier.pipe.js";
 import { PieceJustificativeController } from "./piece-justificative.controller.js";
 import { PieceJustificativeService } from "./piece-justificative.service.js";
@@ -106,24 +108,66 @@ describe("ParseFichierPipe", () => {
   });
 });
 
-describe("FichierTooLargeExceptionFilter", () => {
-  it("donne à la 413 de multer le corps d'un refus pour la taille", () => {
-    const json = vi.fn();
-    const status = vi.fn(() => ({ json }));
+describe("FichierUploadExceptionFilter", () => {
+  function respond(exception: HttpException): { status: number; body: unknown } {
+    const sent = { status: 0, body: undefined as unknown };
+    const response = {
+      status: (code: number) => {
+        sent.status = code;
+        return { json: (body: unknown) => (sent.body = body) };
+      },
+    };
     const host = {
-      switchToHttp: () => ({ getResponse: () => ({ status }) }),
+      switchToHttp: () => ({ getResponse: () => response }),
     } as unknown as ArgumentsHost;
 
-    new FichierTooLargeExceptionFilter().catch(
-      new PayloadTooLargeException("File too large"),
-      host,
-    );
+    new FichierUploadExceptionFilter().catch(exception, host);
 
-    expect(status).toHaveBeenCalledWith(HttpStatus.PAYLOAD_TOO_LARGE);
-    expect(json).toHaveBeenCalledWith({
-      code: FICHIER_REFUSE_CODE,
-      message: "Ce fichier dépasse la taille maximale de 10 Mo.",
-      motif: REJECTION_REASON.SIZE,
+    return sent;
+  }
+
+  it("donne à la 413 de multer le corps d'un refus pour la taille", () => {
+    expect(respond(new PayloadTooLargeException("File too large"))).toEqual({
+      status: HttpStatus.PAYLOAD_TOO_LARGE,
+      body: {
+        code: FICHIER_REFUSE_CODE,
+        message: "Ce fichier dépasse la taille maximale de 10 Mo.",
+        motif: REJECTION_REASON.SIZE,
+      },
+    });
+  });
+
+  it.each([
+    new BadRequestException("Unexpected file field - file"),
+    new BadRequestException("Too many files"),
+    new BadRequestException("Too many fields"),
+    new UnsupportedMediaTypeException("Unsupported content type"),
+  ])("donne aux autres refus de multer le corps d'une entrée invalide : %s", (exception) => {
+    expect(respond(exception)).toEqual({
+      status: HttpStatus.BAD_REQUEST,
+      body: {
+        code: "ENTREE_INVALIDE",
+        erreurs: [
+          { champ: "fichier", message: "Un seul fichier est attendu, dans le champ « fichier »." },
+        ],
+      },
+    });
+  });
+
+  it("laisse passer une erreur qui a déjà son code", () => {
+    let refusal: unknown;
+    try {
+      new ParseFichierPipe().transform(undefined);
+    } catch (error) {
+      refusal = error;
+    }
+
+    expect(respond(refusal as HttpException)).toEqual({
+      status: HttpStatus.BAD_REQUEST,
+      body: {
+        code: "ENTREE_INVALIDE",
+        erreurs: [{ champ: "fichier", message: "Fichier manquant." }],
+      },
     });
   });
 });

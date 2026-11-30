@@ -5,8 +5,19 @@ const PDF_HEADER_SEARCH_BYTES = 1_024;
 const PNG_SIGNATURE = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
 const JPEG_SIGNATURE = Buffer.from([0xff, 0xd8, 0xff]);
 const ZIP_SIGNATURE = Buffer.from([0x50, 0x4b, 0x03, 0x04]);
-const WORD_PART = Buffer.from("word/");
-const EXCEL_PART = Buffer.from("xl/");
+const ZIP_END_OF_CENTRAL_DIRECTORY = 0x06054b50;
+const ZIP_END_OF_CENTRAL_DIRECTORY_LENGTH = 22;
+const ZIP_COMMENT_MAX_LENGTH = 0xffff;
+const ZIP_ENTRY_COUNT_OFFSET = 10;
+const ZIP_CENTRAL_DIRECTORY_START_OFFSET = 16;
+const ZIP_CENTRAL_DIRECTORY_HEADER = 0x02014b50;
+const ZIP_CENTRAL_DIRECTORY_HEADER_LENGTH = 46;
+const ZIP_NAME_LENGTH_OFFSET = 28;
+const ZIP_EXTRA_LENGTH_OFFSET = 30;
+const ZIP_COMMENT_LENGTH_OFFSET = 32;
+const OFFICE_CONTENT_TYPES_PART = "[Content_Types].xml";
+const WORD_PART_PREFIX = "word/";
+const EXCEL_PART_PREFIX = "xl/";
 const NUL_BYTE = 0;
 const UTF16_LE_BOM = Buffer.from([0xff, 0xfe]);
 const UTF16_BE_BOM = Buffer.from([0xfe, 0xff]);
@@ -21,10 +32,60 @@ const isPng = (content: Buffer): boolean => startsWith(content, PNG_SIGNATURE);
 
 const isJpeg = (content: Buffer): boolean => startsWith(content, JPEG_SIGNATURE);
 
+function findEndOfCentralDirectory(content: Buffer): number {
+  const lowestOffset = Math.max(
+    0,
+    content.length - ZIP_END_OF_CENTRAL_DIRECTORY_LENGTH - ZIP_COMMENT_MAX_LENGTH,
+  );
+
+  for (
+    let offset = content.length - ZIP_END_OF_CENTRAL_DIRECTORY_LENGTH;
+    offset >= lowestOffset;
+    offset -= 1
+  ) {
+    if (content.readUInt32LE(offset) === ZIP_END_OF_CENTRAL_DIRECTORY) return offset;
+  }
+
+  return -1;
+}
+
+function listZipEntries(content: Buffer): string[] {
+  const end = findEndOfCentralDirectory(content);
+  if (end < 0) return [];
+
+  const entryCount = content.readUInt16LE(end + ZIP_ENTRY_COUNT_OFFSET);
+  const names: string[] = [];
+  let offset = content.readUInt32LE(end + ZIP_CENTRAL_DIRECTORY_START_OFFSET);
+
+  for (let index = 0; index < entryCount; index += 1) {
+    const nameStart = offset + ZIP_CENTRAL_DIRECTORY_HEADER_LENGTH;
+    if (nameStart > content.length) return [];
+    if (content.readUInt32LE(offset) !== ZIP_CENTRAL_DIRECTORY_HEADER) return [];
+
+    const nameEnd = nameStart + content.readUInt16LE(offset + ZIP_NAME_LENGTH_OFFSET);
+    if (nameEnd > content.length) return [];
+
+    names.push(content.toString("utf8", nameStart, nameEnd));
+    offset =
+      nameEnd +
+      content.readUInt16LE(offset + ZIP_EXTRA_LENGTH_OFFSET) +
+      content.readUInt16LE(offset + ZIP_COMMENT_LENGTH_OFFSET);
+  }
+
+  return names;
+}
+
 const isOfficeZip =
-  (part: Buffer) =>
-  (content: Buffer): boolean =>
-    startsWith(content, ZIP_SIGNATURE) && content.includes(part);
+  (partPrefix: string) =>
+  (content: Buffer): boolean => {
+    if (!startsWith(content, ZIP_SIGNATURE)) return false;
+
+    const entries = listZipEntries(content);
+    return (
+      entries.includes(OFFICE_CONTENT_TYPES_PART) &&
+      entries.some((entry) => entry.startsWith(partPrefix))
+    );
+  };
 
 const isText = (content: Buffer): boolean =>
   startsWith(content, UTF16_LE_BOM) ||
@@ -36,8 +97,8 @@ const MATCHES_FORMAT: Record<FormatPieceJustificative, (content: Buffer) => bool
   JPG: isJpeg,
   JPEG: isJpeg,
   PNG: isPng,
-  DOCX: isOfficeZip(WORD_PART),
-  XLSX: isOfficeZip(EXCEL_PART),
+  DOCX: isOfficeZip(WORD_PART_PREFIX),
+  XLSX: isOfficeZip(EXCEL_PART_PREFIX),
   CSV: isText,
 };
 
@@ -54,8 +115,8 @@ export const MIME_TYPE_BY_FORMAT: Record<FormatPieceJustificative, string> = {
 
 /**
  * Vrai quand le contenu est bien celui du format qu'annonce l'extension : la
- * signature d'un PDF, d'un PNG ou d'un JPEG ; une archive Office pour un DOCX ou
- * un XLSX ; pour un CSV, du texte : UTF-16 annoncé par son BOM, ou sans octet nul.
+ * signature d'un PDF, d'un PNG ou d'un JPEG ; pour un DOCX ou un XLSX, une archive
+ * ZIP dont le répertoire liste `[Content_Types].xml` et une partie `word/` ou `xl/` ; pour un CSV, du texte : UTF-16 annoncé par son BOM, ou sans octet nul.
  */
 export function matchesFormat(format: FormatPieceJustificative, content: Buffer): boolean {
   return MATCHES_FORMAT[format](content);

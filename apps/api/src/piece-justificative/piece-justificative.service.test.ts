@@ -6,7 +6,7 @@ import {
   CONTENT_DISPOSITION,
   FICHIER_REFUSE_CODE,
   REJECTION_REASON,
-  TAILLE_MAX_PIECE_BYTES,
+  TAILLE_MAX_PIECE_OCTETS,
   type RejectionReason,
 } from "@etape/api-contract";
 import { describe, expect, it, vi } from "vitest";
@@ -167,11 +167,11 @@ describe("PieceJustificativeService", () => {
 
     it("accepte la taille maximale et refuse un octet de plus", async () => {
       const { service } = setup();
-      const atLimit = Buffer.concat([PDF, Buffer.alloc(TAILLE_MAX_PIECE_BYTES - PDF.length)]);
+      const atLimit = Buffer.concat([PDF, Buffer.alloc(TAILLE_MAX_PIECE_OCTETS - PDF.length)]);
 
       await expect(
         service.createPieceJustificative(ANNE, fichier("lourd.pdf", atLimit)),
-      ).resolves.toMatchObject({ size: TAILLE_MAX_PIECE_BYTES });
+      ).resolves.toMatchObject({ size: TAILLE_MAX_PIECE_OCTETS });
       await expectRefusal(
         service.createPieceJustificative(
           ANNE,

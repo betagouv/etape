@@ -38,7 +38,10 @@ export const TAILLE_MAX_PIECE_MO = 10;
 const BYTES_PER_MB = 1_000_000;
 
 /** La même taille maximale, en octets : ce que contrôlent l'API et le front. */
-export const TAILLE_MAX_PIECE_BYTES = TAILLE_MAX_PIECE_MO * BYTES_PER_MB;
+export const TAILLE_MAX_PIECE_OCTETS = TAILLE_MAX_PIECE_MO * BYTES_PER_MB;
+
+/** Longueur maximale du nom d'un fichier, en octets UTF-8 : celle d'un disque. */
+export const FILENAME_MAX_BYTES = 255;
 
 /** Pourquoi un fichier est refusé : l'API renvoie le motif, le front en écrit le message. */
 export const REJECTION_REASON = {

@@ -60,12 +60,6 @@ function createBucket(config: ConfigService<Env, true>): Bucket | null {
   };
 }
 
-function encodeMetadata(metadata: Record<string, string>): Record<string, string> {
-  return Object.fromEntries(
-    Object.entries(metadata).map(([key, value]) => [key, encodeURIComponent(value)]),
-  );
-}
-
 function decodeMetadataValue(value: string): string {
   try {
     return decodeURIComponent(value);
@@ -74,9 +68,12 @@ function decodeMetadataValue(value: string): string {
   }
 }
 
-function decodeMetadata(metadata: Record<string, string>): Record<string, string> {
+function mapMetadataValues(
+  metadata: Record<string, string>,
+  transform: (value: string) => string,
+): Record<string, string> {
   return Object.fromEntries(
-    Object.entries(metadata).map(([key, value]) => [key, decodeMetadataValue(value)]),
+    Object.entries(metadata).map(([key, value]) => [key, transform(value)]),
   );
 }
 
@@ -116,7 +113,7 @@ export class ObjectStorageClient implements OnModuleDestroy {
         Key: key,
         Body: content,
         ContentType: contentType,
-        Metadata: encodeMetadata(metadata),
+        Metadata: mapMetadataValues(metadata, encodeURIComponent),
       }),
     );
   }
@@ -132,7 +129,7 @@ export class ObjectStorageClient implements OnModuleDestroy {
         contentType: head.ContentType ?? DEFAULT_CONTENT_TYPE,
         size: head.ContentLength ?? 0,
         lastModified: head.LastModified ?? new Date(),
-        metadata: decodeMetadata(head.Metadata ?? {}),
+        metadata: mapMetadataValues(head.Metadata ?? {}, decodeMetadataValue),
       };
     } catch (error) {
       if (isNotFound(error)) return null;
@@ -178,7 +175,7 @@ export class ObjectStorageClient implements OnModuleDestroy {
   private requireBucket(): Bucket {
     if (!this.bucket) {
       throw new ServiceUnavailableException(
-        "Le dépôt de documents est momentanément indisponible.",
+        "Le stockage de fichiers est momentanément indisponible.",
       );
     }
 

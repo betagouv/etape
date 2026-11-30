@@ -33,10 +33,12 @@ Un envoi direct au bucket, par un lien signé d'écriture, soulagerait l'API. Il
 laisserait surtout entrer dans le bucket un fichier que personne n'a regardé.
 Passer par l'API permet de **contrôler avant d'écrire** :
 
-- le nombre de fichiers : un seul par requête ;
-- le nom : 255 octets au plus, comme sur un disque, pour tenir dans les
+- le nombre de fichiers : un seul par requête, dans le champ `fichier`. Toute autre forme
+  de requête reçoit le corps d'une entrée invalide (`ENTREE_INVALIDE`), et non
+  l'erreur de multer ;
+- le nom : 255 octets au plus (`FILENAME_MAX_BYTES`), comme sur un disque, pour tenir dans les
   métadonnées S3 une fois encodé ;
-- la taille : 10 Mo au plus (`TAILLE_MAX_PIECE_BYTES`). multer coupe la lecture
+- la taille : 10 Mo au plus (`TAILLE_MAX_PIECE_OCTETS`). multer coupe la lecture
   au-delà, avant que le fichier ne soit entier en mémoire ;
 - le format, dans l'ordre du front : l'extension d'abord, puis le fichier vide,
   la taille, et enfin **le contenu**, qui doit être celui qu'annonce l'extension
@@ -56,13 +58,13 @@ Le type servi est celui du format reconnu, jamais celui qu'annonce le
 navigateur : un fichier HTML renommé en `.csv` ressort en `text/csv`, et le
 navigateur ne l'exécute pas.
 
-| Format     | Contenu attendu                                                                     |
-| ---------- | ----------------------------------------------------------------------------------- |
-| PDF        | `%PDF-` dans les 1 024 premiers octets                                              |
-| PNG        | Signature PNG (8 octets)                                                            |
-| JPG, JPEG  | `FF D8 FF`                                                                          |
-| DOCX, XLSX | Archive ZIP qui contient une partie `word/` (DOCX) ou `xl/` (XLSX)                  |
-| CSV        | Texte : UTF-16 annoncé par son BOM, ou sans octet nul (UTF-8, Windows-1252 d'Excel) |
+| Format     | Contenu attendu                                                                                         |
+| ---------- | ------------------------------------------------------------------------------------------------------- |
+| PDF        | `%PDF-` dans les 1 024 premiers octets                                                                  |
+| PNG        | Signature PNG (8 octets)                                                                                |
+| JPG, JPEG  | `FF D8 FF`                                                                                              |
+| DOCX, XLSX | Archive ZIP dont le répertoire liste `[Content_Types].xml` et une partie `word/` (DOCX) ou `xl/` (XLSX) |
+| CSV        | Texte : UTF-16 annoncé par son BOM, ou sans octet nul (UTF-8, Windows-1252 d'Excel)                     |
 
 Ces contrôles ne remplacent pas un antivirus : ils écartent l'exécutable
 renommé, pas le PDF piégé.
@@ -144,6 +146,8 @@ le coffre-fort de l'équipe. Le dépôt ne fournit pas de S3 de substitution.
   rechargée avant l'envoi du dossier) reste dans le bucket. La purge viendra
   avec le dossier en base.
 - **Pas de liste des pièces.** Le front garde la sienne.
+- **Un compte du back-office peut aussi déposer**, sous sa propre clé. Les routes
+  seront réservées au bénéficiaire quand les droits passeront par le dossier.
 - **Un lien signé ne demande pas de session.** Quiconque le détient lit le
   fichier jusqu'à son expiration : d'où une durée courte, et un lien demandé au
   moment de l'ouvrir, jamais gardé.
