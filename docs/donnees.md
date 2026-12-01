@@ -354,7 +354,9 @@ que la table est vide. Le `ListePubliqueClient` lit le fichier au fil de l'eau :
 ses 31 colonnes ne tiennent jamais toutes en mémoire.
 
 Une ligne illisible est écartée et comptée, sans arrêter la lecture : elle ne
-doit pas priver des 157 000 autres. Si l'en-tête change, toutes les lignes sont
+doit pas priver des 157 000 autres. Cela vaut pour une valeur refusée (SIRET mal
+formé) comme pour une ligne que le parseur ne sait pas découper (colonne en
+trop, guillemet mal fermé). Si l'en-tête change, toutes les lignes sont
 écartées, et le garde-fou joue : une liste vide, ou deux fois plus courte que la
 base, est refusée sans rien écrire.
 
@@ -459,7 +461,9 @@ savoir :
 - Si l'API tourne un jour en plusieurs instances, chacune lancera la tâche et
   elles partageront le quota de Sirene (30 appels par minute, 2 000 par heure,
   communs à la recherche d'employeur).
-- Un mot de deux lettres ne profite pas de l'index (60 ms environ).
+- Un mot de moins de trois lettres ne profite pas de l'index : 95 ms pour
+  « st », 230 ms pour une seule lettre. Un mot répété n'est cherché qu'une fois :
+  sans cela, « a » tapé 50 fois prenait 3 à 4 s.
 - Le SIRET de la liste est celui de l'établissement déclarant, le siège dans
   90 % des cas : son adresse n'est pas le lieu de la formation.
 - La fermeture d'un établissement dans Sirene n'est pas suivie.

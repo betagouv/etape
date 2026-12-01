@@ -19,7 +19,8 @@ export function toSearchWords(search: string): string[] {
   const numero = search.replace(NUMERO_SEPARATORS, "");
   if (NUMERO_PATTERN.test(numero)) return [numero];
 
-  const words = normalizeForSearch(search).match(WORD_PATTERN) ?? [];
+  // Sans doublon : un mot répété ne filtre rien de plus, et coûte une comparaison sur chaque organisme.
+  const words = [...new Set(normalizeForSearch(search).match(WORD_PATTERN) ?? [])];
   const searchedWords = words.filter((word) => !IGNORED_WORDS.has(word));
 
   // « saint » seul reste cherché : l'ignorer ne laisserait rien.

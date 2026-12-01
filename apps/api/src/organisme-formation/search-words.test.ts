@@ -40,6 +40,10 @@ describe("toSearchWords", () => {
     expect(toSearchWords("saint")).toEqual(["saint"]);
   });
 
+  it("ne garde qu'une fois un mot répété", () => {
+    expect(toSearchWords("afpa AFPA lyon afpa")).toEqual(["afpa", "lyon"]);
+  });
+
   it("lit en un seul mot une saisie décomposée (NFD)", () => {
     expect(toSearchWords("Cre\u0301teil")).toEqual(["creteil"]);
   });

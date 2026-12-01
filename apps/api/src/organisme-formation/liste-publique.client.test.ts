@@ -60,6 +60,22 @@ describe("ListePubliqueClient", () => {
     expect(init?.signal).toBeInstanceOf(AbortSignal);
   });
 
+  it("écarte et compte une ligne mal formée, sans perdre les suivantes", async () => {
+    const [header = "", controle = ""] = LISTE_CSV.split("\r\n");
+    const extraColumn = `${controle}"en trop";"encore"`;
+    const unescapedQuote = controle.replace("01 CONTROLE", '01 "CONTROLE" FORMATION');
+    fetchMock.mockResolvedValueOnce(
+      new Response([header, extraColumn, unescapedQuote, controle].join("\r\n")),
+    );
+
+    const liste = await createClient().fetchListePublique();
+
+    expect(liste.organismesFormation.map(({ denomination }) => denomination)).toEqual([
+      "01 CONTROLE",
+    ]);
+    expect(liste.invalidRowCount).toBe(2);
+  });
+
   it("refuse une réponse en erreur", async () => {
     fetchMock.mockResolvedValueOnce(new Response(null, { status: HttpStatus.SERVICE_UNAVAILABLE }));
 

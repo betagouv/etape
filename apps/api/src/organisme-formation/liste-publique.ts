@@ -9,6 +9,9 @@ export const LISTE_PUBLIQUE_CSV_OPTIONS = {
   delimiter: ";",
   bom: true,
   skip_empty_lines: true,
+  // Une ligne que le parseur ne sait pas découper (colonne en trop, guillemet mal fermé) est
+  // écartée seule : sans cela, elle arrêterait la lecture et l'import échouerait chaque jour.
+  skip_records_with_error: true,
 } satisfies Options;
 
 // 671 numéros de la liste portent une lettre : « 9313P010213 ».

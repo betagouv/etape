@@ -29,11 +29,22 @@ export class ListePubliqueClient {
       throw new Error("La liste publique des organismes de formation est arrivée sans contenu");
     }
 
+    // Par numéro de ligne : une ligne mal formée peut être écartée en deux morceaux.
+    const malformedLines = new Set<number>();
+    const parser = parse({
+      ...LISTE_PUBLIQUE_CSV_OPTIONS,
+      on_skip: (error) => {
+        if (typeof error?.lines === "number") malformedLines.add(error.lines);
+      },
+    });
+
     // Lue au fil de l'eau : le fichier entier et ses 31 colonnes ne tiennent jamais en mémoire.
-    return pipeline(
+    const { organismesFormation, invalidRowCount } = await pipeline(
       Readable.fromWeb(response.body),
-      parse(LISTE_PUBLIQUE_CSV_OPTIONS),
+      parser,
       readListePublique,
     );
+
+    return { organismesFormation, invalidRowCount: invalidRowCount + malformedLines.size };
   }
 }
