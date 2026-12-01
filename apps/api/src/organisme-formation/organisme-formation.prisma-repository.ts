@@ -154,13 +154,13 @@ export class PrismaOrganismeFormationRepository extends OrganismeFormationReposi
           sirene_checked_at, is_qualiopi_action_formation, is_qualiopi_bilan_competences,
           is_qualiopi_vae, is_qualiopi_apprentissage
         )
-        select ligne."numeroDeclarationActivite", ligne."previousNumerosDeclarationActivite",
-               ligne.denomination, ligne.siret, ligne.adresse, ligne."codePostal", ligne.commune,
-               ligne."origineAdresse"::"OrigineAdresse", ligne."codeRegion",
-               ligne."statutDiffusion"::"StatutDiffusion", ligne."sireneCheckedAt",
-               ligne."isQualiopiActionFormation", ligne."isQualiopiBilanCompetences",
-               ligne."isQualiopiVae", ligne."isQualiopiApprentissage"
-        from jsonb_to_recordset(${JSON.stringify(batch)}::jsonb) as ligne(
+        select saved."numeroDeclarationActivite", saved."previousNumerosDeclarationActivite",
+               saved.denomination, saved.siret, saved.adresse, saved."codePostal", saved.commune,
+               saved."origineAdresse"::"OrigineAdresse", saved."codeRegion",
+               saved."statutDiffusion"::"StatutDiffusion", saved."sireneCheckedAt",
+               saved."isQualiopiActionFormation", saved."isQualiopiBilanCompetences",
+               saved."isQualiopiVae", saved."isQualiopiApprentissage"
+        from jsonb_to_recordset(${JSON.stringify(batch)}::jsonb) as saved(
           "numeroDeclarationActivite" text, "previousNumerosDeclarationActivite" text[],
           denomination text, siret text, adresse text, "codePostal" text, commune text,
           "origineAdresse" text, "codeRegion" text, "statutDiffusion" text,
@@ -211,27 +211,27 @@ export class PrismaOrganismeFormationRepository extends OrganismeFormationReposi
     // `updated_at` ne bouge que si l'adresse ou le statut change, pas à chaque vérification.
     await this.client.$executeRaw`
       update organisme_formation
-      set adresse           = ligne.adresse,
-          code_postal       = ligne."codePostal",
-          commune           = ligne.commune,
-          origine_adresse   = ligne."origineAdresse"::"OrigineAdresse",
-          statut_diffusion  = ligne."statutDiffusion"::"StatutDiffusion",
-          sirene_checked_at = ligne."sireneCheckedAt",
+      set adresse           = checked.adresse,
+          code_postal       = checked."codePostal",
+          commune           = checked.commune,
+          origine_adresse   = checked."origineAdresse"::"OrigineAdresse",
+          statut_diffusion  = checked."statutDiffusion"::"StatutDiffusion",
+          sirene_checked_at = checked."sireneCheckedAt",
           updated_at        = case
             when (organisme_formation.adresse, organisme_formation.code_postal,
                   organisme_formation.commune, organisme_formation.origine_adresse::text,
                   organisme_formation.statut_diffusion::text)
                  is distinct from
-                 (ligne.adresse, ligne."codePostal", ligne.commune, ligne."origineAdresse",
-                  ligne."statutDiffusion")
+                 (checked.adresse, checked."codePostal", checked.commune, checked."origineAdresse",
+                  checked."statutDiffusion")
             then now()
             else organisme_formation.updated_at
           end
-      from jsonb_to_recordset(${JSON.stringify(checked)}::jsonb) as ligne(
+      from jsonb_to_recordset(${JSON.stringify(checked)}::jsonb) as checked(
         id uuid, adresse text, "codePostal" text, commune text, "origineAdresse" text,
         "statutDiffusion" text, "sireneCheckedAt" timestamptz(3)
       )
-      where organisme_formation.id = ligne.id
+      where organisme_formation.id = checked.id
     `;
   }
 
