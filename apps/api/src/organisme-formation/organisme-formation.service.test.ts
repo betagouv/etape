@@ -297,3 +297,146 @@ describe("OrganismeFormationService : premier remplissage", () => {
     expect(context.fetchListePublique).not.toHaveBeenCalled();
   });
 });
+
+describe("OrganismeFormationService : recherche d'un organisme", () => {
+  const AFPA_MONTREUIL: ImportedOrganismeFormation = {
+    ...CONTROLE,
+    numeroDeclarationActivite: "11930000093",
+    denomination: "AFPA ACCÈS À L'EMPLOI",
+    siret: "82422814200108",
+    adresse: "3 RUE FRANKLIN",
+    codePostal: "93100",
+    commune: "MONTREUIL",
+  };
+  const AFPA_RENNES: ImportedOrganismeFormation = {
+    ...AFPA_MONTREUIL,
+    numeroDeclarationActivite: "53350000035",
+    siret: "82422814200207",
+    adresse: "6 AVENUE DU HAUT SANCE",
+    codePostal: "35000",
+    commune: "RENNES",
+    codeRegion: "53",
+  };
+  const CENTRE_AFPA: ImportedOrganismeFormation = {
+    ...AFPA_RENNES,
+    numeroDeclarationActivite: "53350000043",
+    denomination: "CENTRE AFPA",
+    siret: "82422814200306",
+  };
+
+  async function setupWith(
+    organismesFormation: ImportedOrganismeFormation[],
+  ): Promise<ReturnType<typeof setup>> {
+    const context = setup();
+    vi.spyOn(Logger.prototype, "log").mockImplementation(() => undefined);
+    await importListe(context, organismesFormation);
+
+    return context;
+  }
+
+  const numeros = ({
+    organismesFormation,
+  }: Awaited<ReturnType<OrganismeFormationService["searchOrganismesFormation"]>>): string[] =>
+    organismesFormation.map(({ numeroDeclarationActivite }) => numeroDeclarationActivite);
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it("trouve un organisme par ses mots et sa commune, quels que soient l'ordre, les accents et la casse", async () => {
+    const { service } = await setupWith([AFPA_MONTREUIL, AFPA_RENNES, CONTROLE]);
+
+    await expect(service.searchOrganismesFormation("  montreuil   Acces ")).resolves.toEqual({
+      organismeFormationCount: 1,
+      organismesFormation: [
+        {
+          numeroDeclarationActivite: "11930000093",
+          siret: "82422814200108",
+          denomination: "AFPA ACCÈS À L'EMPLOI",
+          adresse: "3 RUE FRANKLIN",
+          codePostal: "93100",
+          commune: "MONTREUIL",
+          statutDiffusion: null,
+          isQualiopiActionFormation: true,
+        },
+      ],
+    });
+  });
+
+  it("trouve un organisme par son SIRET tapé avec des espaces, son numéro de déclaration ou son code postal", async () => {
+    const { service } = await setupWith([AFPA_MONTREUIL, AFPA_RENNES, CONTROLE]);
+
+    expect(numeros(await service.searchOrganismesFormation("335 060 307 00097"))).toEqual([
+      "11756782875",
+    ]);
+    expect(numeros(await service.searchOrganismesFormation("53350000035"))).toEqual([
+      "53350000035",
+    ]);
+    expect(numeros(await service.searchOrganismesFormation("afpa 93100"))).toEqual(["11930000093"]);
+  });
+
+  it("place d'abord la dénomination qui commence par le premier mot, puis trie par dénomination et commune", async () => {
+    const { service } = await setupWith([CENTRE_AFPA, AFPA_RENNES, AFPA_MONTREUIL]);
+
+    expect(numeros(await service.searchOrganismesFormation("afpa"))).toEqual([
+      "11930000093",
+      "53350000035",
+      "53350000043",
+    ]);
+  });
+
+  it("trouve une commune en « Saint », que la liste l'abrège ou que Sirene l'écrive en entier", async () => {
+    const fromListe = {
+      ...AFPA_RENNES,
+      numeroDeclarationActivite: "84420000042",
+      commune: "ST ETIENNE",
+    };
+    const fromSirene = {
+      ...AFPA_RENNES,
+      numeroDeclarationActivite: "84420000059",
+      commune: "SAINT-ETIENNE",
+    };
+    const { service } = await setupWith([fromListe, fromSirene, AFPA_MONTREUIL]);
+
+    // Même dénomination : « SAINT-ETIENNE » se range avant « ST ETIENNE ».
+    for (const search of ["afpa saint-etienne", "afpa saint etienne", "afpa st etienne"]) {
+      expect(numeros(await service.searchOrganismesFormation(search))).toEqual([
+        "84420000059",
+        "84420000042",
+      ]);
+    }
+  });
+
+  it("ne propose plus un organisme retiré de la liste", async () => {
+    const context = await setupWith([AFPA_MONTREUIL, AFPA_RENNES, CONTROLE]);
+    await importListe(context, [AFPA_MONTREUIL, CONTROLE]);
+
+    expect(numeros(await context.service.searchOrganismesFormation("afpa"))).toEqual([
+      "11930000093",
+    ]);
+  });
+
+  it("compte tous les organismes trouvés et n'en rend que vingt", async () => {
+    const many = Array.from({ length: 25 }, (_, index) => ({
+      ...AFPA_RENNES,
+      numeroDeclarationActivite: `533500001${String(index).padStart(2, "0")}`,
+    }));
+    const { service } = await setupWith(many);
+
+    const result = await service.searchOrganismesFormation("afpa");
+
+    expect(result.organismeFormationCount).toBe(25);
+    expect(result.organismesFormation).toHaveLength(20);
+  });
+
+  it("n'interroge pas la base sans aucun mot", async () => {
+    const { service, repository } = await setupWith([AFPA_MONTREUIL]);
+    const search = vi.spyOn(repository, "searchOrganismesFormation");
+
+    await expect(service.searchOrganismesFormation("   ")).resolves.toEqual({
+      organismeFormationCount: 0,
+      organismesFormation: [],
+    });
+    expect(search).not.toHaveBeenCalled();
+  });
+});

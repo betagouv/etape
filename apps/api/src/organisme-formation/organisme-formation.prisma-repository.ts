@@ -1,12 +1,16 @@
 import { Injectable } from "@nestjs/common";
+import { z } from "zod";
 
 import { chunk } from "../common/chunk.js";
+import { escapeLikePattern } from "../common/like-pattern.js";
 import { PrismaService } from "../database/prisma.service.js";
-import type { Prisma } from "../generated/prisma/client.ts";
+import { STATUT_DIFFUSION } from "../etablissement/etablissement.types.js";
+import { Prisma } from "../generated/prisma/client.ts";
 import { OrganismeFormationRepository } from "./organisme-formation.repository.js";
 import type {
   ChangementOrganismeFormation,
   CheckedOrganismeFormation,
+  OrganismeFormationSearchResult,
   SavedOrganismeFormation,
   StoredOrganismeFormation,
 } from "./organisme-formation.types.js";
@@ -18,6 +22,30 @@ const TRANSACTION_TIMEOUT_MS = 300_000;
 // 10 000 lignes, un import en retenait 280 Mo et faisait tomber une API limitée à 384 Mo. Par 500,
 // il en retient 45, pour la même durée d'écriture (3 s, mesuré le 2026-11-30).
 const SAVE_BATCH_SIZE = 500;
+
+// Le texte qu'indexe `organisme_formation_search_idx` : PostgreSQL ne se sert de l'index que si
+// l'expression est celle de la migration, au mot près.
+const SEARCH_TEXT = Prisma.sql`lower(immutable_unaccent(
+  denomination || ' ' || coalesce(commune, '') || ' ' || coalesce(code_postal, '') || ' ' ||
+  siret || ' ' || numero_declaration_activite
+))`;
+
+const SORT_TEXT = Prisma.sql`lower(immutable_unaccent(denomination))`;
+
+// `$queryRaw` ne type pas ce qu'il rend : chaque ligne est vérifiée avant d'entrer dans le module.
+const organismeFormationRowsSchema = z.array(
+  z.object({
+    numeroDeclarationActivite: z.string(),
+    siret: z.string(),
+    denomination: z.string(),
+    adresse: z.string().nullable(),
+    codePostal: z.string().nullable(),
+    commune: z.string().nullable(),
+    statutDiffusion: z.enum(STATUT_DIFFUSION).nullable(),
+    isQualiopiActionFormation: z.boolean(),
+    organismeFormationCount: z.int(),
+  }),
+);
 
 @Injectable()
 export class PrismaOrganismeFormationRepository extends OrganismeFormationRepository {
@@ -38,6 +66,53 @@ export class PrismaOrganismeFormationRepository extends OrganismeFormationReposi
       },
       { timeout: TRANSACTION_TIMEOUT_MS },
     );
+  }
+
+  async searchOrganismesFormation(
+    words: string[],
+    { isRetire }: { isRetire: boolean },
+    limit: number,
+  ): Promise<OrganismeFormationSearchResult> {
+    const patterns = words.map(escapeLikePattern);
+    const [firstPattern = ""] = patterns;
+    const matchesEveryWord = Prisma.join(
+      patterns.map(
+        (pattern) =>
+          Prisma.sql`${SEARCH_TEXT} like '%' || lower(immutable_unaccent(${pattern})) || '%'`,
+      ),
+      " and ",
+    );
+
+    // SQL brut : Prisma ne sait ni retirer les accents ni se servir d'un index trigramme. Un `like`
+    // par mot, et non `like all` : l'index ne sert que pour un motif connu au moment du plan.
+    const result = await this.client.$queryRaw`
+      select numero_declaration_activite as "numeroDeclarationActivite", siret, denomination,
+             adresse, code_postal as "codePostal", commune,
+             statut_diffusion::text as "statutDiffusion",
+             is_qualiopi_action_formation as "isQualiopiActionFormation",
+             count(*) over ()::int as "organismeFormationCount"
+      from organisme_formation
+      where is_retire = ${isRetire}
+        and ${matchesEveryWord}
+      order by ${SORT_TEXT} like lower(immutable_unaccent(${firstPattern})) || '%' desc,
+               ${SORT_TEXT}, commune, numero_declaration_activite
+      limit ${limit}
+    `;
+    const rows = organismeFormationRowsSchema.parse(result);
+
+    return {
+      organismeFormationCount: rows[0]?.organismeFormationCount ?? 0,
+      organismesFormation: rows.map((row) => ({
+        numeroDeclarationActivite: row.numeroDeclarationActivite,
+        siret: row.siret,
+        denomination: row.denomination,
+        adresse: row.adresse,
+        codePostal: row.codePostal,
+        commune: row.commune,
+        statutDiffusion: row.statutDiffusion,
+        isQualiopiActionFormation: row.isQualiopiActionFormation,
+      })),
+    };
   }
 
   async hasOrganismeFormation(): Promise<boolean> {

@@ -94,3 +94,18 @@ export interface ImportPlan {
   retiredIds: string[];
   changements: ChangementOrganismeFormation[];
 }
+
+/** Organisme de la liste trouvé par une recherche. */
+export interface FoundOrganismeFormation extends AdresseOrganismeFormation {
+  numeroDeclarationActivite: string;
+  siret: string;
+  denomination: string;
+  statutDiffusion: StatutDiffusion | null;
+  isQualiopiActionFormation: boolean;
+}
+
+/** `organismeFormationCount` compte tous les organismes trouvés, au-delà de ceux rendus. */
+export interface OrganismeFormationSearchResult {
+  organismeFormationCount: number;
+  organismesFormation: FoundOrganismeFormation[];
+}

@@ -1,7 +1,10 @@
+import { normalizeForSearch } from "@etape/utils/text";
+
 import type { OrganismeFormationRepository } from "./organisme-formation.repository.js";
 import type {
   ChangementOrganismeFormation,
   CheckedOrganismeFormation,
+  OrganismeFormationSearchResult,
   SavedOrganismeFormation,
   StoredOrganismeFormation,
 } from "./organisme-formation.types.js";
@@ -16,6 +19,56 @@ export class FakeOrganismeFormationRepository implements OrganismeFormationRepos
   /** Par identifiant. */
   readonly organismesFormation = new Map<string, FakeOrganismeFormation>();
   readonly changements: ChangementOrganismeFormation[] = [];
+
+  async searchOrganismesFormation(
+    words: string[],
+    { isRetire }: { isRetire: boolean },
+    limit: number,
+  ): Promise<OrganismeFormationSearchResult> {
+    const searchedWords = words.map(normalizeForSearch);
+    const [firstWord = ""] = searchedWords;
+
+    const found = [...this.organismesFormation.values()]
+      .filter((organismeFormation) => organismeFormation.isRetire === isRetire)
+      .map((organismeFormation) => {
+        const { numeroDeclarationActivite, siret, denomination, codePostal, commune } =
+          organismeFormation;
+
+        return {
+          sortKey: normalizeForSearch(denomination),
+          searchKey: normalizeForSearch(
+            [denomination, commune, codePostal, siret, numeroDeclarationActivite].join(" "),
+          ),
+          organismeFormation: {
+            numeroDeclarationActivite,
+            siret,
+            denomination,
+            adresse: organismeFormation.adresse,
+            codePostal,
+            commune,
+            statutDiffusion: organismeFormation.statutDiffusion,
+            isQualiopiActionFormation: organismeFormation.isQualiopiActionFormation,
+          },
+        };
+      })
+      .filter(({ searchKey }) => searchedWords.every((word) => searchKey.includes(word)))
+      .sort(
+        (a, b) =>
+          Number(b.sortKey.startsWith(firstWord)) - Number(a.sortKey.startsWith(firstWord)) ||
+          a.sortKey.localeCompare(b.sortKey) ||
+          (a.organismeFormation.commune ?? "").localeCompare(b.organismeFormation.commune ?? "") ||
+          a.organismeFormation.numeroDeclarationActivite.localeCompare(
+            b.organismeFormation.numeroDeclarationActivite,
+          ),
+      );
+
+    return {
+      organismeFormationCount: found.length,
+      organismesFormation: found
+        .slice(0, limit)
+        .map(({ organismeFormation }) => organismeFormation),
+    };
+  }
 
   async hasOrganismeFormation(): Promise<boolean> {
     return this.organismesFormation.size > 0;

@@ -6,16 +6,25 @@ import { SIRENE_MAX_SIRETS_PER_REQUEST } from "../etablissement/sirene.js";
 import { buildImportPlan } from "./import-plan.js";
 import { ListePubliqueClient } from "./liste-publique.client.js";
 import { OrganismeFormationRepository } from "./organisme-formation.repository.js";
+import type { OrganismeFormationSearchResult } from "./organisme-formation.types.js";
+import { toSearchWords } from "./search-words.js";
 import { buildSireneCheck, selectOrganismesFormationToCheck } from "./sirene-check.js";
 
 // Une liste deux fois plus courte que la base est un fichier tronqué, pas une vague de retraits.
 const MIN_LISTE_PUBLIQUE_RATIO = 0.5;
 
+const SEARCH_RESULT_LIMIT = 20;
+
+const NO_ORGANISME_FORMATION: OrganismeFormationSearchResult = {
+  organismeFormationCount: 0,
+  organismesFormation: [],
+};
+
 // Dix appels à Sirene par nuit, en plus des organismes jamais vérifiés : chacun des 90 000 organismes
 // sans adresse dans la liste est revu tous les 9 jours environ.
 const SIRENE_RECHECK_LIMIT = 10_000;
 
-/** Tient la copie locale des organismes de formation à la liste publique du jour, complétée par Sirene. */
+/** Tient la copie locale des organismes de formation à la liste publique du jour, complétée par Sirene, et y cherche. */
 @Injectable()
 export class OrganismeFormationService {
   private readonly logger = new Logger(OrganismeFormationService.name);
@@ -25,6 +34,21 @@ export class OrganismeFormationService {
     private readonly etablissementService: EtablissementService,
     private readonly organismeFormationRepository: OrganismeFormationRepository,
   ) {}
+
+  /**
+   * Chaque mot de la saisie doit figurer dans l'organisme, dans n'importe quel ordre. Un organisme
+   * retiré de la liste publique n'est plus proposé.
+   */
+  async searchOrganismesFormation(search: string): Promise<OrganismeFormationSearchResult> {
+    const words = toSearchWords(search);
+    if (words.length === 0) return NO_ORGANISME_FORMATION;
+
+    return this.organismeFormationRepository.searchOrganismesFormation(
+      words,
+      { isRetire: false },
+      SEARCH_RESULT_LIMIT,
+    );
+  }
 
   /** Premier remplissage : ne télécharge rien dès qu'un organisme est en base. */
   async syncOrganismesFormationIfEmpty(): Promise<void> {

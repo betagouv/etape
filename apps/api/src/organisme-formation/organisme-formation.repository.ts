@@ -1,12 +1,24 @@
 import type {
   ChangementOrganismeFormation,
   CheckedOrganismeFormation,
+  OrganismeFormationSearchResult,
   SavedOrganismeFormation,
   StoredOrganismeFormation,
 } from "./organisme-formation.types.js";
 
 /** Copie locale de la liste publique des organismes de formation : le ministère fait foi, la base recopie. */
 export abstract class OrganismeFormationRepository {
+  /**
+   * Les organismes, retirés ou non selon `filter`, dont la dénomination, la commune, le code postal,
+   * le SIRET ou le numéro de déclaration d'activité contient chaque mot, sans tenir compte des
+   * accents ni de la casse : ceux dont la dénomination commence par le premier mot d'abord, puis par
+   * ordre alphabétique. `limit` borne les organismes rendus, pas leur décompte.
+   */
+  abstract searchOrganismesFormation(
+    words: string[],
+    filter: { isRetire: boolean },
+    limit: number,
+  ): Promise<OrganismeFormationSearchResult>;
   /** Au moins un organisme en base. */
   abstract hasOrganismeFormation(): Promise<boolean>;
   /** Tous les organismes, retirés compris. */

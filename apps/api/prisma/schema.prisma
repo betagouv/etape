@@ -209,6 +209,8 @@ model OrganismeFormation {
 
   changements ChangementOrganismeFormation[]
 
+  // L'index de recherche `organisme_formation_search_idx` porte sur une expression, que Prisma ne
+  // sait pas décrire : il n'existe que dans sa migration.
   @@map("organisme_formation")
 }
 
