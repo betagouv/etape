@@ -14,8 +14,10 @@ import type {
 // Un import écrit 157 000 organismes : les 5 s par défaut de Prisma sont pensées pour une requête d'écran.
 const TRANSACTION_TIMEOUT_MS = 300_000;
 
-// 157 000 lignes en un seul paramètre JSON pèseraient 60 Mo.
-const SAVE_BATCH_SIZE = 10_000;
+// Prisma garde en mémoire les paramètres de sa centaine de dernières requêtes : par paquets de
+// 10 000 lignes, un import en retenait 280 Mo et faisait tomber une API limitée à 384 Mo. Par 500,
+// il en retient 45, pour la même durée d'écriture (3 s, mesuré le 2026-11-30).
+const SAVE_BATCH_SIZE = 500;
 
 @Injectable()
 export class PrismaOrganismeFormationRepository extends OrganismeFormationRepository {
