@@ -45,7 +45,7 @@ export interface ListePublique {
 }
 
 /** Ce que l'import ne lit pas dans la liste : il le reprend de la base, ou le remet à vide. */
-export interface SuiviAdresse {
+export interface AdresseTracking {
   origineAdresse: OrigineAdresse | null;
   statutDiffusion: StatutDiffusion | null;
   /** Vide : Sirene reste à interroger pour ce SIRET. */
@@ -53,7 +53,7 @@ export interface SuiviAdresse {
 }
 
 /** Ce que l'import relit de la base pour comparer la liste du jour à l'état connu. */
-export interface StoredOrganismeFormation extends AdresseOrganismeFormation, SuiviAdresse {
+export interface StoredOrganismeFormation extends AdresseOrganismeFormation, AdresseTracking {
   id: string;
   numeroDeclarationActivite: string;
   siret: string;
@@ -61,7 +61,7 @@ export interface StoredOrganismeFormation extends AdresseOrganismeFormation, Sui
 }
 
 /** Ligne que l'import écrit : celle de la liste, complétée de ce que la base savait déjà. */
-export type SavedOrganismeFormation = ImportedOrganismeFormation & SuiviAdresse;
+export type SavedOrganismeFormation = ImportedOrganismeFormation & AdresseTracking;
 
 /** Changement constaté par un import ; un premier renseignement n'en est pas un. */
 export interface ChangementOrganismeFormation {
@@ -73,7 +73,8 @@ export interface ChangementOrganismeFormation {
 }
 
 /** Ce que Sirene a répondu pour un organisme : l'adresse de son SIRET, ou rien s'il ne le connaît pas. */
-export type CheckedOrganismeFormation = AdresseOrganismeFormation & SuiviAdresse & { id: string };
+export type CheckedOrganismeFormation = AdresseOrganismeFormation &
+  AdresseTracking & { id: string };
 
 /** Ce qu'une vérification dans Sirene doit écrire. */
 export interface SireneCheck {
@@ -91,7 +92,7 @@ export interface RenumberedOrganismeFormation {
 export interface ImportPlan {
   renumbered: RenumberedOrganismeFormation[];
   organismesFormation: SavedOrganismeFormation[];
-  retiredIds: string[];
+  retireIds: string[];
   changements: ChangementOrganismeFormation[];
 }
 

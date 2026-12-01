@@ -30,7 +30,7 @@ export abstract class OrganismeFormationRepository {
   /** Écrit pour chaque organisme l'adresse, son origine, le statut de diffusion et la date de vérification. */
   abstract saveCheckedOrganismesFormation(checked: CheckedOrganismeFormation[]): Promise<void>;
   /** Marque retirés les organismes `ids`. */
-  abstract markOrganismesFormationRetired(ids: string[]): Promise<void>;
+  abstract markOrganismesFormationRetire(ids: string[]): Promise<void>;
   /** Ajoute au journal les changements constatés. */
   abstract saveChangements(changements: ChangementOrganismeFormation[]): Promise<void>;
   /** Tout ou rien : les écritures de `run` passent par le repository qu'il reçoit. */

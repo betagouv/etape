@@ -79,7 +79,7 @@ describe("buildImportPlan : écriture", () => {
         },
         { ...FORMA_LYON, origineAdresse: null, statutDiffusion: null, sireneCheckedAt: null },
       ],
-      retiredIds: [],
+      retireIds: [],
       changements: [],
     });
   });
@@ -205,32 +205,32 @@ describe("buildImportPlan : écriture", () => {
 
 describe("buildImportPlan : retrait", () => {
   it("retire un organisme absent de la liste", () => {
-    const { organismesFormation, retiredIds } = buildImportPlan(
+    const { organismesFormation, retireIds } = buildImportPlan(
       [STORED_CONTROLE, STORED_FORMA_LYON],
       [CONTROLE],
     );
 
     expect(organismesFormation).toHaveLength(1);
-    expect(retiredIds).toEqual(["id-forma-lyon"]);
+    expect(retireIds).toEqual(["id-forma-lyon"]);
   });
 
   it("ne retire pas une seconde fois un organisme déjà retiré", () => {
-    const { retiredIds } = buildImportPlan(
+    const { retireIds } = buildImportPlan(
       [STORED_CONTROLE, { ...STORED_FORMA_LYON, isRetire: true }],
       [CONTROLE],
     );
 
-    expect(retiredIds).toEqual([]);
+    expect(retireIds).toEqual([]);
   });
 
   it("écrit de nouveau un organisme retiré qui revient dans la liste", () => {
-    const { organismesFormation, retiredIds } = buildImportPlan(
+    const { organismesFormation, retireIds } = buildImportPlan(
       [{ ...STORED_CONTROLE, isRetire: true }],
       [CONTROLE],
     );
 
     expect(organismesFormation).toHaveLength(1);
-    expect(retiredIds).toEqual([]);
+    expect(retireIds).toEqual([]);
   });
 });
 
@@ -249,7 +249,7 @@ describe("buildImportPlan : changement de numéro", () => {
     expect(plan.renumbered).toEqual([
       { id: "id-forma-lyon", numeroDeclarationActivite: NEW_NUMERO },
     ]);
-    expect(plan.retiredIds).toEqual([]);
+    expect(plan.retireIds).toEqual([]);
     expect(plan.organismesFormation[0]).toMatchObject({
       numeroDeclarationActivite: NEW_NUMERO,
       commune: "LYON",
@@ -279,7 +279,7 @@ describe("buildImportPlan : changement de numéro", () => {
     );
 
     expect(plan.renumbered).toEqual([]);
-    expect(plan.retiredIds).toEqual(["id-forma-lyon"]);
+    expect(plan.retireIds).toEqual(["id-forma-lyon"]);
     expect(plan.changements).toEqual([]);
   });
 
@@ -298,6 +298,6 @@ describe("buildImportPlan : changement de numéro", () => {
     );
 
     expect(plan.renumbered).toEqual([]);
-    expect(plan.retiredIds).toEqual(["id-controle", "id-forma-lyon"]);
+    expect(plan.retireIds).toEqual(["id-controle", "id-forma-lyon"]);
   });
 });

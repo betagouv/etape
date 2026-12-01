@@ -89,13 +89,13 @@ export class OrganismeFormationService {
         await repository.renumberOrganismeFormation(id, numeroDeclarationActivite);
       }
       await repository.saveOrganismesFormation(plan.organismesFormation);
-      await repository.markOrganismesFormationRetired(plan.retiredIds);
+      await repository.markOrganismesFormationRetire(plan.retireIds);
       await repository.saveChangements(plan.changements);
     });
 
     this.logger.log(
       // Des compteurs seulement : la dénomination d'un organisme est souvent le nom d'une personne.
-      `Organismes de formation importés : ${organismesFormation.length} dans la liste, ${invalidRowCount} lignes illisibles, ${plan.renumbered.length} renumérotés, ${plan.retiredIds.length} retirés, ${plan.changements.length} changements.`,
+      `Organismes de formation importés : ${organismesFormation.length} dans la liste, ${invalidRowCount} lignes illisibles, ${plan.renumbered.length} renumérotés, ${plan.retireIds.length} retirés, ${plan.changements.length} changements.`,
     );
   }
 

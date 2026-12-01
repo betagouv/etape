@@ -232,7 +232,7 @@ model ChangementOrganismeFormation {
   organismeFormation   OrganismeFormation @relation(fields: [organismeFormationId], references: [id])
 
   typeChangement TypeChangementOrganismeFormation @map("type_changement")
-  previousValue  String?                          @map("previous_value")
+  previousValue  String                           @map("previous_value")
   newValue       String?                          @map("new_value")
 
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)

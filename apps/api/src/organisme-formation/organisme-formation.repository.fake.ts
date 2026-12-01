@@ -95,13 +95,14 @@ export class FakeOrganismeFormationRepository implements OrganismeFormationRepos
   }
 
   async saveCheckedOrganismesFormation(checked: CheckedOrganismeFormation[]): Promise<void> {
-    for (const { id, ...suivi } of checked) {
+    for (const { id, ...tracking } of checked) {
       const organismeFormation = this.organismesFormation.get(id);
-      if (organismeFormation) this.organismesFormation.set(id, { ...organismeFormation, ...suivi });
+      if (organismeFormation)
+        this.organismesFormation.set(id, { ...organismeFormation, ...tracking });
     }
   }
 
-  async markOrganismesFormationRetired(ids: string[]): Promise<void> {
+  async markOrganismesFormationRetire(ids: string[]): Promise<void> {
     for (const id of ids) {
       const organismeFormation = this.organismesFormation.get(id);
       if (organismeFormation) {

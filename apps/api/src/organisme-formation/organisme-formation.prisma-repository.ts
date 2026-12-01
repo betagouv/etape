@@ -235,7 +235,7 @@ export class PrismaOrganismeFormationRepository extends OrganismeFormationReposi
     `;
   }
 
-  async markOrganismesFormationRetired(ids: string[]): Promise<void> {
+  async markOrganismesFormationRetire(ids: string[]): Promise<void> {
     // SQL brut : un `in` de Prisma passe un paramètre par identifiant, et PostgreSQL en refuse plus de 32 767.
     await this.client.$executeRaw`
       update organisme_formation

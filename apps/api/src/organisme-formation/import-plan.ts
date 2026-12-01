@@ -3,15 +3,15 @@ import { formatAdresse } from "./format-adresse.js";
 import {
   ORIGINE_ADRESSE,
   TYPE_CHANGEMENT,
+  type AdresseTracking,
   type ChangementOrganismeFormation,
   type ImportedOrganismeFormation,
   type ImportPlan,
   type SavedOrganismeFormation,
   type StoredOrganismeFormation,
-  type SuiviAdresse,
 } from "./organisme-formation.types.js";
 
-const UNKNOWN_SUIVI_ADRESSE: SuiviAdresse = {
+const UNKNOWN_ADRESSE_TRACKING: AdresseTracking = {
   origineAdresse: null,
   statutDiffusion: null,
   sireneCheckedAt: null,
@@ -48,7 +48,7 @@ export function buildImportPlan(
       numeroDeclarationActivite,
     })),
     organismesFormation,
-    retiredIds: stored
+    retireIds: stored
       .filter(
         (known) =>
           !known.isRetire &&
@@ -99,9 +99,13 @@ function toSavedOrganismeFormation(
   known: StoredOrganismeFormation | undefined,
 ): SavedOrganismeFormation {
   if (formatAdresse(listed) !== null) {
-    return { ...listed, ...UNKNOWN_SUIVI_ADRESSE, origineAdresse: ORIGINE_ADRESSE.LISTE_PUBLIQUE };
+    return {
+      ...listed,
+      ...UNKNOWN_ADRESSE_TRACKING,
+      origineAdresse: ORIGINE_ADRESSE.LISTE_PUBLIQUE,
+    };
   }
-  if (!known) return { ...listed, ...UNKNOWN_SUIVI_ADRESSE };
+  if (!known) return { ...listed, ...UNKNOWN_ADRESSE_TRACKING };
 
   // La liste ne donne pas d'adresse : celle de la base reste affichée jusqu'à la réponse de Sirene,
   // redemandée sans attendre si le SIRET a changé ou si l'adresse venait de la liste.
