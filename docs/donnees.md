@@ -322,6 +322,148 @@ lit l'abrégé suivi de l'intitulé, comme l'écran les affiche (« BP Boulanger
 Aucun index : environ 45 ms par recherche en local, l'agrégation des
 certificateurs comprise.
 
+## Les organismes de formation : le ministère du Travail fait foi, la base recopie
+
+Le volet « Ma formation » doit retrouver l'organisme qui dispense la formation,
+par son SIRET ou par son nom suivi de la ville. Le ministère du Travail publie
+la
+[liste publique des organismes de formation](https://www.data.gouv.fr/datasets/liste-publique-des-organismes-de-formation-l-6351-7-1-du-code-du-travail)
+(art. L.6351-7-1 du code du travail), sans clé : un CSV de 37 Mo, régénéré
+chaque jour, de 157 150 organismes le 2026-11-30. La liste ne donne pas
+d'adresse pour 57 % d'entre eux : elle est complétée par le répertoire Sirene de
+l'Insee.
+
+Ces données sont publiques, mais pas anodines : la dénomination d'un
+entrepreneur individuel est le nom d'une personne. Elle n'est jamais écrite dans
+les journaux, qui ne reçoivent que des compteurs.
+
+| Table                            | Rôle                                                                                                                    |
+| -------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| `organisme_formation`            | Un organisme par numéro de déclaration d'activité (NDA) : dénomination, SIRET, adresse et son origine, Qualiopi         |
+| `changement_organisme_formation` | Le journal : ce qu'un import a vu changer (NDA, SIRET, adresse, statut de diffusion), avec la valeur d'avant et d'après |
+
+Le code est dans
+[`apps/api/src/organisme-formation/`](../apps/api/src/organisme-formation/).
+
+### L'import de la liste
+
+`OrganismeFormationSyncTask` lance la synchronisation chaque jour à 5 h (après
+le ROME de 3 h et les certifications de 4 h, et quand personne ne cherche
+d'employeur, la recherche partageant le quota de Sirene), et au démarrage tant
+que la table est vide. Le `ListePubliqueClient` lit le fichier au fil de l'eau :
+ses 31 colonnes ne tiennent jamais toutes en mémoire.
+
+Une ligne illisible est écartée et comptée, sans arrêter la lecture : elle ne
+doit pas priver des 157 000 autres. Si l'en-tête change, toutes les lignes sont
+écartées, et le garde-fou joue : une liste vide, ou deux fois plus courte que la
+base, est refusée sans rien écrire.
+
+Une fonction pure, `buildImportPlan`, compare la liste à la base et dit quoi
+écrire. L'écriture tient dans une transaction et ne touche que les lignes
+modifiées.
+
+Normalisations à la lecture : espaces en trop de la dénomination réduits (4 474
+lignes), espace finale du SIRET retirée (4 lignes), NDA précédents triés sans le
+numéro courant (leur ordre change d'un jour à l'autre : sans tri, 9 665 lignes
+sembleraient modifiées chaque nuit). Les quatre colonnes Qualiopi sont vides
+pour un organisme sans certification (111 055 lignes) : lues comme « non ».
+
+### Un organisme retiré est marqué, jamais supprimé
+
+Un organisme absent de la liste (cessation, annulation de la déclaration,
+caducité) passe à `is_retire = true` et n'est plus proposé à la recherche. Il
+garde sa ligne et son journal, pour ce qui le cite déjà ; s'il revient dans la
+liste, la même ligne redevient active.
+
+Un NDA ne change que pour un déménagement dans une autre région. L'organisme
+garde alors sa ligne : un NDA connu qui quitte la liste, cité parmi les numéros
+précédents d'un seul nouvel organisme, est remplacé par le nouveau. Dans le
+doute (deux anciens numéros cités, ou un ancien numéro cité deux fois), le
+nouvel organisme est créé et l'ancien retiré.
+
+### L'adresse : la liste d'abord, Sirene sinon
+
+`origine_adresse` dit d'où vient l'adresse gardée : `LISTE_PUBLIQUE`, ou
+`SIRENE` quand la liste n'en donne pas. Après l'import,
+`EtablissementService.findAdressesBySiret` demande à Sirene l'adresse de
+l'établissement du SIRET, par paquets de 1 000 SIRET envoyés en POST (en GET, la
+requête est coupée vers 2 000 caractères, soit une centaine de SIRET). Deux
+appels s'espacent de 2 s, pour rester sous les 30 appels par minute des
+conditions d'utilisation ; une 429 est retentée une fois.
+
+- **Premier passage** : les 89 915 organismes sans adresse, en 90 appels et
+  3 min 30 environ.
+- **Chaque nuit ensuite** : les organismes nouveaux ou dont le SIRET a changé,
+  puis les 10 000 vérifiés depuis le plus longtemps. Chaque organisme est donc
+  revu tous les 9 jours environ, en 11 appels et 40 secondes.
+
+Un déménagement se voit au SIRET, qui change, pas au NDA. L'ancienne adresse
+reste affichée jusqu'à la réponse de Sirene. Chaque paquet est écrit dès qu'il
+est reçu : si Sirene échoue en cours de route, la liste reste importée et le
+reste attend le passage suivant.
+
+Pour un établissement en **diffusion partielle** (`statut_diffusion =
+PARTIELLE`), Sirene ne diffuse que la commune : ni voie ni code postal.
+
+| Origine de l'adresse le 2026-11-30 | Organismes | Ce qu'on a                 |
+| ---------------------------------- | ---------- | -------------------------- |
+| Liste publique                     | 67 235     | voie, code postal, commune |
+| Sirene, diffusible                 | 66 861     | voie, code postal, commune |
+| Sirene, diffusion partielle        | 23 020     | commune seule              |
+| Aucune (SIRET inconnu de Sirene)   | 34         | rien                       |
+
+### Le journal des changements
+
+Chaque import ajoute une ligne par changement de NDA, de SIRET, d'adresse ou de
+statut de diffusion, avec la valeur d'avant et celle d'après. `created_at` date
+le constat, pas le changement lui-même : la liste ne date rien. Une valeur qui
+arrive là où il n'y en avait pas est un premier renseignement, pas un
+changement : sans cette règle, le premier passage de Sirene aurait écrit 89 915
+lignes.
+
+### La recherche d'un organisme
+
+`GET /api/organisme-formation?search=…` rend les organismes de la liste, retirés
+exclus, 20 au plus avec leur total. Chaque mot doit figurer, sans accents ni
+casse, dans la dénomination, la commune, le code postal, le SIRET ou le NDA.
+Tous sont rendus, avec `isQualiopiActionFormation` et `statutDiffusion` : le
+front décide de ce qu'il en montre.
+
+La saisie est découpée par `toSearchWords` :
+
+- une saisie faite seulement de chiffres est un seul numéro, même tapée
+  « 335 060 307 00097 » ;
+- tout ce qui n'est ni lettre ni chiffre sépare deux mots : « saint-etienne » se
+  cherche comme « saint etienne » ;
+- « saint », « sainte », « st » et « ste » sont ignorés : la liste écrit
+  « ST ETIENNE » et Sirene « SAINT-ETIENNE », seul le reste du nom se trouve
+  dans les deux.
+
+Avec 157 000 lignes, la requête sans index prenait 60 à 270 ms. Un index
+trigramme (`pg_trgm`, qui fait partie de l'image `postgres:17-alpine`) la ramène
+à 1 ou 2 ms, 28 ms pour « formation » et ses 9 729 organismes. Deux choses à
+savoir :
+
+- un index refuse `unaccent`, déclarée `STABLE` : la migration crée
+  `immutable_unaccent`, qui l'appelle avec son dictionnaire nommé ;
+- l'index porte sur une expression, que Prisma ne sait pas décrire : il n'existe
+  que dans sa migration, et la requête doit reprendre cette expression au mot
+  près (`SEARCH_TEXT` dans le repository). `prisma migrate diff` n'y voit aucune
+  dérive.
+
+### Limites connues
+
+- Un import monte à 450 Mo de mémoire dans le processus de l'API. Prisma garde
+  les paramètres de sa centaine de dernières requêtes : l'écriture se fait par
+  paquets de 500 lignes, pas plus (à 10 000, une API limitée à 384 Mo tombait).
+- Si l'API tourne un jour en plusieurs instances, chacune lancera la tâche et
+  elles partageront le quota de Sirene (30 appels par minute, 2 000 par heure,
+  communs à la recherche d'employeur).
+- Un mot de deux lettres ne profite pas de l'index (60 ms environ).
+- Le SIRET de la liste est celui de l'établissement déclarant, le siège dans
+  90 % des cas : son adresse n'est pas le lieu de la formation.
+- La fermeture d'un établissement dans Sirene n'est pas suivie.
+
 ## Migrations
 
 Écrites par Prisma, versionnées, relues comme du SQL ordinaire.
