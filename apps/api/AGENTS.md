@@ -38,9 +38,10 @@ pnpm --filter @etape/api run typecheck
 - `src/etablissement/` — `GET /api/etablissement`, recherche dans le répertoire Sirene de l'Insee (clé `INSEE_API_KEY`).
 - `src/secteur-activite/` — `GET /api/secteur-activite`, les 732 sous-classes de la NAF rév. 2 (`libelles-naf.ts`, lu aussi par `etablissement/`), sans session.
 - `src/metier-rome/` — copie du référentiel ROME de France Travail : `FranceTravailClient` (identifiants `FRANCE_TRAVAIL_IO_*`), `MetierRomeService.syncMetiersRome()`, et `MetierRomeSyncTask`, qui la lance chaque jour et au démarrage tant que la base est vide, jamais deux fois en même temps. `GET /api/appellation-rome` (`appellation-rome.controller.ts`) y cherche une appellation mot par mot, sans accents, avec session. Détail dans `docs/donnees.md`.
-- `src/certification/` — copie des répertoires RNCP et RS de France compétences, importée chaque jour à 4 h depuis l'export CSV de data.gouv (`FranceCompetencesClient`, sans clé, `CertificationSyncTask`), inactives comprises. `GET /api/certification` y cherche une fiche active par numéro, abrégé ou intitulé, avec session. Détail dans `docs/donnees.md`.
+- `src/certification/` — copie des répertoires RNCP et RS de France compétences, importée chaque jour à 4 h depuis les deux exports XML de data.gouv (`FranceCompetencesClient`, sans clé, `CertificationSyncTask`), fiches et certificateurs inactifs compris. `GET /api/certification` y cherche par numéro, abrégé ou intitulé une fiche active dotée d'un certificateur actif, avec session. Détail dans `docs/donnees.md`.
 - `src/common/validation.pipe.ts` — pipe global : une entrée déclarée par `{ schema }` est validée par le schéma du contrat.
 - `src/common/wait.ts` — `wait(ms)`, une promesse résolue après le délai.
+- `src/common/zip-entry.ts` — `readFirstZipEntry(zip)`, le premier fichier d'un zip décompressé en flux.
 
 Le découpage cible des modules métier est dans `architecture-api.md`, « Découpage des dossiers ».
 
