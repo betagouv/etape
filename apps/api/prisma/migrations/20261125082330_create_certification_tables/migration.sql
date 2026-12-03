@@ -23,8 +23,9 @@ CREATE TABLE "certification" (
 CREATE TABLE "certificateur" (
     "id" UUID NOT NULL DEFAULT gen_random_uuid(),
     "certification_id" UUID NOT NULL,
-    "siret" TEXT NOT NULL,
+    "siret" TEXT,
     "nom" TEXT NOT NULL,
+    "is_inactif" BOOLEAN NOT NULL DEFAULT false,
     "created_at" TIMESTAMPTZ(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "updated_at" TIMESTAMPTZ(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
@@ -35,7 +36,9 @@ CREATE TABLE "certificateur" (
 CREATE UNIQUE INDEX "certification_numero_fiche_key" ON "certification"("numero_fiche");
 
 -- CreateIndex
-CREATE UNIQUE INDEX "certificateur_certification_id_siret_key" ON "certificateur"("certification_id", "siret");
+-- `NULLS NOT DISTINCT`, ajouté à la main : sans lui, deux certificateurs sans SIRET et de même nom
+-- ne seraient pas en conflit, et chaque import les recréerait.
+CREATE UNIQUE INDEX "certificateur_certification_id_siret_nom_key" ON "certificateur"("certification_id", "siret", "nom") NULLS NOT DISTINCT;
 
 -- AddForeignKey
 ALTER TABLE "certificateur" ADD CONSTRAINT "certificateur_certification_id_fkey" FOREIGN KEY ("certification_id") REFERENCES "certification"("id") ON DELETE RESTRICT ON UPDATE CASCADE;

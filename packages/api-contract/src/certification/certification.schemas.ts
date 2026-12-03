@@ -21,8 +21,9 @@ export const SearchCertificationsQuerySchema = z.object({
 
 export type SearchCertificationsQuery = z.infer<typeof SearchCertificationsQuerySchema>;
 
+/** `siret` est absent pour un certificateur sur trois (ministère, commission paritaire de branche). */
 export const CertificateurSchema = z.object({
-  siret: z.string(),
+  siret: z.string().nullable(),
   nom: z.string(),
 });
 

@@ -104,8 +104,8 @@ describe("parseCertifications", () => {
         niveau: 4,
         statut: STATUT_CERTIFICATION.ACTIVE,
         certificateurs: [
-          { siret: "11000007200014", nom: "MINISTERE DE L'EDUCATION NATIONALE" },
-          { siret: "13002526500013", nom: "MINISTERE DE L'AGRICULTURE" },
+          { siret: "11000007200014", nom: "MINISTERE DE L'EDUCATION NATIONALE", isInactif: false },
+          { siret: "13002526500013", nom: "MINISTERE DE L'AGRICULTURE", isInactif: false },
         ],
       },
     ]);

@@ -22,7 +22,7 @@ const certificationRowsSchema = z.array(
     intitule: z.string(),
     abrege: z.string().nullable(),
     niveau: z.int().nullable(),
-    certificateurs: z.array(z.object({ siret: z.string(), nom: z.string() })),
+    certificateurs: z.array(z.object({ siret: z.string().nullable(), nom: z.string() })),
     certificationCount: z.int(),
   }),
 );
@@ -146,32 +146,33 @@ export class PrismaCertificationRepository extends CertificationRepository {
   async saveCertificateurs(certifications: ImportedCertification[]): Promise<void> {
     // SQL brut, comme `saveCertifications`.
     await this.client.$executeRaw`
-      insert into certificateur (certification_id, siret, nom)
-      select certification.id, row.siret, row.nom
+      insert into certificateur (certification_id, siret, nom, is_inactif)
+      select certification.id, row.siret, row.nom, row."isInactif"
       from jsonb_to_recordset(${toCertificateurRows(certifications)}::jsonb) as row(
-        "numeroFiche" text, siret text, nom text
+        "numeroFiche" text, siret text, nom text, "isInactif" boolean
       )
       join certification on certification.numero_fiche = row."numeroFiche"
-      on conflict (certification_id, siret) do update set
-        nom        = excluded.nom,
+      on conflict (certification_id, siret, nom) do update set
+        is_inactif = excluded.is_inactif,
         updated_at = now()
-      where certificateur.nom is distinct from excluded.nom
+      where certificateur.is_inactif is distinct from excluded.is_inactif
     `;
   }
 
   async deleteCertificateursExcept(certifications: ImportedCertification[]): Promise<void> {
     const numerosFiche = certifications.map(({ numeroFiche }) => numeroFiche);
 
-    // SQL brut : une suppression par couple (fiche, SIRET) absent, que Prisma n'exprime pas en une requête.
+    // SQL brut : une suppression par certificateur absent, que Prisma n'exprime pas en une requête.
+    // `coalesce` : avec un SIRET nul, `not in` ne retirerait jamais la ligne.
     await this.client.$executeRaw`
       delete from certificateur
       using certification
       where certification.id = certificateur.certification_id
         and certification.numero_fiche = any(${numerosFiche}::text[])
-        and (certification.numero_fiche, certificateur.siret) not in (
-          select row."numeroFiche", row.siret
+        and (certification.numero_fiche, coalesce(certificateur.siret, ''), certificateur.nom) not in (
+          select row."numeroFiche", coalesce(row.siret, ''), row.nom
           from jsonb_to_recordset(${toCertificateurRows(certifications)}::jsonb) as row(
-            "numeroFiche" text, siret text
+            "numeroFiche" text, siret text, nom text
           )
         )
     `;
@@ -181,7 +182,7 @@ export class PrismaCertificationRepository extends CertificationRepository {
 function toCertificateurRows(certifications: ImportedCertification[]): string {
   return JSON.stringify(
     certifications.flatMap(({ numeroFiche, certificateurs }) =>
-      certificateurs.map(({ siret, nom }) => ({ numeroFiche, siret, nom })),
+      certificateurs.map(({ siret, nom, isInactif }) => ({ numeroFiche, siret, nom, isInactif })),
     ),
   );
 }

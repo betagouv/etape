@@ -21,7 +21,7 @@ export abstract class CertificationRepository {
   abstract hasCertification(): Promise<boolean>;
   /** Crée ou met à jour chaque fiche par son numéro, sans toucher à ses certificateurs. */
   abstract saveCertifications(certifications: ImportedCertification[]): Promise<void>;
-  /** Crée ou met à jour chaque certificateur d'une fiche par son SIRET ; la fiche doit exister. */
+  /** Crée ou met à jour chaque certificateur d'une fiche par son SIRET et son nom ; la fiche doit exister. */
   abstract saveCertificateurs(certifications: ImportedCertification[]): Promise<void>;
   /** Retire de chaque fiche de `certifications` les certificateurs qu'elle ne liste pas. */
   abstract deleteCertificateursExcept(certifications: ImportedCertification[]): Promise<void>;

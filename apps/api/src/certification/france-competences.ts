@@ -5,7 +5,7 @@ import { z } from "zod";
 import {
   REPERTOIRE_CERTIFICATION,
   STATUT_CERTIFICATION,
-  type Certificateur,
+  type ImportedCertificateur,
   type ImportedCertification,
   type RepertoireCertification,
 } from "./certification.types.js";
@@ -103,12 +103,13 @@ export function parseCertifications(
   standardCsv: string,
   certificateursCsv: string,
 ): ImportedCertification[] {
-  const certificateursByFiche = new Map<string, Map<string, Certificateur>>();
+  const certificateursByFiche = new Map<string, Map<string, ImportedCertificateur>>();
   for (const row of z.array(certificateurRowSchema).parse(parseCsv(certificateursCsv))) {
     const certificateurs = certificateursByFiche.get(row.Numero_Fiche) ?? new Map();
     certificateurs.set(row.Siret_Certificateur, {
       siret: row.Siret_Certificateur,
       nom: collapseWhitespace(row.Nom_Certificateur),
+      isInactif: false,
     });
     certificateursByFiche.set(row.Numero_Fiche, certificateurs);
   }

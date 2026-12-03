@@ -8,21 +8,29 @@ import { CertificationService } from "./certification.service.js";
 import {
   REPERTOIRE_CERTIFICATION,
   STATUT_CERTIFICATION,
-  type Certificateur,
+  type ImportedCertificateur,
   type ImportedCertification,
 } from "./certification.types.js";
 import { FranceCompetencesClient } from "./france-competences.client.js";
 
 const EXPORT_FILE_NAME = "export-fiches-csv-2026-11-25.zip";
 
-const EDUCATION_NATIONALE: Certificateur = {
+const EDUCATION_NATIONALE: ImportedCertificateur = {
   siret: "11000007200014",
   nom: "Ministère de l'Éducation nationale",
+  isInactif: false,
 };
 
-const FEDERATION_BOULANGERIE: Certificateur = {
+const FEDERATION_BOULANGERIE: ImportedCertificateur = {
   siret: "78435466400029",
   nom: "Fédération des entreprises de boulangerie",
+  isInactif: false,
+};
+
+const MINISTERE_SANTE: ImportedCertificateur = {
+  siret: null,
+  nom: "Ministère chargé de la santé",
+  isInactif: false,
 };
 
 const BP_BOULANGER: ImportedCertification = {
@@ -145,6 +153,43 @@ describe("CertificationService : import", () => {
     expect(context.repository.listCertificateurs("RNCP41937")).toEqual([EDUCATION_NATIONALE]);
   });
 
+  it("garde une seule fois un certificateur sans SIRET, reconnu à son nom", async () => {
+    const context = setup();
+    const fiche = { ...BP_BOULANGER, certificateurs: [MINISTERE_SANTE, EDUCATION_NATIONALE] };
+    await importExport(context, [fiche]);
+
+    await importExport(context, [fiche]);
+
+    expect(context.repository.listCertificateurs("RNCP41937")).toEqual([
+      MINISTERE_SANTE,
+      EDUCATION_NATIONALE,
+    ]);
+  });
+
+  it("retire un certificateur sans SIRET que la fiche ne liste plus", async () => {
+    const context = setup();
+    await importExport(context, [
+      { ...BP_BOULANGER, certificateurs: [MINISTERE_SANTE, EDUCATION_NATIONALE] },
+    ]);
+
+    await importExport(context, [BP_BOULANGER]);
+
+    expect(context.repository.listCertificateurs("RNCP41937")).toEqual([EDUCATION_NATIONALE]);
+  });
+
+  it("garde un certificateur devenu inactif, marqué comme tel", async () => {
+    const context = setup();
+    await importExport(context, [BP_BOULANGER]);
+
+    await importExport(context, [
+      { ...BP_BOULANGER, certificateurs: [{ ...EDUCATION_NATIONALE, isInactif: true }] },
+    ]);
+
+    expect(context.repository.listCertificateurs("RNCP41937")).toEqual([
+      { ...EDUCATION_NATIONALE, isInactif: true },
+    ]);
+  });
+
   it("garde une fiche absente de l'export, avec ses certificateurs", async () => {
     const context = setup();
     await importExport(context, [BP_BOULANGER, CQP_BOULANGER]);
@@ -211,7 +256,7 @@ describe("CertificationService : recherche d'une certification", () => {
           intitule: "Boulanger",
           abrege: "BP",
           niveau: 4,
-          certificateurs: [EDUCATION_NATIONALE],
+          certificateurs: [{ siret: "11000007200014", nom: "Ministère de l'Éducation nationale" }],
         },
       ],
     });

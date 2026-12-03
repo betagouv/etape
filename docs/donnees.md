@@ -279,10 +279,10 @@ sans clé : un zip CSV de 10 Mo. Son API « Référentiels RNCP/RS » demande un
 obtenue par un abonnement validé à la main ; elle a été écartée le 2026-11-25.
 Les données sont publiques : aucune donnée personnelle.
 
-| Table           | Rôle                                                                                  |
-| --------------- | ------------------------------------------------------------------------------------- |
-| `certification` | Une fiche : numéro (`RNCP41937`), répertoire, intitulé, abrégé (`BP`), niveau, statut |
-| `certificateur` | Un organisme qui délivre la fiche, par son SIRET ; 1 à 7 par fiche, 43 117 en tout    |
+| Table           | Rôle                                                                                                                                                          |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `certification` | Une fiche : numéro (`RNCP41937`), répertoire, intitulé, abrégé (`BP`), niveau, statut                                                                         |
+| `certificateur` | Un organisme qui délivre la fiche, par son SIRET et son nom, ou par son nom seul quand il n'a pas de SIRET ; `is_inactif` marque celui qui ne la délivre plus |
 
 Le code est dans [`apps/api/src/certification/`](../apps/api/src/certification/).
 

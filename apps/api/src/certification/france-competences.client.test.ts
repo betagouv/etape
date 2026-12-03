@@ -64,7 +64,13 @@ describe("FranceCompetencesClient", () => {
           abrege: null,
           niveau: 3,
           statut: STATUT_CERTIFICATION.ACTIVE,
-          certificateurs: [{ siret: "78435466400029", nom: "FEDERATION ENTREPRISES BOULANGERIE" }],
+          certificateurs: [
+            {
+              siret: "78435466400029",
+              nom: "FEDERATION ENTREPRISES BOULANGERIE",
+              isInactif: false,
+            },
+          ],
         },
       ],
     });
