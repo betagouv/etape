@@ -1,41 +1,63 @@
 import { Injectable } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 
+import { readFirstZipEntry } from "../common/zip-entry.js";
 import type { Env } from "../config/env.js";
-import type { CertificationExport } from "./certification.types.js";
+import {
+  REPERTOIRE_CERTIFICATION,
+  type CertificationExport,
+  type ImportedCertification,
+  type RepertoireCertification,
+} from "./certification.types.js";
 import {
   buildExportResourcesUrl,
   exportResourcesResponseSchema,
-  extractExportCsv,
   findLatestExport,
   parseCertifications,
 } from "./france-competences.js";
 
-// Le zip pèse 10 Mo.
 const REQUEST_TIMEOUT_MS = 60_000;
+// Le zip du RNCP pèse 76 Mo.
+const DOWNLOAD_TIMEOUT_MS = 300_000;
 
-/** Export quotidien des répertoires RNCP et RS que France compétences publie sur data.gouv, sans clé. */
+/** Exports quotidiens du RNCP et du RS que France compétences publie sur data.gouv, sans clé. */
 @Injectable()
 export class FranceCompetencesClient {
   constructor(private readonly config: ConfigService<Env, true>) {}
 
   async fetchCertifications(): Promise<CertificationExport> {
-    const resourcesUrl = buildExportResourcesUrl(
-      this.config.get("FRANCE_COMPETENCES_RESOURCES_URL", { infer: true }),
-    );
-    const resources = exportResourcesResponseSchema.parse(
-      await (await this.get(resourcesUrl)).json(),
-    );
+    const fileNames: string[] = [];
+    const certifications: ImportedCertification[][] = [];
 
-    const { fileName, url } = findLatestExport(resources);
-    const zip = await (await this.get(url)).arrayBuffer();
-    const { standard, certificateurs } = extractExportCsv(new Uint8Array(zip));
+    // L'un après l'autre : un seul fichier en cours de lecture à la fois.
+    for (const repertoire of Object.values(REPERTOIRE_CERTIFICATION)) {
+      const { fileName, url } = await this.findLatestExport(repertoire);
+      const response = await this.get(url, DOWNLOAD_TIMEOUT_MS);
+      if (!response.body) throw new Error(`data.gouv a rendu ${fileName} sans contenu`);
 
-    return { fileName, certifications: parseCertifications(standard, certificateurs) };
+      fileNames.push(fileName);
+      certifications.push(await parseCertifications(readFirstZipEntry(response.body)));
+    }
+
+    return { fileNames, certifications: certifications.flat() };
   }
 
-  private async get(url: URL): Promise<Response> {
-    const response = await fetch(url, { signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS) });
+  private async findLatestExport(
+    repertoire: RepertoireCertification,
+  ): Promise<{ fileName: string; url: URL }> {
+    const resourcesUrl = buildExportResourcesUrl(
+      this.config.get("FRANCE_COMPETENCES_RESOURCES_URL", { infer: true }),
+      repertoire,
+    );
+    const resources = exportResourcesResponseSchema.parse(
+      await (await this.get(resourcesUrl, REQUEST_TIMEOUT_MS)).json(),
+    );
+
+    return findLatestExport(resources, repertoire);
+  }
+
+  private async get(url: URL, timeoutMs: number): Promise<Response> {
+    const response = await fetch(url, { signal: AbortSignal.timeout(timeoutMs) });
     if (!response.ok) throw new Error(`data.gouv a répondu ${response.status}`);
 
     return response;

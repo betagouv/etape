@@ -13,7 +13,10 @@ import {
 } from "./certification.types.js";
 import { FranceCompetencesClient } from "./france-competences.client.js";
 
-const EXPORT_FILE_NAME = "export-fiches-csv-2026-11-25.zip";
+const EXPORT_FILE_NAMES = [
+  "export-fiches-rncp-v4-1-2026-12-03.zip",
+  "export-fiches-rs-v4-1-2026-12-03.zip",
+];
 
 const EDUCATION_NATIONALE: ImportedCertificateur = {
   siret: "11000007200014",
@@ -84,7 +87,7 @@ async function importExport(
   { service, fetchCertifications }: ReturnType<typeof setup>,
   certifications: ImportedCertification[],
 ): Promise<void> {
-  fetchCertifications.mockResolvedValueOnce({ fileName: EXPORT_FILE_NAME, certifications });
+  fetchCertifications.mockResolvedValueOnce({ fileNames: EXPORT_FILE_NAMES, certifications });
   await service.syncCertifications();
 }
 
@@ -116,7 +119,7 @@ describe("CertificationService : import", () => {
     await importExport(context, [BP_BOULANGER, ANCIEN_BOULANGER]);
 
     expect(log).toHaveBeenCalledExactlyOnceWith(
-      "Certifications importées de export-fiches-csv-2026-11-25.zip : 2 fiches, dont 1 actives.",
+      "Certifications importées de export-fiches-rncp-v4-1-2026-12-03.zip et export-fiches-rs-v4-1-2026-12-03.zip : 2 fiches, dont 1 actives.",
     );
   });
 
@@ -223,7 +226,7 @@ describe("CertificationService : import", () => {
   it("remplit la base vide au démarrage", async () => {
     const context = setup();
     context.fetchCertifications.mockResolvedValueOnce({
-      fileName: EXPORT_FILE_NAME,
+      fileNames: EXPORT_FILE_NAMES,
       certifications: [BP_BOULANGER],
     });
 

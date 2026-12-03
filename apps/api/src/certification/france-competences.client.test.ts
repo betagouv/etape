@@ -1,36 +1,59 @@
 import { HttpStatus } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
-import { strToU8, zipSync } from "fflate";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { createStreamedZip } from "../common/zip-entry.fake.js";
 import type { Env } from "../config/env.js";
 import { REPERTOIRE_CERTIFICATION, STATUT_CERTIFICATION } from "./certification.types.js";
 import { FranceCompetencesClient } from "./france-competences.client.js";
 import { buildExportResourcesUrl } from "./france-competences.js";
 
 const FRANCE_COMPETENCES_RESOURCES_URL = "https://data.test/api/2/datasets/rncp/resources";
-const EXPORT_URL = "https://static.data.test/export-fiches-csv-2026-11-24.zip";
+const RNCP_FILE_NAME = "export-fiches-rncp-v4-1-2026-12-03.zip";
+const RS_FILE_NAME = "export-fiches-rs-v4-1-2026-12-03.zip";
 
-const RESOURCES_RESPONSE = {
-  data: [
-    {
-      title: "export-fiches-csv-2026-11-24.zip",
-      url: EXPORT_URL,
-      last_modified: "2026-11-24T02:00:09.694000+00:00",
-    },
-  ],
-};
+function resources(fileName: string): Response {
+  return Response.json({
+    data: [
+      {
+        title: fileName,
+        url: `https://static.data.test/${fileName}`,
+        last_modified: "2026-12-03T02:01:53.768000+00:00",
+      },
+    ],
+  });
+}
 
-const EXPORT_ZIP = zipSync({
-  "export_fiches_CSV_Standard_2026_11_23.csv": strToU8(
-    '"Numero_Fiche";"Intitule";"Abrege_Libelle";"Nomenclature_Europe_Niveau";"Actif"\r\n' +
-      '"RNCP42950";"CQP Boulanger";"";"NIV3";"ACTIVE"',
-  ),
-  "export_fiches_CSV_Certificateurs_2026_11_23.csv": strToU8(
-    '"Numero_Fiche";"Siret_Certificateur";"Nom_Certificateur"\r\n' +
-      '"RNCP42950";"\t78435466400029";"FEDERATION ENTREPRISES BOULANGERIE"',
-  ),
-});
+function exportZip(fiche: string): Response {
+  return new Response(
+    createStreamedZip(
+      "export_fiches_2026-12-03.xml",
+      `<?xml version="1.0" encoding="UTF-8"?><FICHES>${fiche}</FICHES>`,
+    ),
+  );
+}
+
+const RNCP_ZIP_FICHE = `
+  <FICHE>
+    <NUMERO_FICHE>RNCP42950</NUMERO_FICHE>
+    <INTITULE>CQP Boulanger</INTITULE>
+    <NOMENCLATURE_EUROPE><NIVEAU>NIV3</NIVEAU></NOMENCLATURE_EUROPE>
+    <CERTIFICATEURS>
+      <CERTIFICATEUR>
+        <SIRET_CERTIFICATEUR>78435466400029</SIRET_CERTIFICATEUR>
+        <NOM_CERTIFICATEUR>FEDERATION ENTREPRISES BOULANGERIE</NOM_CERTIFICATEUR>
+        <ETAT_CERTIFICATEUR>Actif</ETAT_CERTIFICATEUR>
+      </CERTIFICATEUR>
+    </CERTIFICATEURS>
+    <ACTIF>Oui</ACTIF>
+  </FICHE>`;
+
+const RS_ZIP_FICHE = `
+  <FICHE>
+    <NUMERO_FICHE>RS5547</NUMERO_FICHE>
+    <INTITULE>Instructeur ULM</INTITULE>
+    <ACTIF>Non</ACTIF>
+  </FICHE>`;
 
 const fetchMock = vi.fn<typeof fetch>();
 
@@ -49,13 +72,15 @@ describe("FranceCompetencesClient", () => {
     fetchMock.mockReset();
   });
 
-  it("télécharge le dernier export et en lit les fiches", async () => {
+  it("télécharge le dernier export du RNCP puis celui du RS, et en lit les fiches", async () => {
     fetchMock
-      .mockResolvedValueOnce(Response.json(RESOURCES_RESPONSE))
-      .mockResolvedValueOnce(new Response(EXPORT_ZIP));
+      .mockResolvedValueOnce(resources(RNCP_FILE_NAME))
+      .mockResolvedValueOnce(exportZip(RNCP_ZIP_FICHE))
+      .mockResolvedValueOnce(resources(RS_FILE_NAME))
+      .mockResolvedValueOnce(exportZip(RS_ZIP_FICHE));
 
     await expect(createClient().fetchCertifications()).resolves.toEqual({
-      fileName: "export-fiches-csv-2026-11-24.zip",
+      fileNames: [RNCP_FILE_NAME, RS_FILE_NAME],
       certifications: [
         {
           numeroFiche: "RNCP42950",
@@ -72,15 +97,30 @@ describe("FranceCompetencesClient", () => {
             },
           ],
         },
+        {
+          numeroFiche: "RS5547",
+          repertoire: REPERTOIRE_CERTIFICATION.RS,
+          intitule: "Instructeur ULM",
+          abrege: null,
+          niveau: null,
+          statut: STATUT_CERTIFICATION.INACTIVE,
+          certificateurs: [],
+        },
       ],
     });
 
-    const [[resourcesUrl, resourcesInit], [exportUrl]] = fetchMock.mock.calls;
-    expect(String(resourcesUrl)).toBe(
-      String(buildExportResourcesUrl(FRANCE_COMPETENCES_RESOURCES_URL)),
-    );
-    expect(resourcesInit?.signal).toBeInstanceOf(AbortSignal);
-    expect(String(exportUrl)).toBe(EXPORT_URL);
+    const urls = fetchMock.mock.calls.map(([url]) => String(url));
+    expect(urls).toEqual([
+      String(
+        buildExportResourcesUrl(FRANCE_COMPETENCES_RESOURCES_URL, REPERTOIRE_CERTIFICATION.RNCP),
+      ),
+      `https://static.data.test/${RNCP_FILE_NAME}`,
+      String(
+        buildExportResourcesUrl(FRANCE_COMPETENCES_RESOURCES_URL, REPERTOIRE_CERTIFICATION.RS),
+      ),
+      `https://static.data.test/${RS_FILE_NAME}`,
+    ]);
+    for (const [, init] of fetchMock.mock.calls) expect(init?.signal).toBeInstanceOf(AbortSignal);
   });
 
   it("ne télécharge rien quand la liste des ressources échoue", async () => {
@@ -93,9 +133,30 @@ describe("FranceCompetencesClient", () => {
 
   it("signale un export introuvable", async () => {
     fetchMock
-      .mockResolvedValueOnce(Response.json(RESOURCES_RESPONSE))
+      .mockResolvedValueOnce(resources(RNCP_FILE_NAME))
       .mockResolvedValueOnce(new Response(null, { status: HttpStatus.NOT_FOUND }));
 
     await expect(createClient().fetchCertifications()).rejects.toThrow("data.gouv a répondu 404");
+  });
+
+  it("ne rend rien quand l'export du RS manque : pas d'import à moitié", async () => {
+    fetchMock
+      .mockResolvedValueOnce(resources(RNCP_FILE_NAME))
+      .mockResolvedValueOnce(exportZip(RNCP_ZIP_FICHE))
+      .mockResolvedValueOnce(Response.json({ data: [] }));
+
+    await expect(createClient().fetchCertifications()).rejects.toThrow(
+      "Aucun export XML du RS sur data.gouv",
+    );
+  });
+
+  it("refuse un export sans contenu", async () => {
+    fetchMock
+      .mockResolvedValueOnce(resources(RNCP_FILE_NAME))
+      .mockResolvedValueOnce(new Response(null));
+
+    await expect(createClient().fetchCertifications()).rejects.toThrow(
+      `data.gouv a rendu ${RNCP_FILE_NAME} sans contenu`,
+    );
   });
 });

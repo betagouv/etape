@@ -7,7 +7,7 @@ export const REPERTOIRE_CERTIFICATION = {
 export type RepertoireCertification =
   (typeof REPERTOIRE_CERTIFICATION)[keyof typeof REPERTOIRE_CERTIFICATION];
 
-/** Valeurs de la colonne `Actif` de l'export : seule une fiche active se délivre encore. */
+/** Seule une fiche active se délivre encore. */
 export const STATUT_CERTIFICATION = {
   ACTIVE: "ACTIVE",
   INACTIVE: "INACTIVE",
@@ -37,9 +37,9 @@ export interface ImportedCertification {
   certificateurs: ImportedCertificateur[];
 }
 
-/** Dernier export de France compétences : le nom de son fichier sur data.gouv, et ses fiches. */
+/** Derniers exports de France compétences : les noms de leurs fichiers sur data.gouv, et leurs fiches. */
 export interface CertificationExport {
-  fileName: string;
+  fileNames: string[];
   certifications: ImportedCertification[];
 }
 
