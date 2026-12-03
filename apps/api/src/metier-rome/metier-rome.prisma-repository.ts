@@ -1,6 +1,5 @@
 import { Injectable } from "@nestjs/common";
 
-import { escapeLikePattern } from "../common/like-pattern.js";
 import { PrismaService } from "../database/prisma.service.js";
 import { Prisma } from "../generated/prisma/client.ts";
 import { MetierRomeRepository } from "./metier-rome.repository.js";
@@ -43,12 +42,13 @@ export class PrismaMetierRomeRepository extends MetierRomeRepository {
     { isObsolete }: { isObsolete: boolean },
     limit: number,
   ): Promise<AppellationRomeSearchResult> {
-    const patterns = words.map(escapeLikePattern);
-    const [firstPattern = ""] = patterns;
+    const [firstWord = ""] = words;
 
     // SQL brut : Prisma ne sait pas appeler `unaccent`. Le libellé et la saisie passent par la même
     // expression ; `unaccent` avant `lower`, qui n'a alors plus que de l'ASCII à traiter. Le tri se
-    // fait aussi sans accent : tel quel, « Œnologue » sortirait après « Zoologiste ».
+    // fait aussi sans accent : tel quel, « Œnologue » sortirait après « Zoologiste ». Les jokers de
+    // `like` sont échappés après `unaccent`, qui rend « ％ » en « % » : échappé avant, il
+    // redeviendrait un joker.
     const rows = await this.client.$queryRaw<AppellationRomeRow[]>`
       select appellation_rome.code, appellation_rome.libelle,
              metier_rome.code as "codeMetier", metier_rome.libelle as "libelleMetier",
@@ -57,11 +57,12 @@ export class PrismaMetierRomeRepository extends MetierRomeRepository {
       join metier_rome on metier_rome.id = appellation_rome.metier_rome_id
       where appellation_rome.is_obsolete = ${isObsolete}
         and lower(unaccent(appellation_rome.libelle)) like all (
-          select '%' || lower(unaccent(pattern)) || '%'
-          from unnest(${patterns}::text[]) as pattern
+          select '%' || regexp_replace(lower(unaccent(word)), '([\\\\%_])', '\\\\\\1', 'g') || '%'
+          from unnest(${words}::text[]) as word
         )
       order by lower(unaccent(appellation_rome.libelle))
-                 like lower(unaccent(${firstPattern})) || '%' desc,
+                 like regexp_replace(lower(unaccent(${firstWord})), '([\\\\%_])', '\\\\\\1', 'g')
+                      || '%' desc,
                lower(unaccent(appellation_rome.libelle)),
                appellation_rome.code
       limit ${limit}

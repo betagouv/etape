@@ -1,7 +1,6 @@
 import { Injectable } from "@nestjs/common";
 import { z } from "zod";
 
-import { escapeLikePattern } from "../common/like-pattern.js";
 import { PrismaService } from "../database/prisma.service.js";
 import type { Prisma } from "../generated/prisma/client.ts";
 import { CertificationRepository } from "./certification.repository.js";
@@ -54,11 +53,11 @@ export class PrismaCertificationRepository extends CertificationRepository {
     statut: StatutCertification,
     limit: number,
   ): Promise<CertificationSearchResult> {
-    const patterns = words.map(escapeLikePattern);
-    const [firstPattern = ""] = patterns;
+    const [firstWord = ""] = words;
 
     // SQL brut : Prisma ne sait pas appeler `unaccent`. L'abrégé précède l'intitulé, comme à l'écran
-    // (« BP Boulanger »), pour la recherche et pour le tri.
+    // (« BP Boulanger »), pour la recherche et pour le tri. Les jokers de `like` sont échappés après
+    // `unaccent`, qui rend « ％ » en « % » : échappé avant, il redeviendrait un joker.
     const result = await this.client.$queryRaw`
       select certification.numero_fiche as "numeroFiche",
              certification.repertoire::text as repertoire,
@@ -76,11 +75,13 @@ export class PrismaCertificationRepository extends CertificationRepository {
         and lower(unaccent(concat_ws(' ', certification.numero_fiche, certification.abrege,
                                      certification.intitule)))
             like all (
-              select '%' || lower(unaccent(pattern)) || '%'
-              from unnest(${patterns}::text[]) as pattern
+              select '%' || regexp_replace(lower(unaccent(word)), '([\\\\%_])', '\\\\\\1', 'g')
+                         || '%'
+              from unnest(${words}::text[]) as word
             )
       order by lower(unaccent(concat_ws(' ', certification.abrege, certification.intitule)))
-                 like lower(unaccent(${firstPattern})) || '%' desc,
+                 like regexp_replace(lower(unaccent(${firstWord})), '([\\\\%_])', '\\\\\\1', 'g')
+                      || '%' desc,
                lower(unaccent(concat_ws(' ', certification.abrege, certification.intitule))),
                certification.numero_fiche
       limit ${limit}
