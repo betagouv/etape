@@ -7,10 +7,10 @@ import type {
 /** Copie locale des répertoires RNCP et RS : France compétences fait foi, la base recopie. */
 export abstract class CertificationRepository {
   /**
-   * Les fiches de statut `statut` dont le numéro, l'abrégé, l'intitulé ou un certificateur contient
-   * chaque mot, sans tenir compte des accents ni de la casse : celles dont l'abrégé suivi de
-   * l'intitulé commence par le premier mot d'abord, puis par ordre alphabétique. `limit` borne les
-   * fiches rendues, pas leur décompte.
+   * Les fiches de statut `statut` dont le numéro, l'abrégé ou l'intitulé contient chaque mot, sans
+   * tenir compte des accents ni de la casse : celles dont l'abrégé suivi de l'intitulé commence par
+   * le premier mot d'abord, puis par ordre alphabétique. `limit` borne les fiches rendues, pas leur
+   * décompte.
    */
   abstract searchCertifications(
     words: string[],

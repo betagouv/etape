@@ -32,13 +32,10 @@ export class FakeCertificationRepository implements CertificationRepository {
       .map(([numeroFiche, { repertoire, intitule, abrege, niveau }]) => {
         const certificateurs = this.listCertificateurs(numeroFiche);
         const displayed = [abrege, intitule].filter(Boolean).join(" ");
-        const searched = [numeroFiche, displayed, ...certificateurs.map(({ nom }) => nom)].join(
-          " ",
-        );
 
         return {
           sortKey: normalizeForSearch(displayed),
-          searchKey: normalizeForSearch(searched),
+          searchKey: normalizeForSearch(`${numeroFiche} ${displayed}`),
           certification: { numeroFiche, repertoire, intitule, abrege, niveau, certificateurs },
         };
       })

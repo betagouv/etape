@@ -10,7 +10,7 @@ export const REPERTOIRE_CERTIFICATION = {
   RS: "RS",
 } as const;
 
-/** Des mots de l'intitulé, de l'abrégé, du numéro de fiche ou du certificateur, dans n'importe quel ordre. */
+/** Des mots de l'intitulé, de l'abrégé ou du numéro de fiche, dans n'importe quel ordre. */
 export const SearchCertificationsQuerySchema = z.object({
   search: z
     .string()

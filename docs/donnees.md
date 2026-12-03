@@ -314,13 +314,14 @@ n'en ont pas), abrégé de repli « Autre » écarté.
 
 `GET /api/certification?search=…` ne rend que les fiches actives. Comme pour le
 ROME, chaque mot doit figurer, sans accents ni casse, mais dans le numéro,
-l'abrégé, l'intitulé ou le nom d'un certificateur : 908 fiches actives
-partagent leur intitulé (19 « Ostéopathe »), seul l'organisme les distingue.
-« cap boulanger », « 41937 » ou « RNCP 41937 » trouvent donc la fiche. Le tri
-lit l'abrégé suivi de l'intitulé, comme l'écran les affiche (« BP Boulanger »).
+l'abrégé ou l'intitulé : « cap boulanger », « 41937 » ou « RNCP 41937 »
+trouvent donc la fiche. Le nom d'un certificateur ne se cherche pas : il est
+rendu avec chaque fiche, pour départager à l'écran celles qui partagent leur
+intitulé (19 « Ostéopathe »). Le tri lit l'abrégé suivi de l'intitulé, comme
+l'écran les affiche (« BP Boulanger »).
 
-Aucun index : environ 45 ms par recherche en local, l'agrégation des
-certificateurs comprise.
+Aucun index : une dizaine de millisecondes par recherche en local, l'agrégation
+des certificateurs des fiches rendues comprise.
 
 ## Migrations
 

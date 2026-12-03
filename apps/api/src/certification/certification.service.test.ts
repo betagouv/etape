@@ -229,12 +229,13 @@ describe("CertificationService : recherche d'une certification", () => {
     ]);
   });
 
-  it("distingue deux homonymes par le nom du certificateur", async () => {
+  it("ne cherche pas dans le nom des certificateurs", async () => {
     const { service } = await setupWith([BP_BOULANGER, CQP_BOULANGER]);
 
-    const { certifications } = await service.searchCertifications("boulanger federation");
-
-    expect(certifications.map(({ numeroFiche }) => numeroFiche)).toEqual(["RNCP42950"]);
+    await expect(service.searchCertifications("federation")).resolves.toEqual({
+      certificationCount: 0,
+      certifications: [],
+    });
   });
 
   it("place d'abord l'abrégé et l'intitulé qui commencent par le premier mot", async () => {

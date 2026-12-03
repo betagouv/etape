@@ -57,9 +57,8 @@ export class PrismaCertificationRepository extends CertificationRepository {
     const patterns = words.map(escapeLikePattern);
     const [firstPattern = ""] = patterns;
 
-    // SQL brut : Prisma ne sait pas appeler `unaccent`. Les noms des certificateurs entrent dans le
-    // texte cherché : 908 fiches actives partagent leur intitulé, seul l'organisme les distingue.
-    // L'abrégé précède l'intitulé, comme à l'écran (« BP Boulanger »), pour le tri.
+    // SQL brut : Prisma ne sait pas appeler `unaccent`. L'abrégé précède l'intitulé, comme à l'écran
+    // (« BP Boulanger »), pour la recherche et pour le tri.
     const result = await this.client.$queryRaw`
       select certification.numero_fiche as "numeroFiche",
              certification.repertoire::text as repertoire,
@@ -69,14 +68,13 @@ export class PrismaCertificationRepository extends CertificationRepository {
              count(*) over ()::int as "certificationCount"
       from certification
       left join lateral (
-        select jsonb_agg(jsonb_build_object('siret', siret, 'nom', nom) order by nom) as liste,
-               string_agg(nom, ' ') as noms
+        select jsonb_agg(jsonb_build_object('siret', siret, 'nom', nom) order by nom) as liste
         from certificateur
         where certificateur.certification_id = certification.id
       ) as certificateurs on true
       where certification.statut = ${statut}::"StatutCertification"
         and lower(unaccent(concat_ws(' ', certification.numero_fiche, certification.abrege,
-                                     certification.intitule, certificateurs.noms)))
+                                     certification.intitule)))
             like all (
               select '%' || lower(unaccent(pattern)) || '%'
               from unnest(${patterns}::text[]) as pattern
