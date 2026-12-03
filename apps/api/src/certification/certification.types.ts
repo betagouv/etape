@@ -43,6 +43,12 @@ export interface CertificationExport {
   certifications: ImportedCertification[];
 }
 
+/** Ce qu'une recherche retient : les fiches de ce statut, et leurs seuls certificateurs de cet état. */
+export interface CertificationSearchFilter {
+  statut: StatutCertification;
+  isCertificateurInactif: boolean;
+}
+
 /** Fiche active trouvée par une recherche. */
 export interface FoundCertification extends Omit<
   ImportedCertification,

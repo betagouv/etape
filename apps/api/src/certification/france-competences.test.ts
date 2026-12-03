@@ -10,6 +10,7 @@ import {
 } from "./france-competences.js";
 
 const RESOURCES_URL = "https://data.test/api/2/datasets/rncp/resources";
+const NOW = new Date("2026-12-04T03:00:00.000Z");
 
 const BP_BOULANGER = `
   <FICHE>
@@ -96,6 +97,7 @@ describe("findLatestExport", () => {
         ],
       },
       REPERTOIRE_CERTIFICATION.RS,
+      NOW,
     );
 
     expect(fileName).toBe("export-fiches-rs-v4-1-2026-12-03.zip");
@@ -107,8 +109,31 @@ describe("findLatestExport", () => {
       data: [resource("export-fiches-rs-v4-1-2026-12-03.zip", "2026-12-03T02:02:09.393000+00:00")],
     };
 
-    expect(() => findLatestExport(response, REPERTOIRE_CERTIFICATION.RNCP)).toThrow(
+    expect(() => findLatestExport(response, REPERTOIRE_CERTIFICATION.RNCP, NOW)).toThrow(
       "Aucun export XML du RNCP sur data.gouv",
+    );
+  });
+
+  it("accepte un dernier export de 7 jours : France compétences ne publie pas chaque jour", () => {
+    const response = {
+      data: [resource("export-fiches-rs-v4-1-2026-11-27.zip", "2026-11-27T03:00:00.000000+00:00")],
+    };
+
+    expect(findLatestExport(response, REPERTOIRE_CERTIFICATION.RS, NOW).fileName).toBe(
+      "export-fiches-rs-v4-1-2026-11-27.zip",
+    );
+  });
+
+  it("refuse un dernier export de plus de 7 jours : la réponse n'a pas le plus récent", () => {
+    const response = {
+      data: [
+        resource("export-fiches-rs-v4-1-2026-11-27.zip", "2026-11-27T02:02:05.946000+00:00"),
+        resource("export-fiches-rs-v4-1-2026-11-26.zip", "2026-11-26T02:01:31.822000+00:00"),
+      ],
+    };
+
+    expect(() => findLatestExport(response, REPERTOIRE_CERTIFICATION.RS, NOW)).toThrow(
+      "Le dernier export XML du RS sur data.gouv a plus de 7 jours : export-fiches-rs-v4-1-2026-11-27.zip",
     );
   });
 });

@@ -20,6 +20,11 @@ const EXPORT_TITLE_PREFIX: Record<RepertoireCertification, string> = {
 const EXPORT_TITLE_SUFFIX_PATTERN = /^\d{4}-\d{2}-\d{2}\.zip$/;
 const EXPORT_PAGE_SIZE = "10";
 
+// France compétences ne publie pas chaque jour : jusqu'à 3,4 jours d'écart relevés. Au-delà de 7,
+// c'est la première page de data.gouv qui ne contient plus le dernier export.
+const MAX_EXPORT_AGE_DAYS = 7;
+const DAY_MS = 86_400_000;
+
 const PATH_SEPARATOR = "/";
 const FICHE_PATH = "FICHES/FICHE";
 const CERTIFICATEUR_PATH = `${FICHE_PATH}/CERTIFICATEURS/CERTIFICATEUR`;
@@ -100,10 +105,14 @@ export function buildExportResourcesUrl(baseUrl: string, repertoire: RepertoireC
   return url;
 }
 
-/** Le zip XML le plus récent du répertoire ; une erreur si aucun ne figure dans la réponse. */
+/**
+ * Le zip XML le plus récent du répertoire ; une erreur si aucun ne figure dans la réponse, ou si le
+ * plus récent a plus de 7 jours à la date `now`.
+ */
 export function findLatestExport(
   response: ExportResourcesResponse,
   repertoire: RepertoireCertification,
+  now: Date,
 ): { fileName: string; url: URL } {
   const prefix = EXPORT_TITLE_PREFIX[repertoire];
   const [latest] = response.data
@@ -113,6 +122,11 @@ export function findLatestExport(
     )
     .sort((a, b) => Date.parse(b.last_modified) - Date.parse(a.last_modified));
   if (!latest) throw new Error(`Aucun export XML du ${repertoire} sur data.gouv`);
+  if (now.getTime() - Date.parse(latest.last_modified) > MAX_EXPORT_AGE_DAYS * DAY_MS) {
+    throw new Error(
+      `Le dernier export XML du ${repertoire} sur data.gouv a plus de ${MAX_EXPORT_AGE_DAYS} jours : ${latest.title}`,
+    );
+  }
 
   return { fileName: latest.title, url: new URL(latest.url) };
 }

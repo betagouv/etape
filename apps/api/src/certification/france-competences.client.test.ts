@@ -11,6 +11,8 @@ import { buildExportResourcesUrl } from "./france-competences.js";
 const FRANCE_COMPETENCES_RESOURCES_URL = "https://data.test/api/2/datasets/rncp/resources";
 const RNCP_FILE_NAME = "export-fiches-rncp-v4-1-2026-12-03.zip";
 const RS_FILE_NAME = "export-fiches-rs-v4-1-2026-12-03.zip";
+const NOW = new Date("2026-12-03T03:00:00.000Z");
+const DATE_ONLY = ["Date"] as const;
 
 function resources(fileName: string): Response {
   return Response.json({
@@ -65,9 +67,12 @@ function createClient(): FranceCompetencesClient {
 describe("FranceCompetencesClient", () => {
   beforeEach(() => {
     vi.stubGlobal("fetch", fetchMock);
+    // L'horloge seule : le délai d'attente d'une requête reste réel.
+    vi.useFakeTimers({ now: NOW, toFake: [...DATE_ONLY] });
   });
 
   afterEach(() => {
+    vi.useRealTimers();
     vi.unstubAllGlobals();
     fetchMock.mockReset();
   });
@@ -148,6 +153,17 @@ describe("FranceCompetencesClient", () => {
     await expect(createClient().fetchCertifications()).rejects.toThrow(
       "Aucun export XML du RS sur data.gouv",
     );
+  });
+
+  it("ne télécharge pas un export de plus de 7 jours", async () => {
+    vi.setSystemTime(new Date("2026-12-11T03:00:00.000Z"));
+    fetchMock.mockResolvedValueOnce(resources(RNCP_FILE_NAME));
+
+    await expect(createClient().fetchCertifications()).rejects.toThrow(
+      `Le dernier export XML du RNCP sur data.gouv a plus de 7 jours : ${RNCP_FILE_NAME}`,
+    );
+
+    expect(fetchMock).toHaveBeenCalledOnce();
   });
 
   it("refuse un export sans contenu", async () => {

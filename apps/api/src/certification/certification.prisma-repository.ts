@@ -6,12 +6,12 @@ import type { Prisma } from "../generated/prisma/client.ts";
 import { CertificationRepository } from "./certification.repository.js";
 import {
   REPERTOIRE_CERTIFICATION,
+  type CertificationSearchFilter,
   type CertificationSearchResult,
   type ImportedCertification,
-  type StatutCertification,
 } from "./certification.types.js";
 
-// Un import écrit 30 000 fiches et 43 000 certificateurs : les 5 s par défaut de Prisma sont pensées pour une requête d'écran.
+// Un import écrit 31 000 fiches et 68 000 certificateurs : les 5 s par défaut de Prisma sont pensées pour une requête d'écran.
 const TRANSACTION_TIMEOUT_MS = 120_000;
 
 // `$queryRaw` ne type pas ce qu'il rend : chaque ligne est vérifiée avant d'entrer dans le module.
@@ -50,7 +50,7 @@ export class PrismaCertificationRepository extends CertificationRepository {
 
   async searchCertifications(
     words: string[],
-    statut: StatutCertification,
+    { statut, isCertificateurInactif }: CertificationSearchFilter,
     limit: number,
   ): Promise<CertificationSearchResult> {
     const [firstWord = ""] = words;
@@ -63,14 +63,15 @@ export class PrismaCertificationRepository extends CertificationRepository {
              certification.repertoire::text as repertoire,
              certification.intitule, certification.abrege,
              certification.niveau::int as niveau,
-             coalesce(certificateurs.list, '[]'::jsonb) as certificateurs,
+             certificateurs.list as certificateurs,
              count(*) over ()::int as "certificationCount"
       from certification
-      left join lateral (
+      join lateral (
         select jsonb_agg(jsonb_build_object('siret', siret, 'nom', nom) order by nom) as list
         from certificateur
         where certificateur.certification_id = certification.id
-      ) as certificateurs on true
+          and certificateur.is_inactif = ${isCertificateurInactif}
+      ) as certificateurs on certificateurs.list is not null
       where certification.statut = ${statut}::"StatutCertification"
         and lower(unaccent(concat_ws(' ', certification.numero_fiche, certification.abrege,
                                      certification.intitule)))
@@ -105,6 +106,14 @@ export class PrismaCertificationRepository extends CertificationRepository {
 
   async hasCertification(): Promise<boolean> {
     return (await this.client.certification.findFirst({ select: { id: true } })) !== null;
+  }
+
+  countCertifications(): Promise<number> {
+    return this.client.certification.count();
+  }
+
+  countCertificateurs(): Promise<number> {
+    return this.client.certificateur.count();
   }
 
   async saveCertifications(certifications: ImportedCertification[]): Promise<void> {

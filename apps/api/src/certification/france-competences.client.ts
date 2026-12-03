@@ -53,7 +53,7 @@ export class FranceCompetencesClient {
       await (await this.get(resourcesUrl, REQUEST_TIMEOUT_MS)).json(),
     );
 
-    return findLatestExport(resources, repertoire);
+    return findLatestExport(resources, repertoire, new Date());
   }
 
   private async get(url: URL, timeoutMs: number): Promise<Response> {

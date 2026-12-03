@@ -6,6 +6,9 @@ import { FranceCompetencesClient } from "./france-competences.client.js";
 
 const SEARCH_RESULT_LIMIT = 20;
 
+// Un export deux fois plus court que la base est un fichier tronqué, pas une vague de retraits.
+const MIN_EXPORT_RATIO = 0.5;
+
 const NO_CERTIFICATION: CertificationSearchResult = {
   certificationCount: 0,
   certifications: [],
@@ -23,7 +26,8 @@ export class CertificationService {
 
   /**
    * Chaque mot de la saisie doit figurer dans la fiche, dans n'importe quel ordre. Seule une fiche
-   * active se délivre encore : les inactives ne sont pas proposées.
+   * active se délivre encore, et seul un certificateur actif la délivre : ni les fiches inactives, ni
+   * les certificateurs inactifs, ni les fiches sans certificateur actif ne sont proposés.
    */
   async searchCertifications(search: string): Promise<CertificationSearchResult> {
     const words = search.split(/\s+/).filter(Boolean);
@@ -31,7 +35,7 @@ export class CertificationService {
 
     return this.certificationRepository.searchCertifications(
       words,
-      STATUT_CERTIFICATION.ACTIVE,
+      { statut: STATUT_CERTIFICATION.ACTIVE, isCertificateurInactif: false },
       SEARCH_RESULT_LIMIT,
     );
   }
@@ -46,8 +50,20 @@ export class CertificationService {
   /** Une fiche absente de l'export garde son dernier état : l'export contient déjà les inactives. */
   async syncCertifications(): Promise<void> {
     const { fileNames, certifications } = await this.franceCompetencesClient.fetchCertifications();
-    if (certifications.length === 0) {
-      throw new Error("France compétences a publié un export de certifications vide");
+    const certificateurCount = certifications.reduce(
+      (count, { certificateurs }) => count + certificateurs.length,
+      0,
+    );
+    const storedCertificationCount = await this.certificationRepository.countCertifications();
+    const storedCertificateurCount = await this.certificationRepository.countCertificateurs();
+    if (
+      certifications.length === 0 ||
+      certifications.length < storedCertificationCount * MIN_EXPORT_RATIO ||
+      certificateurCount < storedCertificateurCount * MIN_EXPORT_RATIO
+    ) {
+      throw new Error(
+        `Export de certifications incomplet : ${certifications.length} fiches et ${certificateurCount} certificateurs lus, ${storedCertificationCount} et ${storedCertificateurCount} en base`,
+      );
     }
 
     await this.certificationRepository.transaction(async (repository) => {

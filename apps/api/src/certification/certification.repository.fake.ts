@@ -2,10 +2,10 @@ import { normalizeForSearch } from "@etape/utils/text";
 
 import type { CertificationRepository } from "./certification.repository.js";
 import type {
+  CertificationSearchFilter,
   CertificationSearchResult,
   ImportedCertificateur,
   ImportedCertification,
-  StatutCertification,
 } from "./certification.types.js";
 
 type StoredCertification = Omit<ImportedCertification, "numeroFiche" | "certificateurs">;
@@ -21,7 +21,7 @@ export class FakeCertificationRepository implements CertificationRepository {
 
   async searchCertifications(
     words: string[],
-    statut: StatutCertification,
+    { statut, isCertificateurInactif }: CertificationSearchFilter,
     limit: number,
   ): Promise<CertificationSearchResult> {
     const searchedWords = words.map(normalizeForSearch);
@@ -30,10 +30,9 @@ export class FakeCertificationRepository implements CertificationRepository {
     const found = [...this.certifications]
       .filter(([, stored]) => stored.statut === statut)
       .map(([numeroFiche, { repertoire, intitule, abrege, niveau }]) => {
-        const certificateurs = this.listCertificateurs(numeroFiche).map(({ siret, nom }) => ({
-          siret,
-          nom,
-        }));
+        const certificateurs = this.listCertificateurs(numeroFiche)
+          .filter(({ isInactif }) => isInactif === isCertificateurInactif)
+          .map(({ siret, nom }) => ({ siret, nom }));
         const displayed = [abrege, intitule].filter(Boolean).join(" ");
 
         return {
@@ -42,6 +41,7 @@ export class FakeCertificationRepository implements CertificationRepository {
           certification: { numeroFiche, repertoire, intitule, abrege, niveau, certificateurs },
         };
       })
+      .filter(({ certification }) => certification.certificateurs.length > 0)
       .filter(({ searchKey }) => searchedWords.every((word) => searchKey.includes(word)))
       .sort(
         (a, b) =>
@@ -58,6 +58,14 @@ export class FakeCertificationRepository implements CertificationRepository {
 
   async hasCertification(): Promise<boolean> {
     return this.certifications.size > 0;
+  }
+
+  async countCertifications(): Promise<number> {
+    return this.certifications.size;
+  }
+
+  async countCertificateurs(): Promise<number> {
+    return [...this.certificateurs.values()].reduce((count, stored) => count + stored.size, 0);
   }
 
   async saveCertifications(certifications: ImportedCertification[]): Promise<void> {
