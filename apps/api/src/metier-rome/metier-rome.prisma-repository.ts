@@ -104,8 +104,8 @@ export class PrismaMetierRomeRepository extends MetierRomeRepository {
     // touche que les lignes qui changent : `updated_at` date leur dernière modification réelle.
     await this.client.$executeRaw`
       insert into metier_rome (code, libelle)
-      select ligne.code, ligne.libelle
-      from jsonb_to_recordset(${metierRows}::jsonb) as ligne(code text, libelle text)
+      select row.code, row.libelle
+      from jsonb_to_recordset(${metierRows}::jsonb) as row(code text, libelle text)
       on conflict (code) do update set
         libelle     = excluded.libelle,
         is_obsolete = false,
@@ -117,12 +117,12 @@ export class PrismaMetierRomeRepository extends MetierRomeRepository {
 
     await this.client.$executeRaw`
       insert into appellation_rome (code, metier_rome_id, libelle, libelle_court, classification)
-      select ligne.code, metier_rome.id, ligne.libelle, ligne."libelleCourt",
-             ligne.classification::"ClassificationAppellationRome"
-      from jsonb_to_recordset(${appellationRows}::jsonb) as ligne(
+      select row.code, metier_rome.id, row.libelle, row."libelleCourt",
+             row.classification::"ClassificationAppellationRome"
+      from jsonb_to_recordset(${appellationRows}::jsonb) as row(
         code text, "codeMetier" text, libelle text, "libelleCourt" text, classification text
       )
-      join metier_rome on metier_rome.code = ligne."codeMetier"
+      join metier_rome on metier_rome.code = row."codeMetier"
       on conflict (code) do update set
         metier_rome_id = excluded.metier_rome_id,
         libelle        = excluded.libelle,

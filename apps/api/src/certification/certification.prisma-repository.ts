@@ -63,11 +63,11 @@ export class PrismaCertificationRepository extends CertificationRepository {
              certification.repertoire::text as repertoire,
              certification.intitule, certification.abrege,
              certification.niveau::int as niveau,
-             coalesce(certificateurs.liste, '[]'::jsonb) as certificateurs,
+             coalesce(certificateurs.list, '[]'::jsonb) as certificateurs,
              count(*) over ()::int as "certificationCount"
       from certification
       left join lateral (
-        select jsonb_agg(jsonb_build_object('siret', siret, 'nom', nom) order by nom) as liste
+        select jsonb_agg(jsonb_build_object('siret', siret, 'nom', nom) order by nom) as list
         from certificateur
         where certificateur.certification_id = certification.id
       ) as certificateurs on true
@@ -123,9 +123,9 @@ export class PrismaCertificationRepository extends CertificationRepository {
     // touche que les lignes qui changent : `updated_at` date leur dernière modification réelle.
     await this.client.$executeRaw`
       insert into certification (numero_fiche, repertoire, intitule, abrege, niveau, statut)
-      select ligne."numeroFiche", ligne.repertoire::"RepertoireCertification", ligne.intitule,
-             ligne.abrege, ligne.niveau, ligne.statut::"StatutCertification"
-      from jsonb_to_recordset(${rows}::jsonb) as ligne(
+      select row."numeroFiche", row.repertoire::"RepertoireCertification", row.intitule,
+             row.abrege, row.niveau, row.statut::"StatutCertification"
+      from jsonb_to_recordset(${rows}::jsonb) as row(
         "numeroFiche" text, repertoire text, intitule text, abrege text, niveau smallint, statut text
       )
       on conflict (numero_fiche) do update set
@@ -147,11 +147,11 @@ export class PrismaCertificationRepository extends CertificationRepository {
     // SQL brut, comme `saveCertifications`.
     await this.client.$executeRaw`
       insert into certificateur (certification_id, siret, nom)
-      select certification.id, ligne.siret, ligne.nom
-      from jsonb_to_recordset(${toCertificateurRows(certifications)}::jsonb) as ligne(
+      select certification.id, row.siret, row.nom
+      from jsonb_to_recordset(${toCertificateurRows(certifications)}::jsonb) as row(
         "numeroFiche" text, siret text, nom text
       )
-      join certification on certification.numero_fiche = ligne."numeroFiche"
+      join certification on certification.numero_fiche = row."numeroFiche"
       on conflict (certification_id, siret) do update set
         nom        = excluded.nom,
         updated_at = now()
@@ -169,8 +169,8 @@ export class PrismaCertificationRepository extends CertificationRepository {
       where certification.id = certificateur.certification_id
         and certification.numero_fiche = any(${numerosFiche}::text[])
         and (certification.numero_fiche, certificateur.siret) not in (
-          select ligne."numeroFiche", ligne.siret
-          from jsonb_to_recordset(${toCertificateurRows(certifications)}::jsonb) as ligne(
+          select row."numeroFiche", row.siret
+          from jsonb_to_recordset(${toCertificateurRows(certifications)}::jsonb) as row(
             "numeroFiche" text, siret text
           )
         )
