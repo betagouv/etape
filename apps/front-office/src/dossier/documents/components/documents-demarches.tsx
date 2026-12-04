@@ -17,7 +17,7 @@ import {
   EMPTY_DEMARCHES_TEXT,
   formatEmptyDemarchesHint,
 } from "../domain/document-demarche";
-import { useDemarchesGroups, type DemarchesGroup } from "../hooks/use-documents-demarches";
+import { useDemarchesGroups, type DemarchesGroup } from "../hooks/use-demarches-groups";
 import { FacultatifTag } from "./facultatif-tag";
 
 /** Ce que reçoit `DemarchesGroupView` : les démarches d'un volet, telles que « Mes documents » les montre. */
@@ -31,7 +31,7 @@ function DemarchesGroupView({ group }: DemarchesGroupViewProps) {
 
   return (
     <div className="flex flex-col gap-3">
-      <FormSectionTitle size="subtitle" asChild>
+      <FormSectionTitle size="subtitle" variant="primary" asChild>
         <h4>{DEMARCHES_VOLET_TITLE[group.voletId]}</h4>
       </FormSectionTitle>
       {group.display === DEMARCHES_DISPLAY.EMPTY ? (

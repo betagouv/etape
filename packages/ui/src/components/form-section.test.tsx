@@ -32,7 +32,7 @@ describe("FormSectionTitle", () => {
 
   it("donne au sous-titre d'un groupe 16 px sur une ligne de 24, dans la couleur principale", () => {
     const { container } = render(
-      <FormSectionTitle size="subtitle" asChild>
+      <FormSectionTitle size="subtitle" variant="primary" asChild>
         <h4>Les démarches en lien avec votre projet</h4>
       </FormSectionTitle>,
     );
