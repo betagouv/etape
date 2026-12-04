@@ -55,4 +55,26 @@ describe("useDocumentsForm", () => {
       ]),
     ).toBe("");
   });
+
+  it("retient l'envoi quand un document complémentaire en cours de saisie n'a pas de nom", async () => {
+    const { result } = renderHook(() => useDocumentsForm());
+    act(() => {
+      result.current.form.setValue(DOCUMENTS_FIELD.PIECES_DOCUMENT, [PROGRAMME]);
+      result.current.form.setValue(DOCUMENTS_FIELD.HAS_CURRENT_DOCUMENT_COMPLEMENTAIRE, true);
+    });
+
+    await act(() => result.current.form.trigger());
+
+    expect(result.current.voletErrors).toEqual([
+      { fieldId: DOCUMENTS_FIELD.NOM_DOCUMENT, message: "Veuillez saisir le nom du document." },
+    ]);
+    expect(result.current.progress.remainingFieldCount).toBe(3);
+    expect(result.current.progress.errorCount).toBe(1);
+
+    act(() =>
+      result.current.form.setValue(DOCUMENTS_FIELD.HAS_CURRENT_DOCUMENT_COMPLEMENTAIRE, false),
+    );
+    await act(() => result.current.form.trigger());
+    expect(result.current.voletErrors).toEqual([]);
+  });
 });

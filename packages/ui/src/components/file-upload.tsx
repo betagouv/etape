@@ -64,9 +64,25 @@ function FileUpload({
   // `dragenter` et `dragleave` se déclenchent aussi à chaque enfant survolé : on les compte.
   const [dragDepth, setDragDepth] = React.useState(0);
   const isDragging = dragDepth > 0;
+  const [hasDescription, setHasDescription] = React.useState(false);
+  const registerDescription = React.useCallback((description: HTMLElement | null) => {
+    if (description === null) return undefined;
+    setHasDescription(true);
+    return () => setHasDescription(false);
+  }, []);
 
   return (
-    <FileUploadContext value={{ isDragging, accept, titleId, descriptionId, onFilesAdd }}>
+    <FileUploadContext
+      value={{
+        isDragging,
+        accept,
+        titleId,
+        descriptionId,
+        hasDescription,
+        registerDescription,
+        onFilesAdd,
+      }}
+    >
       <div
         data-slot="file-upload"
         data-variant={variant}
@@ -130,7 +146,7 @@ function FileUploadTitle({
     <p
       id={titleId}
       data-slot="file-upload-title"
-      className={cn("text-foreground text-sm leading-5 font-semibold", className)}
+      className={cn("text-foreground text-sm leading-5 font-semibold wrap-anywhere", className)}
       {...props}
     >
       {required ? <FieldRequiredContent>{children}</FieldRequiredContent> : children}
@@ -138,14 +154,15 @@ function FileUploadTitle({
   );
 }
 
-function FileUploadDescription({ className, ...props }: React.ComponentProps<"p">) {
-  const { descriptionId } = useFileUpload();
+function FileUploadDescription({ className, ...props }: Omit<React.ComponentProps<"p">, "ref">) {
+  const { descriptionId, registerDescription } = useFileUpload();
   return (
     <p
       id={descriptionId}
       data-slot="file-upload-description"
       className={cn("text-muted-foreground text-sm leading-5", className)}
       {...props}
+      ref={registerDescription}
     />
   );
 }
@@ -265,7 +282,7 @@ interface FileUploadTriggerProps {
 
 /** Le bouton qui ouvre le sélecteur de fichiers du navigateur, et l'invitation à glisser-déposer. */
 function FileUploadTrigger({ label, hint, dropLabel, ref, className }: FileUploadTriggerProps) {
-  const { isDragging, accept, descriptionId, onFilesAdd } = useFileUpload();
+  const { isDragging, accept, descriptionId, hasDescription, onFilesAdd } = useFileUpload();
   const inputRef = React.useRef<HTMLInputElement>(null);
 
   return (
@@ -277,7 +294,7 @@ function FileUploadTrigger({ label, hint, dropLabel, ref, className }: FileUploa
           type="button"
           variant="outline"
           size="sm"
-          aria-describedby={descriptionId}
+          aria-describedby={hasDescription ? descriptionId : undefined}
           onMouseDown={keepFocus}
           onClick={() => inputRef.current?.click()}
         >

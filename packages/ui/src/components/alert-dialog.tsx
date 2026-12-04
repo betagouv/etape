@@ -116,14 +116,14 @@ function AlertDialogBody({ className, ...props }: React.ComponentProps<"div">) {
 }
 
 // Pied du kit : neutral-100 à 50 % sur blanc, soit exactement notre `--muted`.
-// En taille `md`, il est blanc et ses deux boutons font 140 px.
+// En taille `md`, il est blanc et ses deux boutons font au moins 140 px.
 function AlertDialogFooter({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
       data-slot="alert-dialog-footer"
       className={cn(
         "border-border bg-muted flex flex-col-reverse gap-2 border-t p-4 group-data-[size=sm]/alert-dialog-content:grid group-data-[size=sm]/alert-dialog-content:grid-cols-2 sm:flex-row sm:justify-end",
-        "group-data-[size=md]/alert-dialog-content:bg-background group-data-[size=md]/alert-dialog-content:p-5 sm:group-data-[size=md]/alert-dialog-content:*:w-35",
+        "group-data-[size=md]/alert-dialog-content:bg-background group-data-[size=md]/alert-dialog-content:p-5 sm:group-data-[size=md]/alert-dialog-content:*:min-w-35",
         className,
       )}
       {...props}
