@@ -30,7 +30,7 @@ import {
   formatRemovalAnnouncement,
   formatSaveAnnouncement,
   isDocumentComplementaireFilled,
-  NOUVEAU_DOCUMENT_TITLE,
+  NEW_DOCUMENT_TITLE,
   REMOVAL_KIND,
   type CurrentDocumentComplementaire,
   type DocumentComplementaire,
@@ -236,7 +236,7 @@ export function useDocumentsComplementaires(
   };
 
   const saveOnEnter = (event: KeyboardEvent<HTMLInputElement>): void => {
-    if (event.key !== KEY.ENTER) return;
+    if (event.key !== KEY.ENTER || event.nativeEvent.isComposing) return;
     event.preventDefault();
     void validate();
   };
@@ -281,7 +281,7 @@ export function useDocumentsComplementaires(
 
   const requestLastPieceRemoval = (document: DocumentComplementaire): void =>
     dialog.requestRemoval({
-      kind: REMOVAL_KIND.DERNIERE_PIECE,
+      kind: REMOVAL_KIND.LAST_PIECE,
       document,
       documentId: document.id,
       isCurrent: false,
@@ -292,7 +292,7 @@ export function useDocumentsComplementaires(
     const values = form.getValues();
     const { currentDocumentComplementaire } = values;
     dialog.requestRemoval({
-      kind: REMOVAL_KIND.DERNIERE_PIECE,
+      kind: REMOVAL_KIND.LAST_PIECE,
       document: editedDocument
         ? { ...currentDocumentComplementaire, nomDocument: editedDocument.nomDocument }
         : currentDocumentComplementaire,
@@ -325,7 +325,8 @@ export function useDocumentsComplementaires(
     const next = index < 0 ? undefined : (remaining[index] ?? remaining[index - 1]);
     dialog.closeRemoval(() => {
       if (next !== undefined && editButtons.focus(next.id)) return;
-      focusDropZone();
+      if (dropZoneTriggerRef.current) focusDropZone();
+      else focusNomField();
     });
   };
 
@@ -341,7 +342,7 @@ export function useDocumentsComplementaires(
     currentDocument: {
       isOpen,
       documentId: currentDocumentId,
-      title: editedDocument?.nomDocument ?? NOUVEAU_DOCUMENT_TITLE,
+      title: editedDocument?.nomDocument ?? NEW_DOCUMENT_TITLE,
       isFilled,
       initialRejections,
       validate,

@@ -89,13 +89,13 @@ describe("textes", () => {
 
   it("dit que le dernier fichier emporte le document, nommé ou non", () => {
     expect(
-      formatRemovalMessage(REMOVAL_KIND.DERNIERE_PIECE, {
+      formatRemovalMessage(REMOVAL_KIND.LAST_PIECE, {
         nomDocument: "Diplôme du BAC",
         piecesJustificatives: [BAC],
       }),
     ).toBe("Supprimer le fichier supprimera aussi le document «\u00a0Diplôme du BAC\u00a0».");
     expect(
-      formatRemovalMessage(REMOVAL_KIND.DERNIERE_PIECE, {
+      formatRemovalMessage(REMOVAL_KIND.LAST_PIECE, {
         nomDocument: " ",
         piecesJustificatives: [BAC],
       }),

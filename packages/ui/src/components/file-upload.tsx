@@ -154,7 +154,7 @@ function FileUploadTitle({
   );
 }
 
-function FileUploadDescription({ className, ...props }: React.ComponentProps<"p">) {
+function FileUploadDescription({ className, ...props }: Omit<React.ComponentProps<"p">, "ref">) {
   const { descriptionId, registerDescription } = useFileUpload();
   return (
     <p

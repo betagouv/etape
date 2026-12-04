@@ -25,7 +25,7 @@ export interface DocumentsComplementairesValues {
 }
 
 /** Le titre du bloc de saisie d'un document qui n'est pas encore enregistré (maquette, écrans 10 à 13). */
-export const NOUVEAU_DOCUMENT_TITLE = "Nouveau document";
+export const NEW_DOCUMENT_TITLE = "Nouveau document";
 
 /** La saisie telle qu'elle se referme : vide, avec une liste de fichiers à elle. */
 export function createEmptyCurrentDocumentComplementaire(): CurrentDocumentComplementaire {
@@ -38,7 +38,7 @@ function isUnnamed(nomDocument: string): boolean {
 
 /** Le titre d'un document : son nom, ou « Nouveau document » tant qu'il n'en a pas. */
 export function formatDocumentTitle(nomDocument: string): string {
-  return isUnnamed(nomDocument) ? NOUVEAU_DOCUMENT_TITLE : nomDocument.trim();
+  return isUnnamed(nomDocument) ? NEW_DOCUMENT_TITLE : nomDocument.trim();
 }
 
 /** Le chemin du nom dans le formulaire : le `name` du champ, son `id` et la clé de son erreur. */
@@ -126,14 +126,14 @@ export function formatEditCancelAnnouncement(nomDocument: string): string {
 /** Pour la région `role="status"`, après la suppression d'un document, enregistré ou en cours de saisie. */
 export function formatRemovalAnnouncement(nomDocument: string): string {
   return isUnnamed(nomDocument)
-    ? `${NOUVEAU_DOCUMENT_TITLE} supprimé.`
+    ? `${NEW_DOCUMENT_TITLE} supprimé.`
     : `Document ${quote(nomDocument.trim())} supprimé.`;
 }
 
 /** Ce qui ouvre la fenêtre de suppression : la corbeille du document, ou celle de son dernier fichier. */
 export const REMOVAL_KIND = {
   DOCUMENT: "DOCUMENT",
-  DERNIERE_PIECE: "DERNIERE_PIECE",
+  LAST_PIECE: "LAST_PIECE",
 } as const;
 
 /** Ce qui ouvre la fenêtre, parmi `REMOVAL_KIND`. */
@@ -142,7 +142,7 @@ export type RemovalKind = (typeof REMOVAL_KIND)[keyof typeof REMOVAL_KIND];
 /** Le titre de la fenêtre de suppression (maquette, écran 15, et ticket). */
 export const REMOVAL_TITLE: Record<RemovalKind, string> = {
   [REMOVAL_KIND.DOCUMENT]: "Supprimer votre document",
-  [REMOVAL_KIND.DERNIERE_PIECE]: "Supprimer votre fichier",
+  [REMOVAL_KIND.LAST_PIECE]: "Supprimer votre fichier",
 };
 
 const REMOVED_FICHIERS: PluralForms<string> = {
@@ -160,7 +160,7 @@ function formatDocumentSubject(nomDocument: string): string {
 const REMOVAL_MESSAGES: Record<RemovalKind, (subject: string, pieceCount: number) => string> = {
   [REMOVAL_KIND.DOCUMENT]: (subject, pieceCount) =>
     `Supprimer ${subject} et ${selectPlural(pieceCount, REMOVED_FICHIERS)}\u00a0?`,
-  [REMOVAL_KIND.DERNIERE_PIECE]: (subject) => `Supprimer le fichier supprimera aussi ${subject}.`,
+  [REMOVAL_KIND.LAST_PIECE]: (subject) => `Supprimer le fichier supprimera aussi ${subject}.`,
 };
 
 /** Sous le titre de la fenêtre : ce que la suppression emporte. */

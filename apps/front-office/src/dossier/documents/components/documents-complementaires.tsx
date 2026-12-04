@@ -1,3 +1,5 @@
+import { Fragment } from "react";
+
 import { FieldDescription } from "@etape/ui/components/field";
 import {
   FormSection,
@@ -43,7 +45,7 @@ export function DocumentsComplementaires() {
 
       {list.documents.map((document) =>
         document.id === currentDocument.documentId ? (
-          <div key={document.id}>{currentDocumentFields}</div>
+          <Fragment key={document.id}>{currentDocumentFields}</Fragment>
         ) : (
           <DocumentComplementaireCard
             key={document.id}

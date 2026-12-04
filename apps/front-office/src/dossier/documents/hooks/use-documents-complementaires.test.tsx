@@ -1,12 +1,12 @@
 // @vitest-environment jsdom
 import type { KeyboardEvent } from "react";
-import { act, cleanup, renderHook } from "@testing-library/react";
+import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { KEY } from "@etape/ui/lib/keys";
 
 import type { PieceJustificative } from "../../domain/piece-justificative";
-import { NOUVEAU_DOCUMENT_TITLE, REMOVAL_KIND } from "../domain/document-complementaire";
+import { NEW_DOCUMENT_TITLE, REMOVAL_KIND } from "../domain/document-complementaire";
 import { DOCUMENTS_FIELD } from "../schema";
 import { useDocumentsComplementaires } from "./use-documents-complementaires";
 import { useDocumentsForm } from "./use-documents-form";
@@ -49,6 +49,14 @@ function seedDocuments(result: Section): void {
   );
 }
 
+/** Le champ « Nom du document » du bloc ouvert, relié au formulaire comme le fait la vue. */
+function mountNomField(result: Section): HTMLInputElement {
+  const nom = document.createElement("input");
+  document.body.append(nom);
+  act(() => result.current.form.register(DOCUMENTS_FIELD.NOM_DOCUMENT).ref(nom));
+  return nom;
+}
+
 describe("useDocumentsComplementaires", () => {
   it("ouvre le bloc de saisie sur les fichiers d'un dépôt, à la place de la carte de dépôt", () => {
     const result = renderSection();
@@ -58,7 +66,7 @@ describe("useDocumentsComplementaires", () => {
     const { currentDocument, dropZone, announcement } = result.current.state;
     expect(currentDocument.isOpen).toBe(true);
     expect(currentDocument.documentId).toBeNull();
-    expect(currentDocument.title).toBe(NOUVEAU_DOCUMENT_TITLE);
+    expect(currentDocument.title).toBe(NEW_DOCUMENT_TITLE);
     expect(currentDocument.isFilled).toBe(false);
     expect(dropZone.isVisible).toBe(false);
     expect(announcement).toBe("BAC.pdf ajouté.");
@@ -260,6 +268,44 @@ describe("useDocumentsComplementaires", () => {
     corbeille.remove();
   });
 
+  it("rend le focus au nom quand on supprime le seul document pendant une nouvelle saisie", async () => {
+    const result = renderSection();
+    act(() =>
+      result.current.form.setValue(DOCUMENTS_FIELD.DOCUMENTS_COMPLEMENTAIRES, [
+        { id: "bac", nomDocument: "Diplôme du BAC", piecesJustificatives: [BAC] },
+      ]),
+    );
+    act(() => result.current.state.dropZone.addFichiers([createFichier("bilan.pdf")]));
+    const nom = mountNomField(result);
+    const [bac] = result.current.state.list.documents;
+    if (!bac) throw new Error("document attendu");
+
+    act(() => result.current.state.list.requestRemoval(bac));
+    act(() => result.current.state.removalDialog.confirmRemoval());
+    act(() => result.current.state.removalDialog.restoreFocusAfterRemoval());
+
+    expect(result.current.state.currentDocument.isOpen).toBe(true);
+    await waitFor(() => expect(document.activeElement).toBe(nom));
+    nom.remove();
+  });
+
+  it("rend le focus au nom quand le document suivant est celui qu'on renomme", async () => {
+    const result = renderSection();
+    seedDocuments(result);
+    const [bac, bilan] = result.current.state.list.documents;
+    if (!bac || !bilan) throw new Error("documents attendus");
+    act(() => result.current.state.list.edit(bilan));
+    const nom = mountNomField(result);
+
+    act(() => result.current.state.list.requestRemoval(bac));
+    act(() => result.current.state.removalDialog.confirmRemoval());
+    act(() => result.current.state.removalDialog.restoreFocusAfterRemoval());
+
+    expect(result.current.state.currentDocument.documentId).toBe(bilan.id);
+    await waitFor(() => expect(document.activeElement).toBe(nom));
+    nom.remove();
+  });
+
   it("supprime un document avec son dernier fichier", () => {
     const result = renderSection();
     seedDocuments(result);
@@ -267,7 +313,7 @@ describe("useDocumentsComplementaires", () => {
     if (!bilan) throw new Error("document attendu");
 
     act(() => result.current.state.list.requestLastPieceRemoval(bilan));
-    expect(result.current.state.removalDialog.removal?.kind).toBe(REMOVAL_KIND.DERNIERE_PIECE);
+    expect(result.current.state.removalDialog.removal?.kind).toBe(REMOVAL_KIND.LAST_PIECE);
     act(() => result.current.state.removalDialog.confirmRemoval());
 
     expect(result.current.state.list.documents.map(({ id }) => id)).toEqual(["bac"]);
@@ -333,16 +379,22 @@ describe("useDocumentsComplementaires", () => {
     expect(pieces.map(({ fichier }) => fichier.name)).toEqual(["BAC.pdf"]);
   });
 
-  it("enregistre le document par Entrée dans le nom, sans envoyer le volet", async () => {
+  it("enregistre le document par Entrée dans le nom, sans envoyer le volet ni couper une composition", async () => {
     const result = renderSection();
     act(() => result.current.state.dropZone.addFichiers([createFichier("BAC.pdf")]));
     act(() => result.current.form.setValue(DOCUMENTS_FIELD.NOM_DOCUMENT, "Diplôme du BAC"));
     const preventDefault = vi.fn();
-    const pressKey = (key: string) =>
-      ({ key, preventDefault }) as unknown as KeyboardEvent<HTMLInputElement>;
+    const pressKey = (key: string, isComposing = false) =>
+      ({
+        key,
+        preventDefault,
+        nativeEvent: { isComposing },
+      }) as unknown as KeyboardEvent<HTMLInputElement>;
 
     act(() => result.current.state.currentDocument.saveOnEnter(pressKey("a")));
+    act(() => result.current.state.currentDocument.saveOnEnter(pressKey(KEY.ENTER, true)));
     expect(preventDefault).not.toHaveBeenCalled();
+    expect(result.current.state.list.documents).toEqual([]);
 
     await act(async () => result.current.state.currentDocument.saveOnEnter(pressKey(KEY.ENTER)));
     expect(preventDefault).toHaveBeenCalledOnce();
