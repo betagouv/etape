@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  buildRequiredFields,
   computeSectionProgress,
   computeVoletProgress,
-  describeVoletStatut,
   listFilledFields,
   listValidatedFields,
   type RequiredFields,
@@ -23,6 +23,15 @@ describe("listFilledFields", () => {
     expect(
       listFilledFields({ denomination: "   ", siret: " 1 " }, ["denomination", "siret"]),
     ).toEqual(["siret"]);
+  });
+
+  it("compte un tableau comme rempli dès son premier élément", () => {
+    expect(
+      listFilledFields({ programmeFormation: [], devisFormation: [{ id: "devis" }] }, [
+        "programmeFormation",
+        "devisFormation",
+      ]),
+    ).toEqual(["devisFormation"]);
   });
 
   it("compte l'employeur choisi comme rempli, pas l'absence d'employeur", () => {
@@ -53,6 +62,49 @@ const MANUAL_METIER_VISE: RequiredFields = {
   filledFields: ["intituleMetierVise"],
   sectionValidatedFields: { "metier-vise": ["intituleMetierVise", "codeRome"] },
 };
+
+describe("buildRequiredFields", () => {
+  const SECTION_FIELDS = {
+    emploi: ["employeur", "intitulePoste"],
+    demission: ["demission", "dateDemission"],
+  } as const;
+
+  it("réunit les champs des sections, dans l'ordre de la page, et relève ceux qui sont remplis", () => {
+    const required = buildRequiredFields(
+      { employeur: null, intitulePoste: "Comptable", demission: "oui", dateDemission: " " },
+      SECTION_FIELDS,
+    );
+
+    expect(required.sectionFields).toBe(SECTION_FIELDS);
+    expect(required.allFields).toEqual([
+      "employeur",
+      "intitulePoste",
+      "demission",
+      "dateDemission",
+    ]);
+    expect(required.filledFields).toEqual(["intitulePoste", "demission"]);
+  });
+
+  it("contrôle les champs demandés quand aucun champ facultatif n'est contrôlé", () => {
+    expect(buildRequiredFields({}, SECTION_FIELDS).sectionValidatedFields).toBe(SECTION_FIELDS);
+  });
+
+  it("garde à part les champs contrôlés quand un champ facultatif l'est", () => {
+    const sectionFields = { "metier-vise": ["intituleMetierVise"] } as const;
+    const sectionValidatedFields = { "metier-vise": ["intituleMetierVise", "codeRome"] } as const;
+
+    const required = buildRequiredFields(
+      { intituleMetierVise: "Boulanger", codeRome: "D1102" },
+      sectionFields,
+      sectionValidatedFields,
+    );
+
+    // Le code ROME, facultatif, n'est ni demandé ni compté parmi les champs remplis.
+    expect(required.allFields).toEqual(["intituleMetierVise"]);
+    expect(required.filledFields).toEqual(["intituleMetierVise"]);
+    expect(required.sectionValidatedFields).toBe(sectionValidatedFields);
+  });
+});
 
 describe("listValidatedFields", () => {
   it("liste les champs contrôlés de toutes les sections, dans l'ordre de la page", () => {
@@ -135,34 +187,5 @@ describe("computeSectionProgress", () => {
     expect(
       computeSectionProgress(MANUAL_METIER_VISE, "metier-vise", { codeRome: { message: "x" } }),
     ).toEqual({ remainingFieldCount: 0, errorCount: 1 });
-  });
-});
-
-describe("describeVoletStatut", () => {
-  const requiredFields = createRequiredFields(
-    { identite: ["civilite", "cleNir"], contact: ["telephone"] },
-    ["civilite", "cleNir"],
-  );
-
-  it("annonce les erreurs des champs contrôlés et les champs qui restent", () => {
-    expect(
-      describeVoletStatut("Mes informations", requiredFields, { cleNir: { message: "x" } }),
-    ).toBe("Mes informations : 1 erreur à corriger et 1 champ restant.");
-  });
-
-  it("annonce un volet complet quand tout est rempli sans erreur", () => {
-    expect(
-      describeVoletStatut(
-        "Mes informations",
-        { ...requiredFields, filledFields: requiredFields.allFields },
-        {},
-      ),
-    ).toBe("Mes informations : complet.");
-  });
-
-  it("n'annonce pas complet un volet rempli dont un champ facultatif est en erreur", () => {
-    expect(
-      describeVoletStatut("Mon futur métier", MANUAL_METIER_VISE, { codeRome: { message: "x" } }),
-    ).toBe("Mon futur métier : 1 erreur à corriger.");
   });
 });

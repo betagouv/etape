@@ -13,7 +13,8 @@ function FieldSet({ className, ...props }: React.ComponentProps<"fieldset">) {
       data-slot="field-set"
       className={cn(
         "flex flex-col gap-6",
-        "has-[>[data-slot=checkbox-group]]:gap-3 has-[>[data-slot=radio-group]]:gap-3",
+        // Groupe radio : 8 px, comme entre libellé, contrôle et aide d'un `Field` (kit, formulaire du front-office).
+        "has-[>[data-slot=checkbox-group]]:gap-3 has-[>[data-slot=radio-group]]:gap-2",
         className,
       )}
       {...props}
@@ -21,11 +22,12 @@ function FieldSet({ className, ...props }: React.ComponentProps<"fieldset">) {
   );
 }
 
-const fieldLegendVariants = cva("mb-3 font-medium", {
+const fieldLegendVariants = cva("font-medium", {
   variants: {
     variant: {
-      legend: "text-base",
-      label: "text-sm",
+      legend: "mb-3 text-base",
+      // La légende qui tient lieu de libellé garde l'écart d'un libellé de `Field` : 8 px.
+      label: "mb-2 text-sm",
     },
   },
   defaultVariants: {
@@ -70,7 +72,8 @@ function FieldGroup({ className, ...props }: React.ComponentProps<"div">) {
 
 // Pas de `data-[invalid=true]:text-destructive` de la source shadcn : dans le kit, un
 // champ invalide garde son libellé noir ; seule la bordure du contrôle passe en rouge.
-const fieldVariants = cva("group/field flex w-full gap-3", {
+// 8 px entre le libellé, le contrôle et l'aide, comme le `Field` du kit (12 px dans la source shadcn).
+const fieldVariants = cva("group/field flex w-full gap-2", {
   variants: {
     orientation: {
       vertical: ["flex-col [&>*]:w-full [&>.sr-only]:w-auto"],
@@ -120,15 +123,17 @@ function FieldContent({ className, ...props }: React.ComponentProps<"div">) {
 /**
  * Marque « obligatoire » du kit (`Field`, propriété `Required`) : étoile `destructive` à
  * 2 px du libellé. Elle est visuelle seulement, les lecteurs d'écran entendent la mention
- * en clair (RGAA 11.10).
+ * en clair (RGAA 11.10). Elle reste dans le flux du texte : en flex, un libellé sur deux
+ * lignes prend toute la largeur et rejette l'étoile au bord droit.
  */
 function FieldRequiredContent({ children }: { children: React.ReactNode }) {
   return (
     <>
-      <span className="inline-flex gap-0.5">
+      <span>
         {children}
-        <span aria-hidden="true" className="text-destructive">
-          *
+        {/* Le gluon U+2060 empêche l'étoile de passer seule à la ligne. */}
+        <span aria-hidden="true" className="text-destructive ml-0.5">
+          {"⁠*"}
         </span>
       </span>
       <span className="sr-only"> (obligatoire)</span>
@@ -148,7 +153,7 @@ function FieldLabel({
       data-required={required || undefined}
       // Sans la carte de choix de la source shadcn : c'est le rôle de `ChoiceCard`.
       className={cn(
-        "group/field-label peer/field-label flex w-fit gap-2 leading-snug group-data-[disabled=true]/field:opacity-50",
+        "group/field-label peer/field-label flex w-fit gap-2 leading-5 group-data-[disabled=true]/field:opacity-50",
         className,
       )}
       {...props}
@@ -176,8 +181,9 @@ function FieldDescription({ className, ...props }: React.ComponentProps<"p">) {
     <p
       data-slot="field-description"
       className={cn(
-        "text-muted-foreground text-sm leading-normal font-normal group-has-[[data-orientation=horizontal]]/field:text-balance",
-        "last:mt-0 nth-last-2:-mt-1 [[data-variant=legend]+&]:-mt-1.5",
+        "text-muted-foreground text-sm leading-5 font-normal group-has-[[data-orientation=horizontal]]/field:text-balance",
+        // Sans le `nth-last-2:-mt-1` de la source shadcn : dans le kit, l'aide reste à 8 px, où qu'elle soit placée.
+        "last:mt-0 [[data-variant=legend]+&]:-mt-1.5",
         "[&>a:hover]:text-primary [&>a]:underline [&>a]:underline-offset-4",
         className,
       )}
@@ -268,4 +274,5 @@ export {
   FieldSet,
   FieldContent,
   FieldTitle,
+  FieldRequiredContent,
 };
