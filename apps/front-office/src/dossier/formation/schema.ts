@@ -1,9 +1,11 @@
-import { CertificationSchema } from "@etape/api-contract";
+import { CertificationSchema, OrganismeFormationSchema } from "@etape/api-contract";
 import { z } from "zod";
 
 import { ENTRY_MODE, type EntryMode } from "../domain/entry-mode";
+import { TELEPHONE_MESSAGE, TELEPHONE_PATTERN } from "../domain/format-telephone";
 import { requireFilled } from "../domain/require-filled";
 import { LONGUEUR_MAX_TEXTE, LONGUEUR_MAX_TEXTE_MESSAGE } from "../domain/longueur-max-texte";
+import { isSiretComplete, SIRET_MESSAGE } from "../domain/validate-siret";
 import {
   HORIZON_DATE_DEBUT_FORMATION_ANNEES,
   HORIZON_DATE_FIN_FORMATION_ANNEES,
@@ -16,12 +18,23 @@ import { formatNumeroFiche } from "./domain/format-numero-fiche";
 import { HEURES_PAR_SEMAINE_MAX, parseHeures } from "./domain/heures-formation";
 import { MODALITE_FORMATION } from "./domain/modalite-formation";
 import { NIVEAU_CERTIFICATION } from "./domain/niveau-certification";
+import {
+  isNumeroDeclarationActiviteComplete,
+  NUMERO_DECLARATION_ACTIVITE_MESSAGE,
+} from "./domain/validate-numero-declaration-activite";
 
 const NUMERO_FICHE_RNCP_PATTERN = /^RNCP\d+$/;
+// Les numéros en 08 passent : c'est souvent le standard d'un organisme.
+const TELEPHONE_ORGANISME_FORMATION_PATTERN = /^0[1-9]/;
+const emailSchema = z.email();
 
 const REQUIRED_MESSAGES = {
   certificationVisee: "Veuillez choisir le diplôme, titre ou certificat délivré.",
   intituleCertificationVisee: "Veuillez saisir l’intitulé du diplôme, titre ou certificat.",
+  organismeFormation: "Veuillez choisir l’organisme de formation.",
+  denominationOrganismeFormation: "Veuillez saisir la dénomination de l’organisme de formation.",
+  adresseOrganismeFormation: "Veuillez saisir l’adresse de l’organisme de formation.",
+  siretOrganismeFormation: SIRET_MESSAGE,
 } as const;
 
 type RequiredFieldName = keyof typeof REQUIRED_MESSAGES;
@@ -31,6 +44,17 @@ export const REQUIRED_CERTIFICATION_VISEE_FIELDS: Record<EntryMode, readonly Req
   {
     [ENTRY_MODE.SEARCH]: ["certificationVisee"],
     [ENTRY_MODE.MANUAL]: ["intituleCertificationVisee"],
+  };
+
+/** Les champs exigés par chaque mode : le NDA et le domaine de la saisie manuelle sont facultatifs. */
+export const REQUIRED_ORGANISME_FORMATION_FIELDS: Record<EntryMode, readonly RequiredFieldName[]> =
+  {
+    [ENTRY_MODE.SEARCH]: ["organismeFormation"],
+    [ENTRY_MODE.MANUAL]: [
+      "denominationOrganismeFormation",
+      "adresseOrganismeFormation",
+      "siretOrganismeFormation",
+    ],
   };
 
 /** Un nombre d'heures entier, d'au moins une heure. */
@@ -96,6 +120,28 @@ const baseFormationSchema = z.object({
     .trim()
     .min(1, "Veuillez décrire le contenu de la formation.")
     .max(LONGUEUR_MAX_TEXTE, LONGUEUR_MAX_TEXTE_MESSAGE),
+  organismeFormationEntryMode: z.enum(ENTRY_MODE),
+  organismeFormation: OrganismeFormationSchema.nullable(),
+  denominationOrganismeFormation: z.string().trim(),
+  adresseOrganismeFormation: z.string().trim(),
+  siretOrganismeFormation: z.string(),
+  // Recopié du devis, le numéro arrive souvent avec des espaces.
+  numeroDeclarationActivite: z.string().transform((value) => value.replace(/\s/g, "")),
+  domaineFormation: z.string().trim(),
+  telephoneOrganismeFormation: z
+    .string()
+    .min(1, "Veuillez saisir le téléphone de l’organisme.")
+    .regex(TELEPHONE_PATTERN, TELEPHONE_MESSAGE)
+    .regex(TELEPHONE_ORGANISME_FORMATION_PATTERN, "Le numéro doit commencer par 01 à 09."),
+  // Facultatif : contrôlé seulement s'il est rempli.
+  emailOrganismeFormation: z
+    .string()
+    .trim()
+    .refine(
+      (value) => value === "" || emailSchema.safeParse(value).success,
+      "Saisissez une adresse e-mail valide, par exemple contact@organisme.fr.",
+    ),
+  lieuFormation: z.string().trim().min(1, "Veuillez indiquer le lieu de la formation."),
 });
 
 /** Les champs que lit le contrôle d'ensemble : il ne s'exécute que s'ils ont le bon type. */
@@ -105,12 +151,18 @@ const refinedFieldsSchema = baseFormationSchema
     certificationVisee: true,
     intituleCertificationVisee: true,
     numeroFiche: true,
+    organismeFormationEntryMode: true,
+    organismeFormation: true,
+    denominationOrganismeFormation: true,
+    adresseOrganismeFormation: true,
+    siretOrganismeFormation: true,
+    numeroDeclarationActivite: true,
   })
   .extend({ dateDebutFormation: z.string(), dateFinFormation: z.string() });
 
 /**
- * Le schéma du formulaire « Ma formation » ; seuls les champs du mode de saisie du diplôme en
- * cours sont exigés, et la date de fin tombe après la date de début.
+ * Le schéma du formulaire « Ma formation » ; pour le diplôme comme pour l'organisme, seuls les
+ * champs du mode de saisie en cours sont exigés, et la date de fin tombe après la date de début.
  */
 export const formationSchema = baseFormationSchema.superRefine(
   (data, ctx) => {
@@ -128,20 +180,50 @@ export const formationSchema = baseFormationSchema.superRefine(
       REQUIRED_CERTIFICATION_VISEE_FIELDS[data.certificationViseeEntryMode],
       REQUIRED_MESSAGES,
     );
-    if (data.certificationViseeEntryMode === ENTRY_MODE.SEARCH) return;
-
     // Facultatif : contrôlé seulement s'il est rempli.
-    if (data.numeroFiche !== "" && !NUMERO_FICHE_RNCP_PATTERN.test(data.numeroFiche)) {
+    if (
+      data.certificationViseeEntryMode === ENTRY_MODE.MANUAL &&
+      data.numeroFiche !== "" &&
+      !NUMERO_FICHE_RNCP_PATTERN.test(data.numeroFiche)
+    ) {
       ctx.addIssue({
         code: "custom",
         path: ["numeroFiche"],
         message: "Le code RNCP comporte RNCP suivi de chiffres, par exemple RNCP12345.",
       });
     }
+
+    requireFilled(
+      ctx,
+      data,
+      REQUIRED_ORGANISME_FORMATION_FIELDS[data.organismeFormationEntryMode],
+      REQUIRED_MESSAGES,
+    );
+    if (data.organismeFormationEntryMode === ENTRY_MODE.MANUAL) {
+      // Vide, il est déjà signalé parmi les champs exigés.
+      if (
+        data.siretOrganismeFormation.trim() !== "" &&
+        !isSiretComplete(data.siretOrganismeFormation)
+      ) {
+        ctx.addIssue({ code: "custom", path: ["siretOrganismeFormation"], message: SIRET_MESSAGE });
+      }
+
+      // Facultatif : contrôlé seulement s'il est rempli.
+      if (
+        data.numeroDeclarationActivite !== "" &&
+        !isNumeroDeclarationActiviteComplete(data.numeroDeclarationActivite)
+      ) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["numeroDeclarationActivite"],
+          message: NUMERO_DECLARATION_ACTIVITE_MESSAGE,
+        });
+      }
+    }
   },
   {
-    // Sans `when`, zod saute ce contrôle dès qu'un champ est rejeté d'emblée : le diplôme
-    // n'apparaîtrait qu'au second envoi.
+    // Sans `when`, zod saute ce contrôle dès qu'un champ est rejeté d'emblée : le diplôme et
+    // l'organisme n'apparaîtraient qu'au second envoi.
     when: ({ value }) => refinedFieldsSchema.safeParse(value).success,
   },
 );
@@ -166,11 +248,21 @@ export const FORMATION_FIELD = {
   DATE_FIN_FORMATION: "dateFinFormation",
   MODALITES_FORMATION: "modalitesFormation",
   CONTENU_FORMATION: "contenuFormation",
+  ORGANISME_FORMATION_ENTRY_MODE: "organismeFormationEntryMode",
+  ORGANISME_FORMATION: "organismeFormation",
+  DENOMINATION_ORGANISME_FORMATION: "denominationOrganismeFormation",
+  ADRESSE_ORGANISME_FORMATION: "adresseOrganismeFormation",
+  SIRET_ORGANISME_FORMATION: "siretOrganismeFormation",
+  NUMERO_DECLARATION_ACTIVITE: "numeroDeclarationActivite",
+  DOMAINE_FORMATION: "domaineFormation",
+  TELEPHONE_ORGANISME_FORMATION: "telephoneOrganismeFormation",
+  EMAIL_ORGANISME_FORMATION: "emailOrganismeFormation",
+  LIEU_FORMATION: "lieuFormation",
 } as const satisfies Record<string, FormationFieldName>;
 
 /** Libellés des champs saisis, partagés par le formulaire et l'annonce de leurs erreurs. */
 export const FORMATION_FIELD_LABEL: Record<
-  Exclude<FormationFieldName, "certificationViseeEntryMode">,
+  Exclude<FormationFieldName, "certificationViseeEntryMode" | "organismeFormationEntryMode">,
   string
 > = {
   intituleFormation: "Intitulé de la formation",
@@ -184,11 +276,21 @@ export const FORMATION_FIELD_LABEL: Record<
   dateFinFormation: "Date de fin",
   modalitesFormation: "Comment se déroule la formation ?",
   contenuFormation: "Contenu de la formation",
+  organismeFormation: "Organisme de formation",
+  denominationOrganismeFormation: "Dénomination de l’organisme de formation",
+  adresseOrganismeFormation: "Adresse",
+  siretOrganismeFormation: "SIRET",
+  numeroDeclarationActivite: "N° de déclaration d’activité (NDA)",
+  domaineFormation: "Domaine de la formation",
+  telephoneOrganismeFormation: "Téléphone de l’organisme",
+  emailOrganismeFormation: "Adresse e-mail de l’organisme",
+  lieuFormation: "Lieu de la formation",
 };
 
 /** Les sections du volet qui portent un compteur ; les suivantes viendront avec leur ticket. */
 export const FORMATION_SECTION = {
   FORMATION: "formation",
+  ORGANISME_FORMATION: "organismeFormation",
 } as const;
 
 /** Une section du volet, parmi celles de `FORMATION_SECTION`. */
@@ -198,4 +300,15 @@ export type FormationSection = (typeof FORMATION_SECTION)[keyof typeof FORMATION
 export const CERTIFICATION_VISEE_FIELDS: Record<EntryMode, readonly FormationFieldName[]> = {
   [ENTRY_MODE.SEARCH]: ["certificationVisee"],
   [ENTRY_MODE.MANUAL]: ["intituleCertificationVisee", "numeroFiche"],
+};
+
+/** Les champs de chaque mode de saisie de l'organisme ; le domaine, en texte libre, n'a rien à contrôler. */
+export const ORGANISME_FORMATION_FIELDS: Record<EntryMode, readonly FormationFieldName[]> = {
+  [ENTRY_MODE.SEARCH]: ["organismeFormation"],
+  [ENTRY_MODE.MANUAL]: [
+    "denominationOrganismeFormation",
+    "adresseOrganismeFormation",
+    "siretOrganismeFormation",
+    "numeroDeclarationActivite",
+  ],
 };
