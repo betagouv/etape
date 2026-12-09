@@ -3,7 +3,7 @@ import { BriefcaseBusinessIcon, FileDigitIcon, MapPinnedIcon, SignpostIcon } fro
 
 import { SelectionCard } from "@etape/ui/components/selection-card";
 
-import { formatSiret } from "../domain/format-siret";
+import { formatSiret } from "../../domain/format-siret";
 
 /** Ce que reçoit `EmployeurCard` : l'établissement choisi et de quoi en changer. */
 export interface EmployeurCardProps {

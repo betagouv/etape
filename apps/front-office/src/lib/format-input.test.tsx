@@ -3,7 +3,7 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { useState } from "react";
 import { afterEach, describe, expect, it } from "vitest";
 
-import { formatSiret, isSiretDigit } from "@/dossier/situation-professionnelle/domain/format-siret";
+import { formatSiret, isSiretDigit } from "@/dossier/domain/format-siret";
 import { formatInputValue } from "./format-input";
 
 afterEach(cleanup);

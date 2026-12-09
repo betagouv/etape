@@ -6,6 +6,7 @@ import {
   isAgeMaximumRespected,
   isAgeMinimumRespected,
 } from "./domain/date-naissance";
+import { TELEPHONE_MESSAGE, TELEPHONE_PATTERN } from "../domain/format-telephone";
 import { isCleNirValid, NIR_PATTERN } from "./domain/validate-nir";
 
 /** Les civilités proposées. */
@@ -54,7 +55,7 @@ const baseInformationsSchema = z.object({
   telephone: z
     .string()
     .min(1, "Veuillez saisir un numéro de téléphone.")
-    .regex(/^\d{2}( \d{2}){4}$/, "Le numéro doit comporter 10 chiffres.")
+    .regex(TELEPHONE_PATTERN, TELEPHONE_MESSAGE)
     .regex(/^0[1-79]/, "Le numéro doit être un téléphone français (fixe ou mobile)."),
 });
 

@@ -6,7 +6,7 @@ import { FormField } from "@etape/ui/components/form-field";
 import { Input } from "@etape/ui/components/input";
 
 import { formatInputValue } from "@/lib/format-input";
-import { formatSiret, isSiretDigit } from "../domain/format-siret";
+import { formatSiret, isSiretDigit } from "../../domain/format-siret";
 import {
   SITUATION_PROFESSIONNELLE_FIELD,
   SITUATION_PROFESSIONNELLE_FIELD_LABEL,
