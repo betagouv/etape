@@ -6,13 +6,13 @@ import { TELEPHONE_MESSAGE, TELEPHONE_PATTERN } from "../domain/format-telephone
 import { requireFilled } from "../domain/require-filled";
 import { LONGUEUR_MAX_TEXTE, LONGUEUR_MAX_TEXTE_MESSAGE } from "../domain/longueur-max-texte";
 import { isSiretComplete, SIRET_MESSAGE } from "../domain/validate-siret";
+import { dateFormationSchema } from "./date-formation-schema";
 import {
   HORIZON_DATE_DEBUT_FORMATION_ANNEES,
   HORIZON_DATE_FIN_FORMATION_ANNEES,
   isDateDebutFormationAfterHorizon,
   isDateFinBeforeDebut,
   isDateFinFormationAfterHorizon,
-  isDateFormationInPast,
 } from "./domain/dates-formation";
 import { formatNumeroFiche } from "./domain/format-numero-fiche";
 import { HEURES_PAR_SEMAINE_MAX, parseHeures } from "./domain/heures-formation";
@@ -22,6 +22,7 @@ import {
   isNumeroDeclarationActiviteComplete,
   NUMERO_DECLARATION_ACTIVITE_MESSAGE,
 } from "./domain/validate-numero-declaration-activite";
+import { heuresSchema } from "./heures-schema";
 
 const NUMERO_FICHE_RNCP_PATTERN = /^RNCP\d+$/;
 // Les numéros en 08 passent : c'est souvent le standard d'un organisme.
@@ -56,38 +57,6 @@ export const REQUIRED_ORGANISME_FORMATION_FIELDS: Record<EntryMode, readonly Req
       "siretOrganismeFormation",
     ],
   };
-
-/** Un nombre d'heures entier, d'au moins une heure. */
-function heuresSchema(requiredMessage: string, example: string) {
-  return z
-    .string()
-    .trim()
-    .min(1, requiredMessage)
-    .refine(
-      (value) => value === "" || parseHeures(value) !== undefined,
-      `Indiquez un nombre entier d’heures, par exemple ${example}.`,
-    )
-    .refine((value) => parseHeures(value) !== 0, "Indiquez au moins 1 heure.");
-}
-
-/** Une date de la formation, choisie entre aujourd'hui et son horizon, en années. */
-function dateFormationSchema(
-  requiredMessage: string,
-  isAfterHorizon: (value: string, today: Date) => boolean,
-  horizonAnnees: number,
-) {
-  return z
-    .string()
-    .min(1, requiredMessage)
-    .refine(
-      (value) => !isDateFormationInPast(value, new Date()),
-      "La formation ne doit pas avoir commencé : choisissez une date à partir d’aujourd’hui.",
-    )
-    .refine(
-      (value) => !isAfterHorizon(value, new Date()),
-      `Choisissez une date dans les ${horizonAnnees} ans à venir.`,
-    );
-}
 
 const baseFormationSchema = z.object({
   intituleFormation: z.string().trim().min(1, "Veuillez saisir l’intitulé de la formation."),
