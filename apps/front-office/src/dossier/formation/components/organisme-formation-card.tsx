@@ -4,6 +4,7 @@ import { BadgeCheckIcon, FileDigitIcon, HashIcon, MapPinnedIcon } from "lucide-r
 import { SelectionCard } from "@etape/ui/components/selection-card";
 
 import { formatSiret } from "../../domain/format-siret";
+import { formatAdresseOrganismeFormation } from "../domain/adresse-organisme-formation";
 import { formatQualiopi } from "../domain/qualiopi";
 
 /** Ce que reçoit `OrganismeFormationCard` : l'organisme choisi et de quoi en changer. */
@@ -25,7 +26,11 @@ export function OrganismeFormationCard({
       title={organismeFormation.denomination}
       // L'adresse peut manquer et tous les organismes ne sont pas certifiés : `null`, sans ligne.
       details={[
-        { Icon: MapPinnedIcon, label: "Adresse", value: organismeFormation.adresse },
+        {
+          Icon: MapPinnedIcon,
+          label: "Adresse",
+          value: formatAdresseOrganismeFormation(organismeFormation),
+        },
         { Icon: FileDigitIcon, label: "SIRET", value: formatSiret(organismeFormation.siret) },
         {
           Icon: HashIcon,
