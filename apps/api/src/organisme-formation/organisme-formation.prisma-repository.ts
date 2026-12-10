@@ -2,7 +2,6 @@ import { Injectable } from "@nestjs/common";
 import { z } from "zod";
 
 import { chunk } from "../common/chunk.js";
-import { escapeLikePattern } from "../common/like-pattern.js";
 import { PrismaService } from "../database/prisma.service.js";
 import { STATUT_DIFFUSION } from "../etablissement/etablissement.types.js";
 import { Prisma } from "../generated/prisma/client.ts";
@@ -73,18 +72,21 @@ export class PrismaOrganismeFormationRepository extends OrganismeFormationReposi
     { isRetire }: { isRetire: boolean },
     limit: number,
   ): Promise<OrganismeFormationSearchResult> {
-    const patterns = words.map(escapeLikePattern);
-    const [firstPattern = ""] = patterns;
+    const [firstWord = ""] = words;
     const matchesEveryWord = Prisma.join(
-      patterns.map(
-        (pattern) =>
-          Prisma.sql`${SEARCH_TEXT} like '%' || lower(immutable_unaccent(${pattern})) || '%'`,
+      words.map(
+        (word) =>
+          Prisma.sql`${SEARCH_TEXT} like '%'
+            || regexp_replace(lower(immutable_unaccent(${word})), '([\\\\%_])', '\\\\\\1', 'g')
+            || '%'`,
       ),
       " and ",
     );
 
     // SQL brut : Prisma ne sait ni retirer les accents ni se servir d'un index trigramme. Un `like`
-    // par mot, et non `like all` : l'index ne sert que pour un motif connu au moment du plan.
+    // par mot, et non `like all` : l'index ne sert que pour un motif connu au moment du plan. Les
+    // jokers de `like` sont échappés après `immutable_unaccent`, qui rend « ％ » en « % » : échappé
+    // avant, il redeviendrait un joker.
     const result = await this.client.$queryRaw`
       select numero_declaration_activite as "numeroDeclarationActivite", siret, denomination,
              adresse, code_postal as "codePostal", commune,
@@ -94,7 +96,9 @@ export class PrismaOrganismeFormationRepository extends OrganismeFormationReposi
       from organisme_formation
       where is_retire = ${isRetire}
         and ${matchesEveryWord}
-      order by ${SORT_TEXT} like lower(immutable_unaccent(${firstPattern})) || '%' desc,
+      order by ${SORT_TEXT}
+                 like regexp_replace(lower(immutable_unaccent(${firstWord})), '([\\\\%_])', '\\\\\\1', 'g')
+                      || '%' desc,
                ${SORT_TEXT}, commune, numero_declaration_activite
       limit ${limit}
     `;

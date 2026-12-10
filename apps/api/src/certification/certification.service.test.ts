@@ -8,21 +8,32 @@ import { CertificationService } from "./certification.service.js";
 import {
   REPERTOIRE_CERTIFICATION,
   STATUT_CERTIFICATION,
-  type Certificateur,
+  type ImportedCertificateur,
   type ImportedCertification,
 } from "./certification.types.js";
 import { FranceCompetencesClient } from "./france-competences.client.js";
 
-const EXPORT_FILE_NAME = "export-fiches-csv-2026-11-25.zip";
+const EXPORT_FILE_NAMES = [
+  "export-fiches-rncp-v4-1-2026-12-03.zip",
+  "export-fiches-rs-v4-1-2026-12-03.zip",
+];
 
-const EDUCATION_NATIONALE: Certificateur = {
+const EDUCATION_NATIONALE: ImportedCertificateur = {
   siret: "11000007200014",
   nom: "Ministère de l'Éducation nationale",
+  isInactif: false,
 };
 
-const FEDERATION_BOULANGERIE: Certificateur = {
+const FEDERATION_BOULANGERIE: ImportedCertificateur = {
   siret: "78435466400029",
   nom: "Fédération des entreprises de boulangerie",
+  isInactif: false,
+};
+
+const MINISTERE_SANTE: ImportedCertificateur = {
+  siret: null,
+  nom: "Ministère chargé de la santé",
+  isInactif: false,
 };
 
 const BP_BOULANGER: ImportedCertification = {
@@ -52,7 +63,7 @@ const AIDE_BOULANGER: ImportedCertification = {
   abrege: null,
   niveau: 3,
   statut: STATUT_CERTIFICATION.ACTIVE,
-  certificateurs: [],
+  certificateurs: [FEDERATION_BOULANGERIE],
 };
 
 const ANCIEN_BOULANGER: ImportedCertification = {
@@ -76,7 +87,7 @@ async function importExport(
   { service, fetchCertifications }: ReturnType<typeof setup>,
   certifications: ImportedCertification[],
 ): Promise<void> {
-  fetchCertifications.mockResolvedValueOnce({ fileName: EXPORT_FILE_NAME, certifications });
+  fetchCertifications.mockResolvedValueOnce({ fileNames: EXPORT_FILE_NAMES, certifications });
   await service.syncCertifications();
 }
 
@@ -108,7 +119,7 @@ describe("CertificationService : import", () => {
     await importExport(context, [BP_BOULANGER, ANCIEN_BOULANGER]);
 
     expect(log).toHaveBeenCalledExactlyOnceWith(
-      "Certifications importées de export-fiches-csv-2026-11-25.zip : 2 fiches, dont 1 actives.",
+      "Certifications importées de export-fiches-rncp-v4-1-2026-12-03.zip et export-fiches-rs-v4-1-2026-12-03.zip : 2 fiches, dont 1 actives.",
     );
   });
 
@@ -145,6 +156,43 @@ describe("CertificationService : import", () => {
     expect(context.repository.listCertificateurs("RNCP41937")).toEqual([EDUCATION_NATIONALE]);
   });
 
+  it("garde une seule fois un certificateur sans SIRET, reconnu à son nom", async () => {
+    const context = setup();
+    const fiche = { ...BP_BOULANGER, certificateurs: [MINISTERE_SANTE, EDUCATION_NATIONALE] };
+    await importExport(context, [fiche]);
+
+    await importExport(context, [fiche]);
+
+    expect(context.repository.listCertificateurs("RNCP41937")).toEqual([
+      MINISTERE_SANTE,
+      EDUCATION_NATIONALE,
+    ]);
+  });
+
+  it("retire un certificateur sans SIRET que la fiche ne liste plus", async () => {
+    const context = setup();
+    await importExport(context, [
+      { ...BP_BOULANGER, certificateurs: [MINISTERE_SANTE, EDUCATION_NATIONALE] },
+    ]);
+
+    await importExport(context, [BP_BOULANGER]);
+
+    expect(context.repository.listCertificateurs("RNCP41937")).toEqual([EDUCATION_NATIONALE]);
+  });
+
+  it("garde un certificateur devenu inactif, marqué comme tel", async () => {
+    const context = setup();
+    await importExport(context, [BP_BOULANGER]);
+
+    await importExport(context, [
+      { ...BP_BOULANGER, certificateurs: [{ ...EDUCATION_NATIONALE, isInactif: true }] },
+    ]);
+
+    expect(context.repository.listCertificateurs("RNCP41937")).toEqual([
+      { ...EDUCATION_NATIONALE, isInactif: true },
+    ]);
+  });
+
   it("garde une fiche absente de l'export, avec ses certificateurs", async () => {
     const context = setup();
     await importExport(context, [BP_BOULANGER, CQP_BOULANGER]);
@@ -160,10 +208,57 @@ describe("CertificationService : import", () => {
     await importExport(context, [BP_BOULANGER]);
 
     await expect(importExport(context, [])).rejects.toThrow(
-      "France compétences a publié un export de certifications vide",
+      "Export de certifications incomplet : 0 fiches et 0 certificateurs lus, 1 et 1 en base",
     );
 
     expect([...context.repository.certifications.keys()]).toEqual(["RNCP41937"]);
+  });
+
+  it("refuse un export vide sur une base vide", async () => {
+    const context = setup();
+
+    await expect(importExport(context, [])).rejects.toThrow(
+      "Export de certifications incomplet : 0 fiches et 0 certificateurs lus, 0 et 0 en base",
+    );
+  });
+
+  it("refuse un export qui a moins de la moitié des fiches en base", async () => {
+    const context = setup();
+    await importExport(context, [BP_BOULANGER, CQP_BOULANGER, AIDE_BOULANGER]);
+
+    await expect(
+      importExport(context, [{ ...BP_BOULANGER, intitule: "Boulanger (BP)" }]),
+    ).rejects.toThrow(
+      "Export de certifications incomplet : 1 fiches et 1 certificateurs lus, 3 et 3 en base",
+    );
+
+    expect(context.repository.certifications.get("RNCP41937")?.intitule).toBe("Boulanger");
+  });
+
+  it("refuse un export qui a moins de la moitié des certificateurs en base, sans en retirer", async () => {
+    const context = setup();
+    const fiche = {
+      ...BP_BOULANGER,
+      certificateurs: [EDUCATION_NATIONALE, FEDERATION_BOULANGERIE, MINISTERE_SANTE],
+    };
+    await importExport(context, [fiche]);
+
+    await expect(importExport(context, [BP_BOULANGER])).rejects.toThrow(
+      "Export de certifications incomplet : 1 fiches et 1 certificateurs lus, 1 et 3 en base",
+    );
+
+    expect(context.repository.listCertificateurs("RNCP41937")).toHaveLength(
+      fiche.certificateurs.length,
+    );
+  });
+
+  it("accepte un export qui a la moitié de ce qui est en base", async () => {
+    const context = setup();
+    await importExport(context, [BP_BOULANGER, CQP_BOULANGER]);
+
+    await importExport(context, [{ ...BP_BOULANGER, intitule: "Boulanger (BP)" }]);
+
+    expect(context.repository.certifications.get("RNCP41937")?.intitule).toBe("Boulanger (BP)");
   });
 
   it("ne télécharge rien au démarrage quand une fiche est en base", async () => {
@@ -178,7 +273,7 @@ describe("CertificationService : import", () => {
   it("remplit la base vide au démarrage", async () => {
     const context = setup();
     context.fetchCertifications.mockResolvedValueOnce({
-      fileName: EXPORT_FILE_NAME,
+      fileNames: EXPORT_FILE_NAMES,
       certifications: [BP_BOULANGER],
     });
 
@@ -211,7 +306,7 @@ describe("CertificationService : recherche d'une certification", () => {
           intitule: "Boulanger",
           abrege: "BP",
           niveau: 4,
-          certificateurs: [EDUCATION_NATIONALE],
+          certificateurs: [{ siret: "11000007200014", nom: "Ministère de l'Éducation nationale" }],
         },
       ],
     });
@@ -229,12 +324,13 @@ describe("CertificationService : recherche d'une certification", () => {
     ]);
   });
 
-  it("distingue deux homonymes par le nom du certificateur", async () => {
+  it("ne cherche pas dans le nom des certificateurs", async () => {
     const { service } = await setupWith([BP_BOULANGER, CQP_BOULANGER]);
 
-    const { certifications } = await service.searchCertifications("boulanger federation");
-
-    expect(certifications.map(({ numeroFiche }) => numeroFiche)).toEqual(["RNCP42950"]);
+    await expect(service.searchCertifications("federation")).resolves.toEqual({
+      certificationCount: 0,
+      certifications: [],
+    });
   });
 
   it("place d'abord l'abrégé et l'intitulé qui commencent par le premier mot", async () => {
@@ -253,6 +349,36 @@ describe("CertificationService : recherche d'une certification", () => {
 
   it("écarte une fiche inactive", async () => {
     const { service } = await setupWith([BP_BOULANGER, ANCIEN_BOULANGER]);
+
+    const result = await service.searchCertifications("boulanger");
+
+    expect(result.certificationCount).toBe(1);
+    expect(result.certifications.map(({ numeroFiche }) => numeroFiche)).toEqual(["RNCP41937"]);
+  });
+
+  it("ne rend pas un certificateur inactif", async () => {
+    const { service } = await setupWith([
+      {
+        ...BP_BOULANGER,
+        certificateurs: [EDUCATION_NATIONALE, { ...FEDERATION_BOULANGERIE, isInactif: true }],
+      },
+    ]);
+
+    const { certifications } = await service.searchCertifications("boulanger");
+
+    expect(certifications.map(({ certificateurs }) => certificateurs)).toEqual([
+      [{ siret: "11000007200014", nom: "Ministère de l'Éducation nationale" }],
+    ]);
+  });
+
+  it.each([
+    ["sans certificateur", []],
+    [
+      "dont tous les certificateurs sont inactifs",
+      [{ ...FEDERATION_BOULANGERIE, isInactif: true }],
+    ],
+  ])("écarte une fiche %s", async (_case, certificateurs) => {
+    const { service } = await setupWith([BP_BOULANGER, { ...CQP_BOULANGER, certificateurs }]);
 
     const result = await service.searchCertifications("boulanger");
 

@@ -10,7 +10,7 @@ export const REPERTOIRE_CERTIFICATION = {
   RS: "RS",
 } as const;
 
-/** Des mots de l'intitulé, de l'abrégé, du numéro de fiche ou du certificateur, dans n'importe quel ordre. */
+/** Des mots de l'intitulé, de l'abrégé ou du numéro de fiche, dans n'importe quel ordre. */
 export const SearchCertificationsQuerySchema = z.object({
   search: z
     .string()
@@ -21,8 +21,9 @@ export const SearchCertificationsQuerySchema = z.object({
 
 export type SearchCertificationsQuery = z.infer<typeof SearchCertificationsQuerySchema>;
 
+/** `siret` est absent pour un certificateur sur trois (ministère, commission paritaire de branche). */
 export const CertificateurSchema = z.object({
-  siret: z.string(),
+  siret: z.string().nullable(),
   nom: z.string(),
 });
 

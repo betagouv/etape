@@ -40,10 +40,18 @@ const formSectionTitleVariants = cva("font-semibold", {
       default: "text-lg leading-6",
       // Sections de l'inscription (Figma FRONT-OFFICE, « 01. SIGN-UP ») : titre de 16 px.
       sm: "text-base leading-none",
+      // Sous-titre d'un groupe dans une section (Figma FRONT-OFFICE, « Mes documents », écrans 01
+      // et 16) : 16 px sur une ligne de 24.
+      subtitle: "text-base leading-6",
+    },
+    variant: {
+      default: "",
+      primary: "text-primary",
     },
   },
   defaultVariants: {
     size: "default",
+    variant: "default",
   },
 });
 
@@ -51,6 +59,7 @@ const formSectionTitleVariants = cva("font-semibold", {
 function FormSectionTitle({
   className,
   size,
+  variant,
   asChild = false,
   ...props
 }: React.ComponentProps<"h3"> &
@@ -60,7 +69,7 @@ function FormSectionTitle({
   return (
     <Comp
       data-slot="form-section-title"
-      className={cn(formSectionTitleVariants({ size }), className)}
+      className={cn(formSectionTitleVariants({ size, variant }), className)}
       {...props}
     />
   );

@@ -1,6 +1,5 @@
 import { Injectable } from "@nestjs/common";
 
-import { escapeLikePattern } from "../common/like-pattern.js";
 import { PrismaService } from "../database/prisma.service.js";
 import { Prisma } from "../generated/prisma/client.ts";
 import { MetierRomeRepository } from "./metier-rome.repository.js";
@@ -43,12 +42,13 @@ export class PrismaMetierRomeRepository extends MetierRomeRepository {
     { isObsolete }: { isObsolete: boolean },
     limit: number,
   ): Promise<AppellationRomeSearchResult> {
-    const patterns = words.map(escapeLikePattern);
-    const [firstPattern = ""] = patterns;
+    const [firstWord = ""] = words;
 
     // SQL brut : Prisma ne sait pas appeler `unaccent`. Le libellé et la saisie passent par la même
     // expression ; `unaccent` avant `lower`, qui n'a alors plus que de l'ASCII à traiter. Le tri se
-    // fait aussi sans accent : tel quel, « Œnologue » sortirait après « Zoologiste ».
+    // fait aussi sans accent : tel quel, « Œnologue » sortirait après « Zoologiste ». Les jokers de
+    // `like` sont échappés après `unaccent`, qui rend « ％ » en « % » : échappé avant, il
+    // redeviendrait un joker.
     const rows = await this.client.$queryRaw<AppellationRomeRow[]>`
       select appellation_rome.code, appellation_rome.libelle,
              metier_rome.code as "codeMetier", metier_rome.libelle as "libelleMetier",
@@ -57,11 +57,12 @@ export class PrismaMetierRomeRepository extends MetierRomeRepository {
       join metier_rome on metier_rome.id = appellation_rome.metier_rome_id
       where appellation_rome.is_obsolete = ${isObsolete}
         and lower(unaccent(appellation_rome.libelle)) like all (
-          select '%' || lower(unaccent(pattern)) || '%'
-          from unnest(${patterns}::text[]) as pattern
+          select '%' || regexp_replace(lower(unaccent(word)), '([\\\\%_])', '\\\\\\1', 'g') || '%'
+          from unnest(${words}::text[]) as word
         )
       order by lower(unaccent(appellation_rome.libelle))
-                 like lower(unaccent(${firstPattern})) || '%' desc,
+                 like regexp_replace(lower(unaccent(${firstWord})), '([\\\\%_])', '\\\\\\1', 'g')
+                      || '%' desc,
                lower(unaccent(appellation_rome.libelle)),
                appellation_rome.code
       limit ${limit}
@@ -103,8 +104,8 @@ export class PrismaMetierRomeRepository extends MetierRomeRepository {
     // touche que les lignes qui changent : `updated_at` date leur dernière modification réelle.
     await this.client.$executeRaw`
       insert into metier_rome (code, libelle)
-      select ligne.code, ligne.libelle
-      from jsonb_to_recordset(${metierRows}::jsonb) as ligne(code text, libelle text)
+      select row.code, row.libelle
+      from jsonb_to_recordset(${metierRows}::jsonb) as row(code text, libelle text)
       on conflict (code) do update set
         libelle     = excluded.libelle,
         is_obsolete = false,
@@ -116,12 +117,12 @@ export class PrismaMetierRomeRepository extends MetierRomeRepository {
 
     await this.client.$executeRaw`
       insert into appellation_rome (code, metier_rome_id, libelle, libelle_court, classification)
-      select ligne.code, metier_rome.id, ligne.libelle, ligne."libelleCourt",
-             ligne.classification::"ClassificationAppellationRome"
-      from jsonb_to_recordset(${appellationRows}::jsonb) as ligne(
+      select row.code, metier_rome.id, row.libelle, row."libelleCourt",
+             row.classification::"ClassificationAppellationRome"
+      from jsonb_to_recordset(${appellationRows}::jsonb) as row(
         code text, "codeMetier" text, libelle text, "libelleCourt" text, classification text
       )
-      join metier_rome on metier_rome.code = ligne."codeMetier"
+      join metier_rome on metier_rome.code = row."codeMetier"
       on conflict (code) do update set
         metier_rome_id = excluded.metier_rome_id,
         libelle        = excluded.libelle,
