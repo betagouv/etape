@@ -1,30 +1,10 @@
 import { quote } from "@/lib/quote";
 
 import { findDemarcheIntitule, type Demarche } from "../../domain/demarche";
-import { isOui, type OuiNon } from "../../domain/oui-non";
 import { VOLET_ID } from "../../domain/volet-id";
 
 /** Les volets dont les démarches ont leurs justificatifs dans « Mes documents ». */
 export type DemarchesVoletId = typeof VOLET_ID.FUTUR_METIER | typeof VOLET_ID.PROJET;
-
-/** Ce que « Mes documents » montre des démarches d'un volet (maquettes « Mes documents », écrans 01 et 16). */
-export const DEMARCHES_DISPLAY = {
-  HIDDEN: "hidden",
-  EMPTY: "empty",
-  DOCUMENTS: "documents",
-} as const;
-
-/** Un affichage, parmi ceux de `DEMARCHES_DISPLAY`. */
-export type DemarchesDisplay = (typeof DEMARCHES_DISPLAY)[keyof typeof DEMARCHES_DISPLAY];
-
-/** Rien sans « oui » à la question du volet ; le texte vide tant qu'aucune démarche n'est validée ; sinon leurs documents. */
-export function findDemarchesDisplay(
-  answer: OuiNon | undefined,
-  demarcheCount: number,
-): DemarchesDisplay {
-  if (!isOui(answer)) return DEMARCHES_DISPLAY.HIDDEN;
-  return demarcheCount > 0 ? DEMARCHES_DISPLAY.DOCUMENTS : DEMARCHES_DISPLAY.EMPTY;
-}
 
 /** Le sous-titre des démarches de chaque volet. */
 export const DEMARCHES_VOLET_TITLE: Record<DemarchesVoletId, string> = {

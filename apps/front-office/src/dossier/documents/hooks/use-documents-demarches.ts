@@ -3,19 +3,20 @@ import { useWatch, type UseFormReturn } from "react-hook-form";
 import { replaceById } from "@/lib/list-by-id";
 
 import type { DemarchesValues } from "../../domain/demarche";
+import { isOui } from "../../domain/oui-non";
 import { applyPiecesChange, type PieceJustificative } from "../../domain/piece-justificative";
 import type { DemarchesBinding } from "../../hooks/use-demarches";
 import {
-  findDemarchesDisplay,
   listDocumentsDemarches,
-  type DemarchesDisplay,
   type DemarchesTexts,
   type DocumentDemarche,
 } from "../domain/document-demarche";
 
 /** Ce que renvoie `useDocumentsDemarches` : ce que « Mes documents » montre des démarches d'un volet, et l'écriture de leurs pièces. */
 export interface UseDocumentsDemarchesResult {
-  display: DemarchesDisplay;
+  /** Vrai après un « oui » à la question du volet : sans lui, « Mes documents » ne montre rien de ce volet. */
+  isAnswerOui: boolean;
+  /** Un document par démarche validée ; aucun, et c'est le texte vide qui s'affiche. */
   documents: readonly DocumentDemarche[];
   /** Les pièces d'une démarche, écrites dans le formulaire de son volet. */
   changePieces: (demarcheId: string, pieces: PieceJustificative[]) => void;
@@ -65,7 +66,7 @@ export function useDocumentsDemarches<
   };
 
   return {
-    display: findDemarchesDisplay(answer, demarches.length),
+    isAnswerOui: isOui(answer),
     documents: listDocumentsDemarches(demarches, texts),
     changePieces,
   };

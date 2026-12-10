@@ -11,7 +11,6 @@ import { VoletLink } from "../../components/volet-link";
 import { formatRemovalNotice } from "../../domain/piece-justificative";
 import { findVoletLabel } from "../../domain/volets-dossier";
 import {
-  DEMARCHES_DISPLAY,
   DEMARCHES_VOLET_TITLE,
   EMPTY_DEMARCHES_TEXT,
   formatEmptyDemarchesHint,
@@ -34,7 +33,7 @@ function DemarchesGroupView({ group }: DemarchesGroupViewProps) {
       <FormSectionTitle size="subtitle" variant="primary" asChild>
         <h4>{DEMARCHES_VOLET_TITLE[group.voletId]}</h4>
       </FormSectionTitle>
-      {group.display === DEMARCHES_DISPLAY.EMPTY ? (
+      {group.documents.length === 0 ? (
         <div className="flex flex-col items-start gap-1">
           <FieldDescription>
             {EMPTY_DEMARCHES_TEXT}

@@ -12,11 +12,7 @@ import {
   type TypeDemarche as TypeDemarcheConstruction,
 } from "../../projet/domain/type-demarche";
 import { createDemarchesConstructionBinding } from "../../projet/hooks/use-demarches-construction";
-import {
-  DEMARCHES_DISPLAY,
-  type DemarchesTexts,
-  type DemarchesVoletId,
-} from "../domain/document-demarche";
+import type { DemarchesTexts, DemarchesVoletId } from "../domain/document-demarche";
 import { useDocumentsDemarches, type UseDocumentsDemarchesResult } from "./use-documents-demarches";
 
 const DECOUVERTE_TEXTS: DemarchesTexts<TypeDemarcheDecouverte> = {
@@ -51,5 +47,5 @@ export function useDemarchesGroups(): DemarchesGroup[] {
     { voletId: VOLET_ID.FUTUR_METIER, ...decouverte },
     { voletId: VOLET_ID.PROJET, ...construction },
   ];
-  return groups.filter(({ display }) => display !== DEMARCHES_DISPLAY.HIDDEN);
+  return groups.filter(({ isAnswerOui }) => isAnswerOui);
 }

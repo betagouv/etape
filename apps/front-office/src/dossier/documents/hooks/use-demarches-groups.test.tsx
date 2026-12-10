@@ -12,7 +12,6 @@ import { FUTUR_METIER_FIELD } from "../../futur-metier/schema";
 import { useDossierVolets } from "../../hooks/use-dossier-volets";
 import { useDossierVoletsValue } from "../../hooks/use-dossier-volets-value";
 import { PROJET_FIELD } from "../../projet/schema";
-import { DEMARCHES_DISPLAY } from "../domain/document-demarche";
 import { useDemarchesGroups } from "./use-demarches-groups";
 
 afterEach(cleanup);
@@ -63,9 +62,7 @@ describe("useDemarchesGroups", () => {
       result.current.volets.projet.form.setValue(PROJET_FIELD.DEMARCHE_CONSTRUCTION, OUI_NON.OUI),
     );
 
-    expect(result.current.groups).toMatchObject([
-      { voletId: VOLET_ID.PROJET, display: DEMARCHES_DISPLAY.EMPTY, documents: [] },
-    ]);
+    expect(result.current.groups).toMatchObject([{ voletId: VOLET_ID.PROJET, documents: [] }]);
   });
 
   it("montre un document par démarche validée, futur métier d'abord, avec le titre et la description de son type", () => {
@@ -82,7 +79,6 @@ describe("useDemarchesGroups", () => {
     const [futurMetier, projet] = result.current.groups;
     expect(futurMetier).toMatchObject({
       voletId: VOLET_ID.FUTUR_METIER,
-      display: DEMARCHES_DISPLAY.DOCUMENTS,
       documents: [
         {
           demarche: immersion,
@@ -92,6 +88,6 @@ describe("useDemarchesGroups", () => {
         },
       ],
     });
-    expect(projet).toMatchObject({ voletId: VOLET_ID.PROJET, display: DEMARCHES_DISPLAY.EMPTY });
+    expect(projet).toMatchObject({ voletId: VOLET_ID.PROJET, documents: [] });
   });
 });
