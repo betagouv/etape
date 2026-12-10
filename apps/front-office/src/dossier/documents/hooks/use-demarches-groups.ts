@@ -1,9 +1,3 @@
-import { useWatch, type UseFormReturn } from "react-hook-form";
-
-import { replaceById } from "@/lib/list-by-id";
-
-import type { DemarchesValues } from "../../domain/demarche";
-import { applyPiecesChange, type PieceJustificative } from "../../domain/piece-justificative";
 import { VOLET_ID } from "../../domain/volet-id";
 import {
   TYPE_DEMARCHE_LABEL as TYPE_DEMARCHE_DECOUVERTE_LABEL,
@@ -11,7 +5,6 @@ import {
   type TypeDemarche as TypeDemarcheDecouverte,
 } from "../../futur-metier/domain/type-demarche";
 import { createDemarchesDecouverteBinding } from "../../futur-metier/hooks/use-demarches-decouverte";
-import type { DemarchesBinding } from "../../hooks/use-demarches";
 import { useDossierVolets } from "../../hooks/use-dossier-volets";
 import {
   TYPE_DEMARCHE_LABEL as TYPE_DEMARCHE_CONSTRUCTION_LABEL,
@@ -21,68 +14,10 @@ import {
 import { createDemarchesConstructionBinding } from "../../projet/hooks/use-demarches-construction";
 import {
   DEMARCHES_DISPLAY,
-  findDemarchesDisplay,
-  listDocumentsDemarches,
-  type DemarchesDisplay,
   type DemarchesTexts,
   type DemarchesVoletId,
-  type DocumentDemarche,
 } from "../domain/document-demarche";
-
-/** Ce que renvoie `useDocumentsDemarches` : ce que « Mes documents » montre des démarches d'un volet, et l'écriture de leurs pièces. */
-interface UseDocumentsDemarchesResult {
-  display: DemarchesDisplay;
-  documents: readonly DocumentDemarche[];
-  /** Les pièces d'une démarche, écrites dans le formulaire de son volet. */
-  changePieces: (demarcheId: string, pieces: PieceJustificative[]) => void;
-}
-
-/**
- * Les justificatifs des démarches d'un volet, vus depuis « Mes documents ». Ils vivent dans le
- * formulaire du volet : un fichier déposé d'un côté se retrouve de l'autre, et un document
- * disparaît avec sa démarche.
- */
-function useDocumentsDemarches<TFieldValues extends DemarchesValues<TType>, TType extends string>(
-  form: UseFormReturn<TFieldValues>,
-  binding: DemarchesBinding<TFieldValues, TType>,
-  texts: DemarchesTexts<TType>,
-): UseDocumentsDemarchesResult {
-  const answer = useWatch({ control: form.control, compute: binding.readAnswer });
-  const demarches = useWatch({
-    control: form.control,
-    compute: (values: TFieldValues) => values.demarches,
-  });
-
-  const changePieces = (demarcheId: string, pieces: PieceJustificative[]): void => {
-    const values = form.getValues();
-    const demarche = values.demarches.find(({ id }) => id === demarcheId);
-    if (!demarche) return;
-    binding.setDemarches(
-      replaceById(values.demarches, { ...demarche, piecesJustificatives: pieces }),
-    );
-    // Sans cela, « Valider » remettrait dans la démarche les pièces de sa saisie ; celles que la
-    // saisie a gagnées sans être validées y restent.
-    if (values.currentDemarcheId !== demarcheId) return;
-    const { currentDemarche } = values;
-    binding.setCurrentDemarche(
-      {
-        ...currentDemarche,
-        piecesJustificatives: applyPiecesChange(
-          currentDemarche.piecesJustificatives,
-          demarche.piecesJustificatives,
-          pieces,
-        ),
-      },
-      demarcheId,
-    );
-  };
-
-  return {
-    display: findDemarchesDisplay(answer, demarches.length),
-    documents: listDocumentsDemarches(demarches, texts),
-    changePieces,
-  };
-}
+import { useDocumentsDemarches, type UseDocumentsDemarchesResult } from "./use-documents-demarches";
 
 const DECOUVERTE_TEXTS: DemarchesTexts<TypeDemarcheDecouverte> = {
   typeLabels: TYPE_DEMARCHE_DECOUVERTE_LABEL,
