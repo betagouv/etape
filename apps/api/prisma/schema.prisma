@@ -1,4 +1,3 @@
-
 generator client {
   provider = "prisma-client"
 
@@ -57,9 +56,9 @@ model Session {
 
   idToken String @map("id_token")
 
-  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
   // Fin absolue, fixée à l'ouverture : l'activité ne la repousse jamais.
-  expiresAt DateTime @map("expires_at") @db.Timestamptz(3)
+  expiresAt     DateTime @map("expires_at") @db.Timestamptz(3)
   // Fin faute d'activité, repoussée à chaque activité. Une échéance plutôt
   // que la date de la dernière activité : le délai dépend du front, et la
   // purge n'a ainsi qu'à comparer à maintenant.
@@ -126,4 +125,54 @@ model VersionRome {
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
 
   @@map("version_rome")
+}
+
+// Copie des répertoires RNCP et RS de France compétences : toutes les fiches de l'export, inactives comprises.
+model Certification {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+
+  numeroFiche String                  @unique @map("numero_fiche")
+  repertoire  RepertoireCertification
+  intitule    String
+  abrege      String?
+  // Nomenclature européenne, de 2 à 8 ; absent pour une fiche RS.
+  niveau      Int?                    @db.SmallInt
+  statut      StatutCertification
+
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @default(now()) @map("updated_at") @db.Timestamptz(3)
+
+  certificateurs Certificateur[]
+
+  @@map("certification")
+}
+
+enum RepertoireCertification {
+  RNCP
+  RS
+}
+
+enum StatutCertification {
+  ACTIVE
+  INACTIVE
+}
+
+model Certificateur {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+
+  certificationId String        @map("certification_id") @db.Uuid
+  certification   Certification @relation(fields: [certificationId], references: [id])
+
+  // Absent pour un certificateur sur trois (ministères, commissions paritaires de branche).
+  siret     String?
+  nom       String
+  // Importé quand même : France compétences le garde sur la fiche, la recherche ne le rend pas.
+  isInactif Boolean @default(false) @map("is_inactif")
+
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @default(now()) @map("updated_at") @db.Timestamptz(3)
+
+  // `NULLS NOT DISTINCT` dans la migration, que Prisma ne sait pas décrire : sans SIRET, le nom identifie.
+  @@unique([certificationId, siret, nom])
+  @@map("certificateur")
 }

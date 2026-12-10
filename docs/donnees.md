@@ -269,6 +269,80 @@ import rejoué ne réécrit aucune ligne inchangée, mais les instances
 partageraient le quota de France Travail (en-têtes
 `X-Ratelimit-*-Clientidlimiter`).
 
+## Les certifications RNCP et RS : France compétences fait foi, la base recopie
+
+Le volet « Ma formation » doit retrouver la certification visée, enregistrée au
+RNCP ou au RS. France compétences publie la nuit, vers 2 h UTC, un export de ses
+deux répertoires sur
+[data.gouv](https://www.data.gouv.fr/datasets/repertoire-national-des-certifications-professionnelles-et-repertoire-specifique),
+sans clé, en plusieurs formats. L'import lit les deux zips XML : celui du RNCP
+(76 Mo, 481 Mo décompressé) et celui du RS (13 Mo, 134 Mo décompressé). Le zip
+CSV, plus léger (10 Mo), ne liste que les certificateurs dotés d'un SIRET : un
+sur trois en serait absent ; il a été écarté le 2026-12-03. L'API
+« Référentiels RNCP/RS » demande une clé obtenue par un abonnement validé à la
+main ; elle a été écartée le 2026-11-25. Les données sont publiques : aucune
+donnée personnelle.
+
+| Table           | Rôle                                                                                                                                                          |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `certification` | Une fiche : numéro (`RNCP41937`), répertoire, intitulé, abrégé (`BP`), niveau, statut                                                                         |
+| `certificateur` | Un organisme qui délivre la fiche, par son SIRET et son nom, ou par son nom seul quand il n'a pas de SIRET ; `is_inactif` marque celui qui ne la délivre plus |
+
+Le code est dans [`apps/api/src/certification/`](../apps/api/src/certification/).
+
+### L'import
+
+`CertificationSyncTask` lance l'import chaque jour à 4 h (après la publication
+de 2 h et le ROME de 3 h), et au démarrage tant que la table est vide. Le
+`FranceCompetencesClient` cherche les ressources de chaque répertoire par l'API
+v2 de data.gouv (la v1 renvoie 16 Mo en 30 s), puis télécharge le dernier zip du
+RNCP et celui du RS, l'un après l'autre. Chaque zip est lu en flux : dézippé par
+`zlib` (`common/zip-entry.ts`), analysé par `saxes`, sans que le zip ni le XML
+tiennent entiers en mémoire. Il n'y a pas de version à comparer : l'export
+change chaque jour, et l'écriture ne touche que les lignes modifiées. Un import
+complet prend une douzaine de secondes en local, téléchargement compris ; le
+processus monte à 400 Mo environ.
+
+Toutes les fiches sont gardées, inactives comprises (30 964, dont 6 686 actives
+le 2026-12-03) : un dossier doit pouvoir afficher celle qu'il cite. L'export
+contient déjà l'historique entier ; une fiche qui en disparaîtrait garde son
+dernier état. Les certificateurs qu'une fiche ne liste plus sont supprimés ; un
+certificateur inactif, que l'export garde sur la fiche, est conservé et marqué
+(67 612 certificateurs, dont 20 733 sans SIRET et 3 087 inactifs).
+
+Garde-fous : l'import tient dans une transaction, un seul import à la fois, et
+data.gouv injoignable ne fait que journaliser l'erreur. Trois cas arrêtent
+l'import avant toute écriture, erreur au journal :
+
+- **le dernier export d'un répertoire a plus de 7 jours** : France compétences ne
+  publie pas chaque jour (jusqu'à 3,4 jours d'écart relevés), mais au-delà c'est
+  que data.gouv ne rend plus le dernier export dans sa première page ;
+- **l'un des deux exports manque, est coupé ou mal formé** : pas d'import à
+  moitié ;
+- **l'export est vide, ou compte moins de la moitié des fiches ou des
+  certificateurs en base** : c'est un fichier tronqué ou un format qui a changé,
+  pas une vague de retraits.
+
+Normalisations à la lecture : espaces et retours à la ligne des intitulés et des
+noms de certificateur réduits (1 400 noms en contiennent), niveau `NIV4` lu
+comme `4` (`REPRISE`, l'ancienne nomenclature, et les fiches RS n'en ont pas),
+abrégé de repli « Autre » écarté.
+
+### La recherche d'une certification
+
+`GET /api/certification?search=…` ne rend que les fiches actives, avec leurs
+seuls certificateurs actifs ; une fiche active sans certificateur actif n'est
+pas proposée (3 fiches le 2026-12-03). Comme pour le ROME, chaque mot doit
+figurer, sans accents ni casse, mais dans le numéro, l'abrégé ou l'intitulé :
+« cap boulanger », « 41937 » ou « RNCP 41937 » trouvent donc la fiche. Le nom
+d'un certificateur ne se cherche pas : il est rendu avec chaque fiche, pour
+départager à l'écran celles qui partagent leur intitulé (19 « Ostéopathe »). Le
+tri lit l'abrégé suivi de l'intitulé, comme l'écran les affiche
+(« BP Boulanger »).
+
+Aucun index : une dizaine de millisecondes par recherche en local, 50 pour une
+seule lettre, qui retient presque toutes les fiches actives.
+
 ## Migrations
 
 Écrites par Prisma, versionnées, relues comme du SQL ordinaire.

@@ -30,7 +30,7 @@ import {
 } from "../domain/document-demarche";
 
 /** Ce que renvoie `useDocumentsDemarches` : ce que « Mes documents » montre des démarches d'un volet, et l'écriture de leurs pièces. */
-export interface UseDocumentsDemarchesResult {
+interface UseDocumentsDemarchesResult {
   display: DemarchesDisplay;
   documents: readonly DocumentDemarche[];
   /** Les pièces d'une démarche, écrites dans le formulaire de son volet. */
@@ -42,10 +42,7 @@ export interface UseDocumentsDemarchesResult {
  * formulaire du volet : un fichier déposé d'un côté se retrouve de l'autre, et un document
  * disparaît avec sa démarche.
  */
-export function useDocumentsDemarches<
-  TFieldValues extends DemarchesValues<TType>,
-  TType extends string,
->(
+function useDocumentsDemarches<TFieldValues extends DemarchesValues<TType>, TType extends string>(
   form: UseFormReturn<TFieldValues>,
   binding: DemarchesBinding<TFieldValues, TType>,
   texts: DemarchesTexts<TType>,

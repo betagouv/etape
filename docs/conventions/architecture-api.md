@@ -249,12 +249,12 @@ Aucun `Request`, aucun statut HTTP, aucune requête SQL : ce fichier se lit comm
 ```ts
 // apps/api/src/dossier/dossier.prisma-repository.ts
 async findBrouillon(beneficiaireId: string): Promise<Dossier | null> {
-  const ligne = await this.prisma.dossier.findFirst({
+  const row = await this.prisma.dossier.findFirst({
     where: { beneficiaireId, statut: "BROUILLON" },
     include: { voletCep: true },
   });
 
-  return ligne && toDossier(ligne); // le type du module, pas celui de Prisma
+  return row && toDossier(row); // le type du module, pas celui de Prisma
 }
 ```
 
@@ -345,15 +345,15 @@ Et la traduction vit dans le repository, à un seul endroit :
 
 ```ts
 // account/account.mapper.ts
-export function toAccount(ligne: AccountPrisma): Account {
+export function toAccount(row: AccountPrisma): Account {
   return {
-    id: ligne.id,
-    keycloakSub: ligne.keycloakSub,
-    email: ligne.email ?? undefined,
+    id: row.id,
+    keycloakSub: row.keycloakSub,
+    email: row.email ?? undefined,
     // Le service n'a pas à recomposer un nom à chaque usage.
-    nomComplet: [ligne.prenom, ligne.nom].filter(Boolean).join(" ") || undefined,
-    firstLoginVia: ligne.creeVia as IdentityProvider,
-    lastLoginAt: ligne.lastLoginAt,
+    nomComplet: [row.prenom, row.nom].filter(Boolean).join(" ") || undefined,
+    firstLoginVia: row.creeVia as IdentityProvider,
+    lastLoginAt: row.lastLoginAt,
   };
 }
 ```
