@@ -10,13 +10,18 @@ import { findVoletLabel } from "../../domain/volets-dossier";
 import {
   DOCUMENTS_FIELD,
   DOCUMENTS_SECTION,
-  type DocumentsFieldName,
+  type DocumentObligatoireFieldName,
   type DocumentsSection,
 } from "../schema";
+import {
+  findOpenDocumentComplementaireFields,
+  type DocumentComplementaireFieldPath,
+  type DocumentsComplementairesValues,
+} from "./document-complementaire";
 
 /** Un document obligatoire de « Mes documents » : son champ et ses textes. */
 export interface DocumentObligatoire {
-  field: DocumentsFieldName;
+  field: DocumentObligatoireFieldName;
   title: string;
   description: string;
   dropLabel: string;
@@ -45,24 +50,53 @@ export const DOCUMENTS_OBLIGATOIRES: readonly DocumentObligatoire[] = [
   },
 ];
 
-/** Les pièces de chaque document, telles que le formulaire les porte. */
-export type DocumentsPieces = Partial<Record<DocumentsFieldName, readonly unknown[]>>;
+/**
+ * Ce dont dépendent les champs demandés du volet, tel que le formulaire le porte : les pièces de
+ * chaque document obligatoire, et la saisie d'un document complémentaire.
+ */
+export type DocumentsRequiredValues = Partial<
+  Record<DocumentObligatoireFieldName, readonly unknown[]>
+> &
+  Partial<
+    Pick<
+      DocumentsComplementairesValues,
+      "currentDocumentComplementaire" | "hasCurrentDocumentComplementaire"
+    >
+  >;
 
-const SECTION_FIELDS: Record<DocumentsSection, readonly DocumentsFieldName[]> = {
-  [DOCUMENTS_SECTION.OBLIGATOIRES]: DOCUMENTS_OBLIGATOIRES.map(({ field }) => field),
-};
+/** Un champ que le volet demande ou contrôle. */
+export type DocumentsRequiredFieldName =
+  DocumentObligatoireFieldName | DocumentComplementaireFieldPath;
 
-/** Les documents demandés, et ceux qui ont au moins une pièce : un document compte dès sa première pièce. */
+const OBLIGATOIRES_FIELDS = DOCUMENTS_OBLIGATOIRES.map(({ field }) => field);
+
+/**
+ * Les documents demandés, et ceux qui ont au moins une pièce : un document compte dès sa première
+ * pièce. Les documents complémentaires ne comptent pas ; seul le nom de celui qu'on saisit est
+ * contrôlé, pour que le résumé d'erreurs y mène.
+ */
 export function findDocumentsRequiredFields(
-  pieces: DocumentsPieces,
-): RequiredFields<DocumentsSection, DocumentsFieldName> {
-  return buildRequiredFields(pieces, SECTION_FIELDS);
+  values: DocumentsRequiredValues,
+): RequiredFields<DocumentsSection, DocumentsRequiredFieldName> {
+  return buildRequiredFields<DocumentsSection, DocumentsRequiredFieldName>(
+    values,
+    {
+      [DOCUMENTS_SECTION.OBLIGATOIRES]: OBLIGATOIRES_FIELDS,
+      [DOCUMENTS_SECTION.COMPLEMENTAIRES]: [],
+    },
+    {
+      [DOCUMENTS_SECTION.OBLIGATOIRES]: OBLIGATOIRES_FIELDS,
+      [DOCUMENTS_SECTION.COMPLEMENTAIRES]: findOpenDocumentComplementaireFields(
+        values.hasCurrentDocumentComplementaire ?? false,
+      ),
+    },
+  );
 }
 
 /** Le statut du volet tel qu'il s'annonce après un dépôt ou un retrait ; vide s'il n'a pas changé. */
 export function formatDocumentsStatutChange(
-  before: DocumentsPieces,
-  after: DocumentsPieces,
+  before: DocumentsRequiredValues,
+  after: DocumentsRequiredValues,
   errors: FieldErrors,
 ): string {
   return formatStatutVoletChange(

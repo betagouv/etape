@@ -95,6 +95,22 @@ describe("FileUpload", () => {
     );
   });
 
+  it("ne décrit pas le bouton quand le dépôt n'a pas de description", () => {
+    render(
+      <FileUpload onFilesAdd={() => undefined}>
+        <FileUploadTitle>Justificatifs</FileUploadTitle>
+        <FileUploadTrigger
+          label="Ajouter un fichier"
+          hint="ou glissez vos fichiers ici"
+          dropLabel="Relâchez pour ajouter vos fichiers"
+        />
+      </FileUpload>,
+    );
+
+    const button = screen.getByRole("button", { name: "Ajouter un fichier" });
+    expect(button.hasAttribute("aria-describedby")).toBe(false);
+  });
+
   it("porte son apparence, que les lignes lisent pour leur bordure", () => {
     render(<Justificatifs variant="plain" />);
 
