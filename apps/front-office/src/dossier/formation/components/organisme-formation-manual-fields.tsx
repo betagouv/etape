@@ -90,7 +90,7 @@ export function OrganismeFormationManualFields({
         onClick={onSearch}
       >
         <SearchIcon aria-hidden="true" />
-        Rechercher dans l’annuaire des organismes
+        Rechercher dans la liste publique des organismes
       </Button>
     </div>
   );
