@@ -94,7 +94,9 @@ const baseFormationSchema = z.object({
   adresseOrganismeFormation: z.string().trim(),
   siretOrganismeFormation: z.string(),
   // Recopié du devis, le numéro arrive souvent avec des espaces.
-  numeroDeclarationActivite: z.string().transform((value) => value.replace(/\s/g, "")),
+  numeroDeclarationActivite: z
+    .string()
+    .transform((value) => value.replace(/\s/g, "").toUpperCase()),
   domaineFormation: z.string().trim(),
   telephoneOrganismeFormation: z
     .string()

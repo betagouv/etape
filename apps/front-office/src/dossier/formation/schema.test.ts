@@ -250,12 +250,18 @@ describe("formationSchema", () => {
     });
     expect(result.data?.numeroDeclarationActivite).toBe("11756782875");
 
+    const withLetter = formationSchema.safeParse({
+      ...MANUAL_ORGANISME_FORM,
+      numeroDeclarationActivite: "93 13 p0102 13",
+    });
+    expect(withLetter.data?.numeroDeclarationActivite).toBe("9313P010213");
+
     expect(
       findMessages(
         { ...MANUAL_ORGANISME_FORM, numeroDeclarationActivite: "1175678287" },
         "numeroDeclarationActivite",
       ),
-    ).toEqual(["Le numéro de déclaration d’activité doit comporter 11 chiffres."]);
+    ).toEqual(["Le numéro de déclaration d’activité doit comporter 11 chiffres ou lettres."]);
   });
 
   it("n'exige plus rien de la saisie manuelle une fois l'organisme choisi dans la liste", () => {

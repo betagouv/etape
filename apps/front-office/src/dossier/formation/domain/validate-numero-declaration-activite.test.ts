@@ -14,7 +14,12 @@ describe("isNumeroDeclarationActiviteComplete", () => {
     expect(isNumeroDeclarationActiviteComplete("117567828750")).toBe(false);
   });
 
-  it("refuse autre chose que des chiffres", () => {
-    expect(isNumeroDeclarationActiviteComplete("1175678287A")).toBe(false);
+  it("accepte la lettre que portent certains numéros, en majuscule ou non", () => {
+    expect(isNumeroDeclarationActiviteComplete("9313P010213")).toBe(true);
+    expect(isNumeroDeclarationActiviteComplete("9313p010213")).toBe(true);
+  });
+
+  it("refuse un autre signe qu'un chiffre ou une lettre", () => {
+    expect(isNumeroDeclarationActiviteComplete("9313-010213")).toBe(false);
   });
 });

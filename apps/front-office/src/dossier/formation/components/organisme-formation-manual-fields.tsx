@@ -69,9 +69,7 @@ export function OrganismeFormationManualFields({
           control={control}
           label={FORMATION_FIELD_LABEL.numeroDeclarationActivite}
           description="Il figure sur le devis ou la convention, souvent en bas de page"
-          render={({ field, attributes }) => (
-            <Input {...field} {...attributes} inputMode="numeric" />
-          )}
+          render={({ field, attributes }) => <Input {...field} {...attributes} />}
         />
       </div>
 
