@@ -34,7 +34,8 @@ export function buildImportPlan(
   for (const listed of imported) {
     const numero = listed.numeroDeclarationActivite;
     const known = storedByNumero.get(numero) ?? renumberedByNumero.get(numero);
-    const saved = toSavedOrganismeFormation(listed, known);
+    // Dans la liste du jour : l'organisme n'est pas retiré, ou ne l'est plus.
+    const saved = { ...trackAdresse(listed, known), isRetire: false };
 
     organismesFormation.push(saved);
     if (known) changements.push(...findChangements(known, saved));
@@ -97,10 +98,10 @@ function findRenumbered(
   return renumbered;
 }
 
-function toSavedOrganismeFormation(
+function trackAdresse(
   listed: ImportedOrganismeFormation,
   known: StoredOrganismeFormation | undefined,
-): SavedOrganismeFormation {
+): ImportedOrganismeFormation & AdresseTracking {
   if (formatAdresse(listed) !== null) {
     return {
       ...listed,

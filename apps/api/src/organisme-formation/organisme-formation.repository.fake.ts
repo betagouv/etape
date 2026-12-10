@@ -9,7 +9,7 @@ import type {
   StoredOrganismeFormation,
 } from "./organisme-formation.types.js";
 
-type FakeOrganismeFormation = SavedOrganismeFormation & { id: string; isRetire: boolean };
+type FakeOrganismeFormation = SavedOrganismeFormation & { id: string };
 
 /**
  * Double de test : les organismes en mémoire, écrits comme la base les écrit.
@@ -90,7 +90,7 @@ export class FakeOrganismeFormationRepository implements OrganismeFormationRepos
       const id =
         this.findByNumero(organismeFormation.numeroDeclarationActivite)?.id ??
         `organisme-formation-${this.organismesFormation.size + 1}`;
-      this.organismesFormation.set(id, { ...organismeFormation, id, isRetire: false });
+      this.organismesFormation.set(id, { ...organismeFormation, id });
     }
   }
 

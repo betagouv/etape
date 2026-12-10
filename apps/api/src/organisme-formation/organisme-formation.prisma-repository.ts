@@ -156,21 +156,21 @@ export class PrismaOrganismeFormationRepository extends OrganismeFormationReposi
           numero_declaration_activite, previous_numeros_declaration_activite, denomination, siret,
           adresse, code_postal, commune, origine_adresse, code_region, statut_diffusion,
           sirene_checked_at, is_qualiopi_action_formation, is_qualiopi_bilan_competences,
-          is_qualiopi_vae, is_qualiopi_apprentissage
+          is_qualiopi_vae, is_qualiopi_apprentissage, is_retire
         )
         select saved."numeroDeclarationActivite", saved."previousNumerosDeclarationActivite",
                saved.denomination, saved.siret, saved.adresse, saved."codePostal", saved.commune,
                saved."origineAdresse"::"OrigineAdresse", saved."codeRegion",
                saved."statutDiffusion"::"StatutDiffusion", saved."sireneCheckedAt",
                saved."isQualiopiActionFormation", saved."isQualiopiBilanCompetences",
-               saved."isQualiopiVae", saved."isQualiopiApprentissage"
+               saved."isQualiopiVae", saved."isQualiopiApprentissage", saved."isRetire"
         from jsonb_to_recordset(${JSON.stringify(batch)}::jsonb) as saved(
           "numeroDeclarationActivite" text, "previousNumerosDeclarationActivite" text[],
           denomination text, siret text, adresse text, "codePostal" text, commune text,
           "origineAdresse" text, "codeRegion" text, "statutDiffusion" text,
           "sireneCheckedAt" timestamptz(3), "isQualiopiActionFormation" boolean,
           "isQualiopiBilanCompetences" boolean, "isQualiopiVae" boolean,
-          "isQualiopiApprentissage" boolean
+          "isQualiopiApprentissage" boolean, "isRetire" boolean
         )
         on conflict (numero_declaration_activite) do update set
           previous_numeros_declaration_activite = excluded.previous_numeros_declaration_activite,
@@ -187,7 +187,7 @@ export class PrismaOrganismeFormationRepository extends OrganismeFormationReposi
           is_qualiopi_bilan_competences = excluded.is_qualiopi_bilan_competences,
           is_qualiopi_vae               = excluded.is_qualiopi_vae,
           is_qualiopi_apprentissage     = excluded.is_qualiopi_apprentissage,
-          is_retire                     = false,
+          is_retire                     = excluded.is_retire,
           updated_at                    = now()
         where (organisme_formation.previous_numeros_declaration_activite,
                organisme_formation.denomination, organisme_formation.siret,
@@ -205,7 +205,7 @@ export class PrismaOrganismeFormationRepository extends OrganismeFormationReposi
                excluded.origine_adresse, excluded.code_region, excluded.statut_diffusion,
                excluded.sirene_checked_at, excluded.is_qualiopi_action_formation,
                excluded.is_qualiopi_bilan_competences, excluded.is_qualiopi_vae,
-               excluded.is_qualiopi_apprentissage, false)
+               excluded.is_qualiopi_apprentissage, excluded.is_retire)
       `;
     }
   }

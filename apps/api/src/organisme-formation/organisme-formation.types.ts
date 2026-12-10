@@ -61,7 +61,8 @@ export interface StoredOrganismeFormation extends AdresseOrganismeFormation, Adr
 }
 
 /** Ligne que l'import écrit : celle de la liste, complétée de ce que la base savait déjà. */
-export type SavedOrganismeFormation = ImportedOrganismeFormation & AdresseTracking;
+export type SavedOrganismeFormation = ImportedOrganismeFormation &
+  AdresseTracking & { isRetire: boolean };
 
 /** Changement constaté par un import ; un premier renseignement n'en est pas un. */
 export interface ChangementOrganismeFormation {

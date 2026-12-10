@@ -25,7 +25,7 @@ export abstract class OrganismeFormationRepository {
   abstract findOrganismesFormation(): Promise<StoredOrganismeFormation[]>;
   /** Donne son nouveau numéro de déclaration d'activité à un organisme connu. */
   abstract renumberOrganismeFormation(id: string, numeroDeclarationActivite: string): Promise<void>;
-  /** Crée ou met à jour chaque organisme par son numéro ; écrit, il n'est plus marqué retiré. */
+  /** Crée ou met à jour chaque organisme par son numéro, marque de retrait comprise. */
   abstract saveOrganismesFormation(organismesFormation: SavedOrganismeFormation[]): Promise<void>;
   /** Écrit pour chaque organisme l'adresse, son origine, le statut de diffusion et la date de vérification. */
   abstract saveCheckedOrganismesFormation(checked: CheckedOrganismeFormation[]): Promise<void>;

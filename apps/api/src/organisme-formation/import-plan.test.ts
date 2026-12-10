@@ -76,8 +76,15 @@ describe("buildImportPlan : écriture", () => {
           origineAdresse: ORIGINE_ADRESSE.LISTE_PUBLIQUE,
           statutDiffusion: null,
           sireneCheckedAt: null,
+          isRetire: false,
         },
-        { ...FORMA_LYON, origineAdresse: null, statutDiffusion: null, sireneCheckedAt: null },
+        {
+          ...FORMA_LYON,
+          origineAdresse: null,
+          statutDiffusion: null,
+          sireneCheckedAt: null,
+          isRetire: false,
+        },
       ],
       retireIds: [],
       changements: [],
@@ -96,6 +103,7 @@ describe("buildImportPlan : écriture", () => {
         origineAdresse: ORIGINE_ADRESSE.SIRENE,
         statutDiffusion: STATUT_DIFFUSION.DIFFUSIBLE,
         sireneCheckedAt: SIRENE_CHECKED_AT,
+        isRetire: false,
       },
     ]);
     expect(changements).toEqual([]);
@@ -230,6 +238,7 @@ describe("buildImportPlan : retrait", () => {
     );
 
     expect(organismesFormation).toHaveLength(1);
+    expect(organismesFormation[0]?.isRetire).toBe(false);
     expect(retireIds).toEqual([]);
   });
 });
