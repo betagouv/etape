@@ -13,12 +13,13 @@ import { InputGroup, InputGroupAddon, InputGroupInput } from "@etape/ui/componen
 import { Separator } from "@etape/ui/components/separator";
 import { StatusRegion } from "@etape/ui/components/status-region";
 
+import { formatInputValue } from "@/lib/format-input";
 import { CharacterCountField } from "../components/character-count-field";
 import { DateField } from "../components/date-field";
 import { SectionCounter } from "../components/section-counter";
 import { VoletErrorsAlert } from "../components/volet-errors-alert";
 import { VoletNotice } from "../components/volet-notice";
-import { formatTelephone } from "../domain/format-telephone";
+import { formatTelephone, isTelephoneDigit } from "../domain/format-telephone";
 import { LONGUEUR_MAX_TEXTE } from "../domain/longueur-max-texte";
 import type { VoletNoticeContent } from "../domain/volets";
 import { useDossierVolets } from "../hooks/use-dossier-volets";
@@ -222,7 +223,11 @@ export function FormationForm({ formId, notice, onSubmitValid }: FormationFormPr
                     {...field}
                     {...attributes}
                     type="tel"
-                    onChange={(e) => field.onChange(formatTelephone(e.target.value))}
+                    onChange={(e) =>
+                      field.onChange(
+                        formatInputValue(e, field.value, formatTelephone, isTelephoneDigit),
+                      )
+                    }
                   />
                 </InputGroup>
               )}

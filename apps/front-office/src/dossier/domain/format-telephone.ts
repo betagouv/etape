@@ -7,6 +7,11 @@ const FRENCH_INTERNATIONAL_PREFIX = /^\s*(\+|00)\s*33\s*(\(0\))?/;
 // Saisi au clavier, `+33` passe par `+` et `+3` : sans ce cas, le `+` serait retiré à la première frappe.
 const INCOMPLETE_PLUS_PREFIX = /^\s*\+\s*3?\s*$/;
 
+/** Les caractères qu'un téléphone garde de la saisie. */
+export function isTelephoneDigit(char: string): boolean {
+  return /\d/.test(char);
+}
+
 /** Dix chiffres groupés par deux, tels que `formatTelephone` les rend. */
 export const TELEPHONE_PATTERN = /^\d{2}( \d{2}){4}$/;
 

@@ -15,6 +15,7 @@ import { InputGroup, InputGroupAddon, InputGroupInput } from "@etape/ui/componen
 import { Separator } from "@etape/ui/components/separator";
 import { StatusRegion } from "@etape/ui/components/status-region";
 
+import { formatInputValue } from "@/lib/format-input";
 import { ACCOUNT_PATH } from "@/navigation/paths";
 import { DateField } from "../components/date-field";
 import { PrefilledFieldDescription } from "./components/prefilled-field-description";
@@ -22,7 +23,7 @@ import { computeDateNaissanceCalendar } from "./domain/date-naissance";
 import { NationaliteField } from "./components/nationalite-field";
 import { formatCleNir } from "./domain/format-cle-nir";
 import { formatNir } from "./domain/format-nir";
-import { formatTelephone } from "../domain/format-telephone";
+import { formatTelephone, isTelephoneDigit } from "../domain/format-telephone";
 import { SectionCounter } from "../components/section-counter";
 import { VoletErrorsAlert } from "../components/volet-errors-alert";
 import { useDossierVolets } from "../hooks/use-dossier-volets";
@@ -225,7 +226,11 @@ export function InformationsForm({ formId, notice, onSubmitValid }: Informations
                     {...attributes}
                     type="tel"
                     autoComplete="tel-national"
-                    onChange={(e) => field.onChange(formatTelephone(e.target.value))}
+                    onChange={(e) =>
+                      field.onChange(
+                        formatInputValue(e, field.value, formatTelephone, isTelephoneDigit),
+                      )
+                    }
                   />
                 </InputGroup>
               )}
