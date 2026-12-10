@@ -7,13 +7,8 @@ import {
 } from "@etape/ui/components/form-section";
 import { Separator } from "@etape/ui/components/separator";
 
-import {
-  PiecesJustificativesField,
-  PiecesJustificativesHeader,
-} from "../../components/pieces-justificatives-field";
 import { VoletLink } from "../../components/volet-link";
 import { formatRemovalNotice } from "../../domain/piece-justificative";
-import { getStatutDocument } from "../../domain/statut-document";
 import { findVoletLabel } from "../../domain/volets-dossier";
 import {
   DEMARCHES_DISPLAY,
@@ -22,6 +17,7 @@ import {
   formatEmptyDemarchesHint,
 } from "../domain/document-demarche";
 import { useDemarchesGroups, type DemarchesGroup } from "../hooks/use-demarches-groups";
+import { DocumentCard } from "./document-card";
 import { FacultatifTag } from "./facultatif-tag";
 
 /** Ce que reçoit `DemarchesGroupView` : les démarches d'un volet, telles que « Mes documents » les montre. */
@@ -51,19 +47,12 @@ function DemarchesGroupView({ group }: DemarchesGroupViewProps) {
         </div>
       ) : (
         group.documents.map(({ demarche, title, description }) => (
-          <PiecesJustificativesField
+          <DocumentCard
             key={demarche.id}
             pieces={demarche.piecesJustificatives}
             onChange={(pieces) => group.changePieces(demarche.id, pieces)}
-            labels={{ removalNotice: formatRemovalNotice(voletLabel) }}
-            variant="card"
-          >
-            <PiecesJustificativesHeader
-              title={title}
-              description={description}
-              statut={getStatutDocument(false, demarche.piecesJustificatives.length)}
-            />
-          </PiecesJustificativesField>
+            document={{ title, description, removalNotice: formatRemovalNotice(voletLabel) }}
+          />
         ))
       )}
     </div>

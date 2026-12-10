@@ -16,12 +16,12 @@ import { DateField } from "../components/date-field";
 import { SectionCounter } from "../components/section-counter";
 import { VoletErrorsAlert } from "../components/volet-errors-alert";
 import { VoletNotice } from "../components/volet-notice";
+import { DocumentObligatoireField } from "../documents/components/document-obligatoire-field";
 import { LONGUEUR_MAX_TEXTE } from "../domain/longueur-max-texte";
 import type { VoletNoticeContent } from "../domain/volets";
 import { useDossierVolets } from "../hooks/use-dossier-volets";
 import { useErrorsAlert } from "../hooks/use-errors-alert";
 import { CertificationViseeField } from "./components/certification-visee-field";
-import { DocumentFormationField } from "./components/document-formation-field";
 import {
   computeDateDebutFormationCalendar,
   computeDateFinFormationCalendar,
@@ -171,7 +171,7 @@ export function FormationForm({ formId, notice, onSubmitValid }: FormationFormPr
             />
           </div>
 
-          <DocumentFormationField document={DOCUMENTS_FORMATION.CALENDRIER} />
+          <DocumentObligatoireField document={DOCUMENTS_FORMATION.CALENDRIER} />
 
           <FormCheckboxGroup
             name={FORMATION_FIELD.MODALITES_FORMATION}
@@ -190,7 +190,7 @@ export function FormationForm({ formId, notice, onSubmitValid }: FormationFormPr
             maxLength={LONGUEUR_MAX_TEXTE}
           />
 
-          <DocumentFormationField document={DOCUMENTS_FORMATION.PROGRAMME} />
+          <DocumentObligatoireField document={DOCUMENTS_FORMATION.PROGRAMME} />
         </FormSection>
       </form>
     </>

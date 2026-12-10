@@ -1,6 +1,7 @@
 import type { FieldErrors } from "../../domain/field-error-announcement";
+import { formatRemovalNotice } from "../../domain/piece-justificative";
 import { formatStatutVoletChange, PROGRESS_UNIT } from "../../domain/statut-volet";
-import { VOLET_ID } from "../../domain/volet-id";
+import { VOLET_ID, type VoletId } from "../../domain/volet-id";
 import {
   buildRequiredFields,
   computeVoletProgress,
@@ -25,6 +26,8 @@ export interface DocumentObligatoire {
   title: string;
   description: string;
   dropLabel: string;
+  /** L'autre volet où se dépose ce document : la confirmation de suppression le nomme. */
+  sharedVoletId?: VoletId;
 }
 
 /** Chaque document obligatoire, sous le nom de son champ : les autres volets y reprennent ses textes. */
@@ -36,12 +39,14 @@ export const DOCUMENT_OBLIGATOIRE_BY_FIELD: {
     title: "Programme de la formation",
     description: "Le programme détaillé remis par l’organisme de formation.",
     dropLabel: "Relâchez pour ajouter vos fichiers au programme de la formation.",
+    sharedVoletId: VOLET_ID.FORMATION,
   },
   [DOCUMENTS_FIELD.CALENDRIER_FORMATION]: {
     field: DOCUMENTS_FIELD.CALENDRIER_FORMATION,
     title: "Calendrier de la formation",
     description: "Les dates de début et de fin, et le rythme de la formation.",
     dropLabel: "Relâchez pour ajouter vos fichiers au calendrier de la formation.",
+    sharedVoletId: VOLET_ID.FORMATION,
   },
   [DOCUMENTS_FIELD.DEVIS_FORMATION]: {
     field: DOCUMENTS_FIELD.DEVIS_FORMATION,
@@ -58,6 +63,13 @@ export const DOCUMENTS_OBLIGATOIRES: readonly DocumentObligatoire[] = [
   DOCUMENT_OBLIGATOIRE_BY_FIELD[DOCUMENTS_FIELD.CALENDRIER_FORMATION],
   DOCUMENT_OBLIGATOIRE_BY_FIELD[DOCUMENTS_FIELD.DEVIS_FORMATION],
 ];
+
+/** La suite de « Supprimer x.pdf ? » pour un document qu'un autre volet propose aussi ; aucune sinon. */
+export function formatDocumentObligatoireRemovalNotice({
+  sharedVoletId,
+}: DocumentObligatoire): string | undefined {
+  return sharedVoletId && formatRemovalNotice(findVoletLabel(sharedVoletId));
+}
 
 /**
  * Ce dont dépendent les champs demandés du volet, tel que le formulaire le porte : les pièces de
