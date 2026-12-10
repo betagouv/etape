@@ -156,7 +156,10 @@ describe("EtablissementService : adresses par SIRET", () => {
   });
 
   it("ne contacte pas Sirene sans aucun SIRET", async () => {
-    await expect(createService().findAdressesBySiret([])).resolves.toEqual([]);
+    await expect(createService().findAdressesBySiret([])).resolves.toEqual({
+      adresses: [],
+      invalidSirets: [],
+    });
 
     expect(fetchMock).not.toHaveBeenCalled();
   });
@@ -164,7 +167,10 @@ describe("EtablissementService : adresses par SIRET", () => {
   it("envoie les SIRET en POST avec la clé de l'API, et rend les adresses trouvées", async () => {
     fetchMock.mockResolvedValueOnce(Response.json(ADRESSES_RESPONSE));
 
-    await expect(createService().findAdressesBySiret(SIRETS)).resolves.toEqual(ADRESSES);
+    await expect(createService().findAdressesBySiret(SIRETS)).resolves.toEqual({
+      adresses: ADRESSES,
+      invalidSirets: [],
+    });
 
     const [url, init] = fetchMock.mock.lastCall ?? [];
     expect(url).toBe(`${API_SIRENE_URL}/siret`);
@@ -177,7 +183,26 @@ describe("EtablissementService : adresses par SIRET", () => {
   it("ne rend aucune adresse quand Sirene ne connaît aucun des SIRET", async () => {
     fetchMock.mockResolvedValueOnce(new Response(null, { status: HttpStatus.NOT_FOUND }));
 
-    await expect(createService().findAdressesBySiret(SIRETS)).resolves.toEqual([]);
+    await expect(createService().findAdressesBySiret(SIRETS)).resolves.toEqual({
+      adresses: [],
+      invalidSirets: [],
+    });
+  });
+
+  it("signale l'établissement illisible, sans perdre les adresses des autres", async () => {
+    fetchMock.mockResolvedValueOnce(
+      Response.json({
+        etablissements: [
+          ...ADRESSES_RESPONSE.etablissements,
+          { siret: "79123456700018", statutDiffusionEtablissement: "N" },
+        ],
+      }),
+    );
+
+    await expect(createService().findAdressesBySiret(SIRETS)).resolves.toEqual({
+      adresses: ADRESSES,
+      invalidSirets: ["79123456700018"],
+    });
   });
 
   it("laisse 2 s entre deux appels", async () => {
@@ -191,7 +216,7 @@ describe("EtablissementService : adresses par SIRET", () => {
     expect(fetchMock).toHaveBeenCalledTimes(1);
 
     await vi.advanceTimersByTimeAsync(1);
-    await expect(second).resolves.toEqual(ADRESSES);
+    await expect(second).resolves.toEqual({ adresses: ADRESSES, invalidSirets: [] });
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 
@@ -206,7 +231,7 @@ describe("EtablissementService : adresses par SIRET", () => {
     expect(fetchMock).toHaveBeenCalledTimes(1);
 
     await vi.advanceTimersByTimeAsync(1);
-    await expect(adresses).resolves.toEqual(ADRESSES);
+    await expect(adresses).resolves.toEqual({ adresses: ADRESSES, invalidSirets: [] });
   });
 
   it("attend une minute après une 429 qui n'annonce aucun délai", async () => {
@@ -220,7 +245,7 @@ describe("EtablissementService : adresses par SIRET", () => {
     expect(fetchMock).toHaveBeenCalledTimes(1);
 
     await vi.advanceTimersByTimeAsync(1);
-    await expect(adresses).resolves.toEqual(ADRESSES);
+    await expect(adresses).resolves.toEqual({ adresses: ADRESSES, invalidSirets: [] });
   });
 
   it("abandonne après une seconde 429", async () => {

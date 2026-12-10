@@ -169,15 +169,18 @@ describe("toAdressesEtablissement", () => {
       ],
     });
 
-    expect(toAdressesEtablissement(response)).toEqual([
-      {
-        siret: "65201405100732",
-        adresse: "93 AVENUE DE PARIS",
-        codePostal: "91300",
-        commune: "MASSY",
-        statutDiffusion: STATUT_DIFFUSION.DIFFUSIBLE,
-      },
-    ]);
+    expect(toAdressesEtablissement(response)).toEqual({
+      adresses: [
+        {
+          siret: "65201405100732",
+          adresse: "93 AVENUE DE PARIS",
+          codePostal: "91300",
+          commune: "MASSY",
+          statutDiffusion: STATUT_DIFFUSION.DIFFUSIBLE,
+        },
+      ],
+      invalidSirets: [],
+    });
   });
 
   it("ne rend que la commune d'un établissement en diffusion partielle", () => {
@@ -197,19 +200,24 @@ describe("toAdressesEtablissement", () => {
       ],
     });
 
-    expect(toAdressesEtablissement(response)).toEqual([
-      {
-        siret: "79123456700018",
-        adresse: null,
-        codePostal: null,
-        commune: "CALUIRE-ET-CUIRE",
-        statutDiffusion: STATUT_DIFFUSION.PARTIELLE,
-      },
-    ]);
+    expect(toAdressesEtablissement(response)).toEqual({
+      adresses: [
+        {
+          siret: "79123456700018",
+          adresse: null,
+          codePostal: null,
+          commune: "CALUIRE-ET-CUIRE",
+          statutDiffusion: STATUT_DIFFUSION.PARTIELLE,
+        },
+      ],
+      invalidSirets: [],
+    });
   });
 
   it("rend une voie sans numéro, pour un lieu-dit", () => {
-    const [adresse] = toAdressesEtablissement(
+    const {
+      adresses: [adresse],
+    } = toAdressesEtablissement(
       sireneAdressesResponseSchema.parse({
         etablissements: [
           {
@@ -230,23 +238,53 @@ describe("toAdressesEtablissement", () => {
     expect(adresse?.adresse).toBe("LE BOURG");
   });
 
-  it("refuse un statut de diffusion inconnu", () => {
-    expect(
-      sireneAdressesResponseSchema.safeParse({
-        etablissements: [
-          {
-            siret: "31497181300022",
-            statutDiffusionEtablissement: "N",
-            adresseEtablissement: {
-              numeroVoieEtablissement: null,
-              typeVoieEtablissement: null,
-              libelleVoieEtablissement: null,
-              codePostalEtablissement: null,
-              libelleCommuneEtablissement: null,
-            },
-          },
-        ],
-      }).success,
-    ).toBe(false);
+  describe("établissement illisible", () => {
+    const ADRESSE = {
+      numeroVoieEtablissement: null,
+      typeVoieEtablissement: null,
+      libelleVoieEtablissement: "LE BOURG",
+      codePostalEtablissement: "17700",
+      libelleCommuneEtablissement: "SURGERES",
+    };
+    const READABLE = {
+      siret: "31497181300022",
+      statutDiffusionEtablissement: "O",
+      adresseEtablissement: ADRESSE,
+    };
+    const ADRESSE_WITHOUT_VOIE = {
+      numeroVoieEtablissement: null,
+      typeVoieEtablissement: null,
+      codePostalEtablissement: "17700",
+      libelleCommuneEtablissement: "SURGERES",
+    };
+
+    it.each([
+      {
+        label: "un statut de diffusion inconnu",
+        unreadable: { statutDiffusionEtablissement: "N" },
+      },
+      {
+        label: "un champ d'adresse absent",
+        unreadable: { adresseEtablissement: ADRESSE_WITHOUT_VOIE },
+      },
+    ])("écarte l'établissement qui porte $label, et garde les autres", ({ unreadable }) => {
+      const response = sireneAdressesResponseSchema.parse({
+        etablissements: [READABLE, { ...READABLE, siret: "79123456700018", ...unreadable }],
+      });
+
+      const { adresses, invalidSirets } = toAdressesEtablissement(response);
+
+      expect(adresses.map(({ siret }) => siret)).toEqual(["31497181300022"]);
+      expect(invalidSirets).toEqual(["79123456700018"]);
+    });
+
+    it("refuse la réponse entière quand un établissement n'a pas de SIRET", () => {
+      const withoutSiret = { statutDiffusionEtablissement: "O", adresseEtablissement: ADRESSE };
+
+      expect(
+        sireneAdressesResponseSchema.safeParse({ etablissements: [READABLE, withoutSiret] })
+          .success,
+      ).toBe(false);
+    });
   });
 });

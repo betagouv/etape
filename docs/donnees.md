@@ -425,6 +425,14 @@ reste affichée jusqu'à la réponse de Sirene. Chaque paquet est écrit dès qu
 est reçu : si Sirene échoue en cours de route, la liste reste importée et le
 reste attend le passage suivant.
 
+Un établissement que Sirene rend sous une forme illisible (statut de diffusion
+inconnu, champ absent) est écarté et compté au journal, sans arrêter le paquet :
+son organisme garde l'adresse connue et attend son tour suivant. La
+documentation de l'Insee ne prévoit pas ce cas — depuis le 21 mars 2023 le
+statut ne vaut que `O` ou `P`, et un champ sans valeur est rendu à `null` —
+mais validé d'un bloc, un seul établissement arrêtait le contrôle chaque nuit
+au même paquet.
+
 Pour un établissement en **diffusion partielle** (`statut_diffusion =
 PARTIELLE`), Sirene ne diffuse que la commune : ni voie ni code postal.
 

@@ -5,7 +5,7 @@ import { z } from "zod";
 import { LIBELLES_NAF } from "../secteur-activite/libelles-naf.js";
 import {
   STATUT_DIFFUSION,
-  type AdresseEtablissement,
+  type FoundAdressesEtablissement,
   type StatutDiffusion,
 } from "./etablissement.types.js";
 
@@ -82,21 +82,25 @@ const diffusedTextSchema = z
   .nullable()
   .transform((value) => (value === NOT_DIFFUSED ? null : value));
 
-/** Réponse de `POST /siret` restreinte à `SIRENE_ADRESSE_FIELDS`. */
+const sireneAdresseEtablissementSchema = z.object({
+  siret: z.string(),
+  statutDiffusionEtablissement: z.enum(SIRENE_STATUT_DIFFUSION),
+  adresseEtablissement: z.object({
+    numeroVoieEtablissement: diffusedTextSchema,
+    typeVoieEtablissement: diffusedTextSchema,
+    libelleVoieEtablissement: diffusedTextSchema,
+    codePostalEtablissement: diffusedTextSchema,
+    libelleCommuneEtablissement: diffusedTextSchema,
+  }),
+});
+
+/**
+ * Réponse de `POST /siret` restreinte à `SIRENE_ADRESSE_FIELDS`. Seul le SIRET est exigé ici :
+ * `toAdressesEtablissement` lit ensuite chaque établissement, pour qu'un seul illisible n'écarte
+ * pas les 999 autres.
+ */
 export const sireneAdressesResponseSchema = z.object({
-  etablissements: z.array(
-    z.object({
-      siret: z.string(),
-      statutDiffusionEtablissement: z.enum(SIRENE_STATUT_DIFFUSION),
-      adresseEtablissement: z.object({
-        numeroVoieEtablissement: diffusedTextSchema,
-        typeVoieEtablissement: diffusedTextSchema,
-        libelleVoieEtablissement: diffusedTextSchema,
-        codePostalEtablissement: diffusedTextSchema,
-        libelleCommuneEtablissement: diffusedTextSchema,
-      }),
-    }),
-  ),
+  etablissements: z.array(z.looseObject({ siret: z.string() })),
 });
 
 export type SireneAdressesResponse = z.infer<typeof sireneAdressesResponseSchema>;
@@ -161,16 +165,27 @@ export function buildSireneAdressesRequestBody(sirets: string[]): URLSearchParam
   });
 }
 
-export function toAdressesEtablissement(sirene: SireneAdressesResponse): AdresseEtablissement[] {
-  return sirene.etablissements.map(
-    ({ siret, statutDiffusionEtablissement, adresseEtablissement }) => ({
+export function toAdressesEtablissement(
+  sirene: SireneAdressesResponse,
+): FoundAdressesEtablissement {
+  const found: FoundAdressesEtablissement = { adresses: [], invalidSirets: [] };
+  for (const etablissement of sirene.etablissements) {
+    const result = sireneAdresseEtablissementSchema.safeParse(etablissement);
+    if (!result.success) {
+      found.invalidSirets.push(etablissement.siret);
+      continue;
+    }
+
+    const { siret, statutDiffusionEtablissement, adresseEtablissement } = result.data;
+    found.adresses.push({
       siret,
       adresse: formatVoie(adresseEtablissement),
       codePostal: adresseEtablissement.codePostalEtablissement,
       commune: adresseEtablissement.libelleCommuneEtablissement,
       statutDiffusion: STATUTS_DIFFUSION[statutDiffusionEtablissement],
-    }),
-  );
+    });
+  }
+  return found;
 }
 
 export function toSearchEtablissementsResponse(

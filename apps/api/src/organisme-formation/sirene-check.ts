@@ -1,4 +1,4 @@
-import type { AdresseEtablissement } from "../etablissement/etablissement.types.js";
+import type { FoundAdressesEtablissement } from "../etablissement/etablissement.types.js";
 import { findChangement } from "./changement.js";
 import { formatAdresse } from "./format-adresse.js";
 import {
@@ -37,18 +37,40 @@ export function selectOrganismesFormationToCheck(
 
 /**
  * Ce que la réponse de Sirene change pour `organismesFormation`. Un organisme dont Sirene ne
- * connaît pas le SIRET perd l'adresse qu'il gardait, et n'est pas redemandé avant son tour.
+ * connaît pas le SIRET perd l'adresse qu'il gardait ; celui dont l'établissement est illisible la
+ * garde. Ni l'un ni l'autre n'est redemandé avant son tour.
  */
 export function buildSireneCheck(
   organismesFormation: StoredOrganismeFormation[],
-  adresses: AdresseEtablissement[],
+  { adresses, invalidSirets }: FoundAdressesEtablissement,
   checkedAt: Date,
 ): SireneCheck {
   const adresseBySiret = new Map(adresses.map((adresse) => [adresse.siret, adresse]));
+  const invalidSiretSet = new Set(invalidSirets);
 
-  const check: SireneCheck = { checked: [], changements: [] };
+  const check: SireneCheck = {
+    checked: [],
+    changements: [],
+    unknownSiretCount: 0,
+    invalidSiretCount: 0,
+  };
   for (const known of organismesFormation) {
+    if (invalidSiretSet.has(known.siret)) {
+      check.checked.push({
+        id: known.id,
+        adresse: known.adresse,
+        codePostal: known.codePostal,
+        commune: known.commune,
+        origineAdresse: known.origineAdresse,
+        statutDiffusion: known.statutDiffusion,
+        sireneCheckedAt: checkedAt,
+      });
+      check.invalidSiretCount += 1;
+      continue;
+    }
+
     const found = adresseBySiret.get(known.siret);
+    if (!found) check.unknownSiretCount += 1;
     const checked: CheckedOrganismeFormation = {
       id: known.id,
       adresse: found?.adresse ?? null,

@@ -77,10 +77,14 @@ export interface ChangementOrganismeFormation {
 export type CheckedOrganismeFormation = AdresseOrganismeFormation &
   AdresseTracking & { id: string };
 
-/** Ce qu'une vérification dans Sirene doit écrire. */
+/** Ce qu'une vérification dans Sirene doit écrire, et ce qu'elle n'a pas pu lire. */
 export interface SireneCheck {
   checked: CheckedOrganismeFormation[];
   changements: ChangementOrganismeFormation[];
+  /** Organismes dont Sirene ne connaît pas le SIRET. */
+  unknownSiretCount: number;
+  /** Organismes dont Sirene rend l'établissement sous une forme illisible. */
+  invalidSiretCount: number;
 }
 
 /** Organisme connu sous un autre numéro, que la liste du jour publie sous `numeroDeclarationActivite`. */

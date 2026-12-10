@@ -101,7 +101,8 @@ export class OrganismeFormationService {
 
   /**
    * Demande à Sirene l'adresse des organismes dont la liste n'en donne pas, par paquets écrits un à
-   * un : une erreur en cours de route garde les paquets déjà écrits.
+   * un : une erreur en cours de route garde les paquets déjà écrits. Un établissement illisible
+   * n'en est pas une : il est compté, et son organisme attend son tour suivant.
    */
   private async checkAdresses(): Promise<void> {
     const toCheck = selectOrganismesFormationToCheck(
@@ -109,24 +110,26 @@ export class OrganismeFormationService {
       SIRENE_RECHECK_LIMIT,
     );
 
-    let foundCount = 0;
+    let unknownSiretCount = 0;
+    let invalidSiretCount = 0;
     let changementCount = 0;
     for (const batch of chunk(toCheck, SIRENE_MAX_SIRETS_PER_REQUEST)) {
       // Quelques organismes partagent un SIRET.
       const sirets = [...new Set(batch.map(({ siret }) => siret))];
-      const adresses = await this.etablissementService.findAdressesBySiret(sirets);
-      const { checked, changements } = buildSireneCheck(batch, adresses, new Date());
+      const found = await this.etablissementService.findAdressesBySiret(sirets);
+      const check = buildSireneCheck(batch, found, new Date());
 
       await this.organismeFormationRepository.transaction(async (repository) => {
-        await repository.saveCheckedOrganismesFormation(checked);
-        await repository.saveChangements(changements);
+        await repository.saveCheckedOrganismesFormation(check.checked);
+        await repository.saveChangements(check.changements);
       });
-      foundCount += checked.filter(({ origineAdresse }) => origineAdresse !== null).length;
-      changementCount += changements.length;
+      unknownSiretCount += check.unknownSiretCount;
+      invalidSiretCount += check.invalidSiretCount;
+      changementCount += check.changements.length;
     }
 
     this.logger.log(
-      `Adresses des organismes de formation vérifiées dans Sirene : ${toCheck.length} organismes, ${toCheck.length - foundCount} au SIRET inconnu, ${changementCount} changements.`,
+      `Adresses des organismes de formation vérifiées dans Sirene : ${toCheck.length} organismes, ${unknownSiretCount} au SIRET inconnu, ${invalidSiretCount} à l'établissement illisible, ${changementCount} changements.`,
     );
   }
 }

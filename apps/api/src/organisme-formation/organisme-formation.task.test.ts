@@ -32,7 +32,10 @@ function setup() {
   const client = new ListePubliqueClient(config);
   const etablissementService = new EtablissementService(config);
   const repository = new FakeOrganismeFormationRepository();
-  vi.spyOn(etablissementService, "findAdressesBySiret").mockResolvedValue([]);
+  vi.spyOn(etablissementService, "findAdressesBySiret").mockResolvedValue({
+    adresses: [],
+    invalidSirets: [],
+  });
 
   return {
     repository,
