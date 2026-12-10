@@ -14,7 +14,7 @@ import {
 } from "./certification.types.js";
 import { FranceCompetencesClient } from "./france-competences.client.js";
 
-const EXPORT_FILE_NAME = "export-fiches-csv-2026-11-25.zip";
+const EXPORT_FILE_NAMES = ["export-fiches-rncp-v4-1-2026-12-03.zip"];
 
 const CERTIFICATIONS: ImportedCertification[] = [
   {
@@ -37,7 +37,7 @@ function setup() {
     task: new CertificationSyncTask(new CertificationService(client, repository)),
     fetchCertifications: vi
       .spyOn(client, "fetchCertifications")
-      .mockResolvedValue({ fileName: EXPORT_FILE_NAME, certifications: CERTIFICATIONS }),
+      .mockResolvedValue({ fileNames: EXPORT_FILE_NAMES, certifications: CERTIFICATIONS }),
   };
 }
 
@@ -139,7 +139,7 @@ describe("CertificationSyncTask", () => {
         "Synchronisation des certifications déjà en cours : appel ignoré.",
       );
 
-      publishExport({ fileName: EXPORT_FILE_NAME, certifications: CERTIFICATIONS });
+      publishExport({ fileNames: EXPORT_FILE_NAMES, certifications: CERTIFICATIONS });
       await vi.waitFor(() => {
         expect(repository.certifications.size).toBe(1);
       });

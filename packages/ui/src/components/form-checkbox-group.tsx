@@ -12,10 +12,12 @@ import {
 import { Checkbox } from "@etape/ui/components/checkbox";
 import { FieldDescription, FieldError, FieldLegend, FieldSet } from "@etape/ui/components/field";
 import { Label } from "@etape/ui/components/label";
+import { focusRing } from "@etape/ui/lib/focus";
 import { joinIds } from "@etape/ui/lib/join-ids";
 import { formatOptionId } from "@etape/ui/lib/option-id";
 import { isOptionValue } from "@etape/ui/lib/option-value";
 import { toggleOptionValue } from "@etape/ui/lib/toggle-option";
+import { cn } from "@etape/ui/lib/utils";
 
 /** Une valeur que le tableau du champ `TName` peut contenir, parmi celles qu'on propose en options. */
 type OptionValue<TFieldValues extends FieldValues, TName extends FieldPath<TFieldValues>> =
@@ -83,7 +85,7 @@ function FormCheckboxGroup<
             <div
               id={name}
               data-slot="checkbox-group"
-              className="flex flex-wrap gap-x-5 gap-y-2 outline-none"
+              className={cn("flex flex-wrap gap-x-5 gap-y-2", focusRing)}
               // Cible du lien du résumé d'erreurs : le focus qu'il y pose passe à la première case,
               // comme Radix le fait pour un groupe radio.
               tabIndex={-1}
@@ -107,6 +109,9 @@ function FormCheckboxGroup<
                       const next = toggleOptionValue(options, values, value, state === true);
                       field.onChange(next);
                     }}
+                    // Safari et Firefox macOS ne donnent pas le focus à un bouton cliqué : sans
+                    // cela, il irait au groupe, qui le passe à la première case.
+                    onClick={(event) => event.currentTarget.focus()}
                     aria-invalid={fieldState.invalid}
                     aria-describedby={describedBy}
                     // Un seul élément peut porter le ref du champ : la première case.

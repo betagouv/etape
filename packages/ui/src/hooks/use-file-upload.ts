@@ -8,6 +8,10 @@ export interface FileUploadContextValue {
   accept: string | undefined;
   titleId: string;
   descriptionId: string;
+  /** Vrai quand une `FileUploadDescription` est affichée : le bouton peut y renvoyer. */
+  hasDescription: boolean;
+  /** La référence de `FileUploadDescription`, qui signale sa présence. */
+  registerDescription: (description: HTMLElement | null) => (() => void) | undefined;
   onFilesAdd: (files: File[]) => void;
 }
 

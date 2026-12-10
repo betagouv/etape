@@ -7,7 +7,7 @@ export const REPERTOIRE_CERTIFICATION = {
 export type RepertoireCertification =
   (typeof REPERTOIRE_CERTIFICATION)[keyof typeof REPERTOIRE_CERTIFICATION];
 
-/** Valeurs de la colonne `Actif` de l'export : seule une fiche active se délivre encore. */
+/** Seule une fiche active se délivre encore. */
 export const STATUT_CERTIFICATION = {
   ACTIVE: "ACTIVE",
   INACTIVE: "INACTIVE",
@@ -15,10 +15,15 @@ export const STATUT_CERTIFICATION = {
 
 export type StatutCertification = (typeof STATUT_CERTIFICATION)[keyof typeof STATUT_CERTIFICATION];
 
-/** Organisme qui délivre la certification, identifié par son SIRET. */
+/** Organisme qui délivre la certification ; un sur trois n'a pas de SIRET (ministère, commission paritaire). */
 export interface Certificateur {
-  siret: string;
+  siret: string | null;
   nom: string;
+}
+
+/** Certificateur tel que France compétences le publie : un inactif reste listé sur la fiche. */
+export interface ImportedCertificateur extends Certificateur {
+  isInactif: boolean;
 }
 
 /** Fiche du RNCP ou du RS telle que France compétences la publie, avec ses certificateurs. */
@@ -29,17 +34,28 @@ export interface ImportedCertification {
   abrege: string | null;
   niveau: number | null;
   statut: StatutCertification;
-  certificateurs: Certificateur[];
+  certificateurs: ImportedCertificateur[];
 }
 
-/** Dernier export de France compétences : le nom de son fichier sur data.gouv, et ses fiches. */
+/** Derniers exports de France compétences : les noms de leurs fichiers sur data.gouv, et leurs fiches. */
 export interface CertificationExport {
-  fileName: string;
+  fileNames: string[];
   certifications: ImportedCertification[];
 }
 
+/** Ce qu'une recherche retient : les fiches de ce statut, et leurs seuls certificateurs de cet état. */
+export interface CertificationSearchFilter {
+  statut: StatutCertification;
+  isCertificateurInactif: boolean;
+}
+
 /** Fiche active trouvée par une recherche. */
-export type FoundCertification = Omit<ImportedCertification, "statut">;
+export interface FoundCertification extends Omit<
+  ImportedCertification,
+  "statut" | "certificateurs"
+> {
+  certificateurs: Certificateur[];
+}
 
 /** `certificationCount` compte toutes les fiches trouvées, au-delà de celles rendues. */
 export interface CertificationSearchResult {

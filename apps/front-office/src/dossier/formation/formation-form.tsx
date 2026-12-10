@@ -8,7 +8,6 @@ import {
   FormSectionTitle,
 } from "@etape/ui/components/form-section";
 import { Input } from "@etape/ui/components/input";
-import { InputGroup, InputGroupAddon, InputGroupInput } from "@etape/ui/components/input-group";
 import { StatusRegion } from "@etape/ui/components/status-region";
 
 import { CharacterCountField } from "../components/character-count-field";
@@ -16,12 +15,13 @@ import { DateField } from "../components/date-field";
 import { SectionCounter } from "../components/section-counter";
 import { VoletErrorsAlert } from "../components/volet-errors-alert";
 import { VoletNotice } from "../components/volet-notice";
+import { DocumentObligatoireField } from "../documents/components/document-obligatoire-field";
 import { LONGUEUR_MAX_TEXTE } from "../domain/longueur-max-texte";
 import type { VoletNoticeContent } from "../domain/volets";
 import { useDossierVolets } from "../hooks/use-dossier-volets";
 import { useErrorsAlert } from "../hooks/use-errors-alert";
 import { CertificationViseeField } from "./components/certification-visee-field";
-import { DocumentFormationField } from "./components/document-formation-field";
+import { HeuresField } from "./components/heures-field";
 import {
   computeDateDebutFormationCalendar,
   computeDateFinFormationCalendar,
@@ -36,9 +36,6 @@ import {
 } from "./schema";
 
 const DATE_DESCRIPTION = "Format : JJ/MM/AAAA";
-
-/** L'unité, écrite dans le champ, ne fait pas partie de son nom : on la redit au lecteur d'écran. */
-const HEURES_LABEL = <span className="sr-only"> (en heures)</span>;
 
 /** Ce que reçoit `FormationForm` : l'`id` du formulaire, l'encart du volet et la suite d'un envoi valide. */
 export interface FormationFormProps {
@@ -87,46 +84,16 @@ export function FormationForm({ formId, notice, onSubmitValid }: FormationFormPr
           <CertificationViseeField form={form} />
 
           <div className="grid gap-5 sm:grid-cols-2">
-            <FormField
+            <HeuresField
               name={FORMATION_FIELD.DUREE_FORMATION}
               control={form.control}
-              label={
-                <>
-                  {FORMATION_FIELD_LABEL.dureeFormation}
-                  {HEURES_LABEL}
-                </>
-              }
-              required
               description="Indiquée sur le programme"
-              render={({ field, attributes }) => (
-                <InputGroup>
-                  <InputGroupInput {...field} {...attributes} inputMode="numeric" />
-                  <InputGroupAddon align="inline-end" aria-hidden="true">
-                    heures
-                  </InputGroupAddon>
-                </InputGroup>
-              )}
             />
 
-            <FormField
+            <HeuresField
               name={FORMATION_FIELD.HEURES_PAR_SEMAINE}
               control={form.control}
-              label={
-                <>
-                  {FORMATION_FIELD_LABEL.heuresParSemaine}
-                  {HEURES_LABEL}
-                </>
-              }
-              required
               description="En moyenne"
-              render={({ field, attributes }) => (
-                <InputGroup>
-                  <InputGroupInput {...field} {...attributes} inputMode="numeric" />
-                  <InputGroupAddon align="inline-end" aria-hidden="true">
-                    heures
-                  </InputGroupAddon>
-                </InputGroup>
-              )}
             />
 
             <Controller
@@ -171,7 +138,7 @@ export function FormationForm({ formId, notice, onSubmitValid }: FormationFormPr
             />
           </div>
 
-          <DocumentFormationField document={DOCUMENTS_FORMATION.CALENDRIER} />
+          <DocumentObligatoireField document={DOCUMENTS_FORMATION.CALENDRIER} />
 
           <FormCheckboxGroup
             name={FORMATION_FIELD.MODALITES_FORMATION}
@@ -190,7 +157,7 @@ export function FormationForm({ formId, notice, onSubmitValid }: FormationFormPr
             maxLength={LONGUEUR_MAX_TEXTE}
           />
 
-          <DocumentFormationField document={DOCUMENTS_FORMATION.PROGRAMME} />
+          <DocumentObligatoireField document={DOCUMENTS_FORMATION.PROGRAMME} />
         </FormSection>
       </form>
     </>

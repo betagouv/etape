@@ -3,28 +3,36 @@ import { useForm, useWatch, type UseFormReturn } from "react-hook-form";
 
 import type { PieceJustificative } from "../../domain/piece-justificative";
 import type { SectionProgress, VoletProgress } from "../../domain/statut-volet";
-import { computeSectionProgress, computeVoletProgress } from "../../domain/volet-progress";
+import { listVoletErrors, type VoletError } from "../../domain/volet-errors";
+import {
+  computeSectionProgress,
+  computeVoletProgress,
+  listValidatedFields,
+} from "../../domain/volet-progress";
 import { VOLET_FORM_OPTIONS } from "../../volet-form-options";
 import {
   findDocumentsRequiredFields,
   formatDocumentsStatutChange,
 } from "../domain/document-obligatoire";
+import { createEmptyCurrentDocumentComplementaire } from "../domain/document-complementaire";
 import {
   DOCUMENTS_SECTION,
   documentsSchema,
-  type DocumentsFieldName,
+  type DocumentObligatoireFieldName,
   type DocumentsFormData,
   type DocumentsSection,
 } from "../schema";
 
-/** Ce que renvoie `useDocumentsForm` : le formulaire, l'avancement du volet et de ses sections, et l'annonce d'un changement de statut. */
+/** Ce que renvoie `useDocumentsForm` : le formulaire, l'avancement du volet et de ses sections, ses erreurs et l'annonce d'un changement de statut. */
 export interface UseDocumentsFormResult {
   form: UseFormReturn<DocumentsFormData>;
   progress: VoletProgress;
   sections: Record<DocumentsSection, SectionProgress>;
+  /** Pour le résumé d'erreurs : le nom d'un document complémentaire en cours de saisie. */
+  voletErrors: VoletError[];
   /** Le statut du volet après que `field` reçoit `pieces`, s'il change : « Mes documents : 2 documents restants à déposer. » */
   describeStatutChange: (
-    field: DocumentsFieldName,
+    field: DocumentObligatoireFieldName,
     pieces: readonly PieceJustificative[],
   ) => string;
 }
@@ -42,13 +50,17 @@ export function useDocumentsForm(): UseDocumentsFormResult {
       programmeFormation: [],
       calendrierFormation: [],
       devisFormation: [],
+      currentDocumentComplementaire: createEmptyCurrentDocumentComplementaire(),
+      hasCurrentDocumentComplementaire: false,
+      currentDocumentComplementaireId: null,
+      documentsComplementaires: [],
     },
   });
   const { errors } = form.formState;
   const requiredFields = useWatch({ control: form.control, compute: findDocumentsRequiredFields });
 
   const describeStatutChange = (
-    field: DocumentsFieldName,
+    field: DocumentObligatoireFieldName,
     pieces: readonly PieceJustificative[],
   ): string => {
     const before = form.getValues();
@@ -64,7 +76,13 @@ export function useDocumentsForm(): UseDocumentsFormResult {
         DOCUMENTS_SECTION.OBLIGATOIRES,
         errors,
       ),
+      [DOCUMENTS_SECTION.COMPLEMENTAIRES]: computeSectionProgress(
+        requiredFields,
+        DOCUMENTS_SECTION.COMPLEMENTAIRES,
+        errors,
+      ),
     },
+    voletErrors: listVoletErrors(listValidatedFields(requiredFields), errors),
     describeStatutChange,
   };
 }

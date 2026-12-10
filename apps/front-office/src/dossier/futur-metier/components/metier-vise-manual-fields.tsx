@@ -5,7 +5,7 @@ import { Button } from "@etape/ui/components/button";
 import { FormField } from "@etape/ui/components/form-field";
 import { Input } from "@etape/ui/components/input";
 
-import { formatCodeRome } from "../domain/format-code-rome";
+import { formatCode } from "../../domain/format-code";
 import { FUTUR_METIER_FIELD, FUTUR_METIER_FIELD_LABEL, type FuturMetierFormData } from "../schema";
 
 /** Ce que reçoit `MetierViseManualFields` : le contrôle du formulaire et le retour à la recherche. */
@@ -45,7 +45,7 @@ export function MetierViseManualFields({
               {...attributes}
               // Mis en forme à la sortie : réécrire la saisie à chaque frappe renverrait le curseur en fin de champ.
               onBlur={() => {
-                field.onChange(formatCodeRome(field.value));
+                field.onChange(formatCode(field.value));
                 field.onBlur();
               }}
             />

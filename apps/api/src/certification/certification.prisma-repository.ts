@@ -1,18 +1,17 @@
 import { Injectable } from "@nestjs/common";
 import { z } from "zod";
 
-import { escapeLikePattern } from "../common/like-pattern.js";
 import { PrismaService } from "../database/prisma.service.js";
 import type { Prisma } from "../generated/prisma/client.ts";
 import { CertificationRepository } from "./certification.repository.js";
 import {
   REPERTOIRE_CERTIFICATION,
+  type CertificationSearchFilter,
   type CertificationSearchResult,
   type ImportedCertification,
-  type StatutCertification,
 } from "./certification.types.js";
 
-// Un import écrit 30 000 fiches et 43 000 certificateurs : les 5 s par défaut de Prisma sont pensées pour une requête d'écran.
+// Un import écrit 31 000 fiches et 68 000 certificateurs : les 5 s par défaut de Prisma sont pensées pour une requête d'écran.
 const TRANSACTION_TIMEOUT_MS = 120_000;
 
 // `$queryRaw` ne type pas ce qu'il rend : chaque ligne est vérifiée avant d'entrer dans le module.
@@ -23,7 +22,7 @@ const certificationRowsSchema = z.array(
     intitule: z.string(),
     abrege: z.string().nullable(),
     niveau: z.int().nullable(),
-    certificateurs: z.array(z.object({ siret: z.string(), nom: z.string() })),
+    certificateurs: z.array(z.object({ siret: z.string().nullable(), nom: z.string() })),
     certificationCount: z.int(),
   }),
 );
@@ -51,38 +50,39 @@ export class PrismaCertificationRepository extends CertificationRepository {
 
   async searchCertifications(
     words: string[],
-    statut: StatutCertification,
+    { statut, isCertificateurInactif }: CertificationSearchFilter,
     limit: number,
   ): Promise<CertificationSearchResult> {
-    const patterns = words.map(escapeLikePattern);
-    const [firstPattern = ""] = patterns;
+    const [firstWord = ""] = words;
 
-    // SQL brut : Prisma ne sait pas appeler `unaccent`. Les noms des certificateurs entrent dans le
-    // texte cherché : 908 fiches actives partagent leur intitulé, seul l'organisme les distingue.
-    // L'abrégé précède l'intitulé, comme à l'écran (« BP Boulanger »), pour le tri.
+    // SQL brut : Prisma ne sait pas appeler `unaccent`. L'abrégé précède l'intitulé, comme à l'écran
+    // (« BP Boulanger »), pour la recherche et pour le tri. Les jokers de `like` sont échappés après
+    // `unaccent`, qui rend « ％ » en « % » : échappé avant, il redeviendrait un joker.
     const result = await this.client.$queryRaw`
       select certification.numero_fiche as "numeroFiche",
              certification.repertoire::text as repertoire,
              certification.intitule, certification.abrege,
              certification.niveau::int as niveau,
-             coalesce(certificateurs.liste, '[]'::jsonb) as certificateurs,
+             certificateurs.list as certificateurs,
              count(*) over ()::int as "certificationCount"
       from certification
-      left join lateral (
-        select jsonb_agg(jsonb_build_object('siret', siret, 'nom', nom) order by nom) as liste,
-               string_agg(nom, ' ') as noms
+      join lateral (
+        select jsonb_agg(jsonb_build_object('siret', siret, 'nom', nom) order by nom) as list
         from certificateur
         where certificateur.certification_id = certification.id
-      ) as certificateurs on true
+          and certificateur.is_inactif = ${isCertificateurInactif}
+      ) as certificateurs on certificateurs.list is not null
       where certification.statut = ${statut}::"StatutCertification"
         and lower(unaccent(concat_ws(' ', certification.numero_fiche, certification.abrege,
-                                     certification.intitule, certificateurs.noms)))
+                                     certification.intitule)))
             like all (
-              select '%' || lower(unaccent(pattern)) || '%'
-              from unnest(${patterns}::text[]) as pattern
+              select '%' || regexp_replace(lower(unaccent(word)), '([\\\\%_])', '\\\\\\1', 'g')
+                         || '%'
+              from unnest(${words}::text[]) as word
             )
       order by lower(unaccent(concat_ws(' ', certification.abrege, certification.intitule)))
-                 like lower(unaccent(${firstPattern})) || '%' desc,
+                 like regexp_replace(lower(unaccent(${firstWord})), '([\\\\%_])', '\\\\\\1', 'g')
+                      || '%' desc,
                lower(unaccent(concat_ws(' ', certification.abrege, certification.intitule))),
                certification.numero_fiche
       limit ${limit}
@@ -108,6 +108,14 @@ export class PrismaCertificationRepository extends CertificationRepository {
     return (await this.client.certification.findFirst({ select: { id: true } })) !== null;
   }
 
+  countCertifications(): Promise<number> {
+    return this.client.certification.count();
+  }
+
+  countCertificateurs(): Promise<number> {
+    return this.client.certificateur.count();
+  }
+
   async saveCertifications(certifications: ImportedCertification[]): Promise<void> {
     const rows = JSON.stringify(
       certifications.map(({ numeroFiche, repertoire, intitule, abrege, niveau, statut }) => ({
@@ -124,9 +132,9 @@ export class PrismaCertificationRepository extends CertificationRepository {
     // touche que les lignes qui changent : `updated_at` date leur dernière modification réelle.
     await this.client.$executeRaw`
       insert into certification (numero_fiche, repertoire, intitule, abrege, niveau, statut)
-      select ligne."numeroFiche", ligne.repertoire::"RepertoireCertification", ligne.intitule,
-             ligne.abrege, ligne.niveau, ligne.statut::"StatutCertification"
-      from jsonb_to_recordset(${rows}::jsonb) as ligne(
+      select row."numeroFiche", row.repertoire::"RepertoireCertification", row.intitule,
+             row.abrege, row.niveau, row.statut::"StatutCertification"
+      from jsonb_to_recordset(${rows}::jsonb) as row(
         "numeroFiche" text, repertoire text, intitule text, abrege text, niveau smallint, statut text
       )
       on conflict (numero_fiche) do update set
@@ -147,32 +155,33 @@ export class PrismaCertificationRepository extends CertificationRepository {
   async saveCertificateurs(certifications: ImportedCertification[]): Promise<void> {
     // SQL brut, comme `saveCertifications`.
     await this.client.$executeRaw`
-      insert into certificateur (certification_id, siret, nom)
-      select certification.id, ligne.siret, ligne.nom
-      from jsonb_to_recordset(${toCertificateurRows(certifications)}::jsonb) as ligne(
-        "numeroFiche" text, siret text, nom text
+      insert into certificateur (certification_id, siret, nom, is_inactif)
+      select certification.id, row.siret, row.nom, row."isInactif"
+      from jsonb_to_recordset(${toCertificateurRows(certifications)}::jsonb) as row(
+        "numeroFiche" text, siret text, nom text, "isInactif" boolean
       )
-      join certification on certification.numero_fiche = ligne."numeroFiche"
-      on conflict (certification_id, siret) do update set
-        nom        = excluded.nom,
+      join certification on certification.numero_fiche = row."numeroFiche"
+      on conflict (certification_id, siret, nom) do update set
+        is_inactif = excluded.is_inactif,
         updated_at = now()
-      where certificateur.nom is distinct from excluded.nom
+      where certificateur.is_inactif is distinct from excluded.is_inactif
     `;
   }
 
   async deleteCertificateursExcept(certifications: ImportedCertification[]): Promise<void> {
     const numerosFiche = certifications.map(({ numeroFiche }) => numeroFiche);
 
-    // SQL brut : une suppression par couple (fiche, SIRET) absent, que Prisma n'exprime pas en une requête.
+    // SQL brut : une suppression par certificateur absent, que Prisma n'exprime pas en une requête.
+    // `coalesce` : avec un SIRET nul, `not in` ne retirerait jamais la ligne.
     await this.client.$executeRaw`
       delete from certificateur
       using certification
       where certification.id = certificateur.certification_id
         and certification.numero_fiche = any(${numerosFiche}::text[])
-        and (certification.numero_fiche, certificateur.siret) not in (
-          select ligne."numeroFiche", ligne.siret
-          from jsonb_to_recordset(${toCertificateurRows(certifications)}::jsonb) as ligne(
-            "numeroFiche" text, siret text
+        and (certification.numero_fiche, coalesce(certificateur.siret, ''), certificateur.nom) not in (
+          select row."numeroFiche", coalesce(row.siret, ''), row.nom
+          from jsonb_to_recordset(${toCertificateurRows(certifications)}::jsonb) as row(
+            "numeroFiche" text, siret text, nom text
           )
         )
     `;
@@ -182,7 +191,7 @@ export class PrismaCertificationRepository extends CertificationRepository {
 function toCertificateurRows(certifications: ImportedCertification[]): string {
   return JSON.stringify(
     certifications.flatMap(({ numeroFiche, certificateurs }) =>
-      certificateurs.map(({ siret, nom }) => ({ numeroFiche, siret, nom })),
+      certificateurs.map(({ siret, nom, isInactif }) => ({ numeroFiche, siret, nom, isInactif })),
     ),
   );
 }

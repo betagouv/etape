@@ -50,6 +50,7 @@ function ModalitesTestForm({ description, onSubmit }: ModalitesFormProps = {}) {
     resolver: zodResolver(schema),
     defaultValues: { modalites: [] },
     mode: "onBlur",
+    reValidateMode: "onBlur",
     shouldFocusError: false,
   });
 
@@ -171,6 +172,20 @@ describe("FormCheckboxGroup", () => {
       });
     });
     expect(screen.getByText(ERROR)).toBeDefined();
+  });
+
+  it("donne le focus à la case cliquée, même quand le navigateur ne le fait pas", async () => {
+    render(<ModalitesTestForm />);
+    await submit();
+
+    // Comme Safari et Firefox macOS, jsdom ne donne pas le focus à un bouton cliqué.
+    fireEvent.click(getCheckbox("À distance"));
+    expect(document.activeElement).toBe(getCheckbox("À distance"));
+
+    await act(async () => {
+      screen.getByRole("button", { name: "Valider" }).focus();
+    });
+    expect(screen.queryByText(ERROR)).toBeNull();
   });
 
   it("passe à la première case le focus posé sur le groupe par le lien du résumé d'erreurs", () => {
