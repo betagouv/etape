@@ -1,6 +1,7 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm, type UseFormReturn } from "react-hook-form";
 
+import { createDemarchesValues } from "../../domain/demarche";
 import type { SectionProgress } from "../../domain/statut-volet";
 import { VOLET_ID } from "../../domain/volet-id";
 import { computeSectionProgress } from "../../domain/volet-progress";
@@ -35,15 +36,7 @@ export function useProjetForm(): UseProjetFormResult {
       competencesAcquises: "",
       competencesAAcquerir: "",
       demarcheConstruction: undefined,
-      currentDemarche: {
-        typeDemarche: undefined,
-        precisionTypeDemarche: "",
-        apportDemarche: "",
-        piecesJustificatives: [],
-      },
-      hasCurrentDemarche: true,
-      currentDemarcheId: null,
-      demarches: [],
+      ...createDemarchesValues(),
     },
   });
 
