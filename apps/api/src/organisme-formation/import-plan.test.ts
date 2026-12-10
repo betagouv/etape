@@ -300,4 +300,33 @@ describe("buildImportPlan : changement de numéro", () => {
     expect(plan.renumbered).toEqual([]);
     expect(plan.retireIds).toEqual(["id-controle", "id-forma-lyon"]);
   });
+
+  it.each([
+    { order: "cité seul d'abord", isReversed: false },
+    { order: "cité seul ensuite", isReversed: true },
+  ])(
+    "crée et retire, dans le doute, quand un ancien numéro est cité seul par un organisme et avec un autre par un second ($order)",
+    ({ isReversed }) => {
+      const listed = [
+        RENUMBERED,
+        {
+          ...RENUMBERED,
+          numeroDeclarationActivite: "93130000021",
+          previousNumerosDeclarationActivite: [
+            CONTROLE.numeroDeclarationActivite,
+            FORMA_LYON.numeroDeclarationActivite,
+          ],
+        },
+      ];
+
+      const plan = buildImportPlan(
+        [STORED_CONTROLE, STORED_FORMA_LYON],
+        isReversed ? listed.toReversed() : listed,
+      );
+
+      expect(plan.renumbered).toEqual([]);
+      expect(plan.retireIds).toEqual(["id-controle", "id-forma-lyon"]);
+      expect(plan.changements).toEqual([]);
+    },
+  );
 });

@@ -72,24 +72,27 @@ function findRenumbered(
   imported: ImportedOrganismeFormation[],
 ): Map<string, StoredOrganismeFormation> {
   const candidates = new Map<string, { known: StoredOrganismeFormation; numeros: string[] }>();
+  const ambiguousNumeros = new Set<string>();
   for (const listed of imported) {
     if (storedByNumero.has(listed.numeroDeclarationActivite)) continue;
 
     const gone = listed.previousNumerosDeclarationActivite
       .filter((numero) => !importedNumeros.has(numero))
       .flatMap((numero) => storedByNumero.get(numero) ?? []);
-    const [known] = gone;
-    if (!known || gone.length > 1) continue;
-
-    const candidate = candidates.get(known.id) ?? { known, numeros: [] };
-    candidate.numeros.push(listed.numeroDeclarationActivite);
-    candidates.set(known.id, candidate);
+    for (const known of gone) {
+      const candidate = candidates.get(known.id) ?? { known, numeros: [] };
+      candidate.numeros.push(listed.numeroDeclarationActivite);
+      candidates.set(known.id, candidate);
+    }
+    if (gone.length > 1) ambiguousNumeros.add(listed.numeroDeclarationActivite);
   }
 
   const renumbered = new Map<string, StoredOrganismeFormation>();
   for (const { known, numeros } of candidates.values()) {
     const [numero] = numeros;
-    if (numero !== undefined && numeros.length === 1) renumbered.set(numero, known);
+    if (numero !== undefined && numeros.length === 1 && !ambiguousNumeros.has(numero)) {
+      renumbered.set(numero, known);
+    }
   }
   return renumbered;
 }
