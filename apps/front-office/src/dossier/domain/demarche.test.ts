@@ -5,6 +5,7 @@ import {
   canCancelDemarche,
   createCurrentDemarche,
   createDemarche,
+  createDemarchesValues,
   DEMARCHE_FIELDS,
   EMPTY_CURRENT_DEMARCHE,
   findDemarcheFields,
@@ -242,6 +243,29 @@ describe("EMPTY_CURRENT_DEMARCHE", () => {
   it("est une saisie sans type, que le bouton de validation tient pour incomplète", () => {
     expect(EMPTY_CURRENT_DEMARCHE.typeDemarche).toBeUndefined();
     expect(isDemarcheFilled(EMPTY_CURRENT_DEMARCHE)).toBe(false);
+  });
+});
+
+describe("createDemarchesValues", () => {
+  it("ouvre la carte de saisie vide, sans démarche validée ni démarche modifiée", () => {
+    expect(createDemarchesValues()).toEqual({
+      currentDemarche: EMPTY_CURRENT_DEMARCHE,
+      hasCurrentDemarche: true,
+      currentDemarcheId: null,
+      demarches: [],
+    });
+  });
+
+  it("rend des tableaux neufs à chaque appel, que deux formulaires ne partagent pas", () => {
+    const first = createDemarchesValues();
+    const second = createDemarchesValues();
+    expect(first.demarches).not.toBe(second.demarches);
+    expect(first.currentDemarche.piecesJustificatives).not.toBe(
+      second.currentDemarche.piecesJustificatives,
+    );
+    expect(first.currentDemarche.piecesJustificatives).not.toBe(
+      EMPTY_CURRENT_DEMARCHE.piecesJustificatives,
+    );
   });
 });
 

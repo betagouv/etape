@@ -137,6 +137,16 @@ export interface DemarchesValues<TType extends string = string> {
   demarches: Demarche<TType>[];
 }
 
+/** Les démarches d'un volet à l'ouverture du formulaire : la carte de saisie ouverte et vide, aucune démarche. */
+export function createDemarchesValues(): DemarchesValues<never> {
+  return {
+    currentDemarche: { ...EMPTY_CURRENT_DEMARCHE, piecesJustificatives: [] },
+    hasCurrentDemarche: true,
+    currentDemarcheId: null,
+    demarches: [],
+  };
+}
+
 /** « Démarche 1 » : le titre de la carte, d'après le rang de la démarche dans la liste. */
 export function formatDemarcheLabel(index: number): string {
   return `Démarche ${index + 1}`;

@@ -1,6 +1,7 @@
 import { readFieldPath } from "@/lib/field-path";
-import { findFieldError, type FieldErrors } from "./field-error-announcement";
+import type { FieldErrors } from "./field-error-announcement";
 import type { SectionProgress, VoletProgress } from "./statut-volet";
+import { listVoletErrors } from "./volet-errors";
 
 /** Les champs qu'un volet demande au vu des réponses en cours, et ceux d'entre eux qui sont remplis. */
 export interface RequiredFields<TSection extends string = string, TName extends string = string> {
@@ -60,11 +61,6 @@ function countFilled(filledFields: readonly string[], fields: readonly string[])
   return fields.filter((name) => filledFields.includes(name)).length;
 }
 
-/** Nombre de champs qui portent une erreur. */
-function countInvalid(errors: FieldErrors, fields: readonly string[]): number {
-  return fields.filter((name) => findFieldError(errors, name) !== undefined).length;
-}
-
 /**
  * Avancement d'un volet : remplis et restants parmi les champs qu'il demande, en erreur parmi
  * ceux qu'il contrôle. Un champ facultatif mal rempli compte donc comme une erreur.
@@ -79,7 +75,7 @@ export function computeVoletProgress(
     requiredFieldCount: allFields.length,
     filledFieldCount,
     remainingFieldCount: allFields.length - filledFieldCount,
-    errorCount: countInvalid(errors, listValidatedFields(requiredFields)),
+    errorCount: listVoletErrors(listValidatedFields(requiredFields), errors).length,
   };
 }
 
@@ -92,6 +88,6 @@ export function computeSectionProgress<TSection extends string>(
   const fields = sectionFields[section];
   return {
     remainingFieldCount: fields.length - countFilled(filledFields, fields),
-    errorCount: countInvalid(errors, sectionValidatedFields[section]),
+    errorCount: listVoletErrors(sectionValidatedFields[section], errors).length,
   };
 }

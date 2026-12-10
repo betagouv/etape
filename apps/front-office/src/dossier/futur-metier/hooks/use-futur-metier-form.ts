@@ -1,6 +1,7 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm, type UseFormReturn } from "react-hook-form";
 
+import { createDemarchesValues } from "../../domain/demarche";
 import { ENTRY_MODE } from "../../domain/entry-mode";
 import type { SectionProgress } from "../../domain/statut-volet";
 import { VOLET_ID } from "../../domain/volet-id";
@@ -40,15 +41,7 @@ export function useFuturMetierForm(): UseFuturMetierFormResult {
       conditionsEmploi: "",
       debouches: "",
       demarcheDecouverte: undefined,
-      currentDemarche: {
-        typeDemarche: undefined,
-        precisionTypeDemarche: "",
-        apportDemarche: "",
-        piecesJustificatives: [],
-      },
-      hasCurrentDemarche: true,
-      currentDemarcheId: null,
-      demarches: [],
+      ...createDemarchesValues(),
       zoneRechercheEmploi: "",
       demenagement: undefined,
       contactEmployeurs: undefined,
