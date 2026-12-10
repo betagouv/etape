@@ -168,7 +168,7 @@ describe("usePiecesJustificatives", () => {
     );
     const { result, rerender } = renderHook(
       ({ pieces }: { pieces: readonly PieceJustificative[] }) =>
-        usePiecesJustificatives(pieces, onChange, describeChange),
+        usePiecesJustificatives(pieces, onChange, { describeChange }),
       { initialProps: { pieces: [] as readonly PieceJustificative[] } },
     );
 
@@ -183,10 +183,31 @@ describe("usePiecesJustificatives", () => {
     );
   });
 
+  it("confie à l'écran le retrait du dernier fichier, sans ouvrir la confirmation de la ligne", () => {
+    const onChange = vi.fn<(pieces: PieceJustificative[]) => void>();
+    const onLastPieceRemove = vi.fn<(piece: PieceJustificative) => void>();
+    const { result, rerender } = renderHook(
+      ({ pieces }: { pieces: readonly PieceJustificative[] }) =>
+        usePiecesJustificatives(pieces, onChange, { onLastPieceRemove }),
+      { initialProps: { pieces: [ATTESTATION] as readonly PieceJustificative[] } },
+    );
+
+    act(() => result.current.askRemoval(ATTESTATION));
+    expect(onLastPieceRemove).toHaveBeenCalledExactlyOnceWith(ATTESTATION);
+    expect(result.current.pendingRemovalId).toBeNull();
+    expect(onChange).not.toHaveBeenCalled();
+
+    const compteRendu = { ...ATTESTATION, id: "compte-rendu" };
+    rerender({ pieces: [ATTESTATION, compteRendu] });
+    act(() => result.current.askRemoval(compteRendu));
+    expect(onLastPieceRemove).toHaveBeenCalledOnce();
+    expect(result.current.pendingRemovalId).toBe("compte-rendu");
+  });
+
   it("n'ajoute rien à l'annonce d'un ajout entièrement refusé", () => {
     const onChange = vi.fn<(pieces: PieceJustificative[]) => void>();
     const describeChange = vi.fn(() => "Mes documents : complet.");
-    const { result } = renderHook(() => usePiecesJustificatives([], onChange, describeChange));
+    const { result } = renderHook(() => usePiecesJustificatives([], onChange, { describeChange }));
 
     act(() => result.current.addFichiers([createFichier("photo.heic", MO)]));
 

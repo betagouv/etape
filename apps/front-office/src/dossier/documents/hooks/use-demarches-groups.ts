@@ -1,6 +1,8 @@
 import { useWatch, type UseFormReturn } from "react-hook-form";
 
-import { replaceDemarche, type DemarchesValues } from "../../domain/demarche";
+import { replaceById } from "@/lib/list-by-id";
+
+import type { DemarchesValues } from "../../domain/demarche";
 import { applyPiecesChange, type PieceJustificative } from "../../domain/piece-justificative";
 import { VOLET_ID } from "../../domain/volet-id";
 import {
@@ -28,7 +30,7 @@ import {
 } from "../domain/document-demarche";
 
 /** Ce que renvoie `useDocumentsDemarches` : ce que « Mes documents » montre des démarches d'un volet, et l'écriture de leurs pièces. */
-export interface UseDocumentsDemarchesResult {
+interface UseDocumentsDemarchesResult {
   display: DemarchesDisplay;
   documents: readonly DocumentDemarche[];
   /** Les pièces d'une démarche, écrites dans le formulaire de son volet. */
@@ -40,10 +42,7 @@ export interface UseDocumentsDemarchesResult {
  * formulaire du volet : un fichier déposé d'un côté se retrouve de l'autre, et un document
  * disparaît avec sa démarche.
  */
-export function useDocumentsDemarches<
-  TFieldValues extends DemarchesValues<TType>,
-  TType extends string,
->(
+function useDocumentsDemarches<TFieldValues extends DemarchesValues<TType>, TType extends string>(
   form: UseFormReturn<TFieldValues>,
   binding: DemarchesBinding<TFieldValues, TType>,
   texts: DemarchesTexts<TType>,
@@ -59,7 +58,7 @@ export function useDocumentsDemarches<
     const demarche = values.demarches.find(({ id }) => id === demarcheId);
     if (!demarche) return;
     binding.setDemarches(
-      replaceDemarche(values.demarches, { ...demarche, piecesJustificatives: pieces }),
+      replaceById(values.demarches, { ...demarche, piecesJustificatives: pieces }),
     );
     // Sans cela, « Valider » remettrait dans la démarche les pièces de sa saisie ; celles que la
     // saisie a gagnées sans être validées y restent.

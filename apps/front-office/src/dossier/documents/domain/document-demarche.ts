@@ -1,3 +1,5 @@
+import { quote } from "@/lib/quote";
+
 import { findDemarcheIntitule, type Demarche } from "../../domain/demarche";
 import { isOui, type OuiNon } from "../../domain/oui-non";
 import { VOLET_ID } from "../../domain/volet-id";
@@ -62,5 +64,5 @@ export const EMPTY_DEMARCHES_TEXT =
 
 /** La suite du texte vide, qui nomme le volet où valider une démarche. */
 export function formatEmptyDemarchesHint(voletLabel: string): string {
-  return `Dès qu’une démarche est validée dans la section «\u00a0${voletLabel}\u00a0», elle apparaît ici et vous pouvez y ajouter vos justificatifs.`;
+  return `Dès qu’une démarche est validée dans la section ${quote(voletLabel)}, elle apparaît ici et vous pouvez y ajouter vos justificatifs.`;
 }

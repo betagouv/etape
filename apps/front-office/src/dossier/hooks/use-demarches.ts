@@ -9,6 +9,8 @@ import {
 import { useAnnouncement } from "@etape/ui/hooks/use-announcement";
 import { formatOptionId } from "@etape/ui/lib/option-id";
 
+import { removeById, replaceById } from "@/lib/list-by-id";
+
 import {
   canAddDemarche,
   canCancelDemarche,
@@ -26,8 +28,6 @@ import {
   formatRemovalAnnouncement,
   isDemarcheFilled,
   isDemarcheStarted,
-  removeDemarche,
-  replaceDemarche,
   type CurrentDemarche,
   type Demarche,
   type DemarchesValues,
@@ -198,7 +198,7 @@ export function useDemarches<TFieldValues extends DemarchesValues<TType>, TType 
 
   /** Une démarche, par sa corbeille : les suivantes remontent d'un rang. */
   const removeOneDemarche = ({ demarche, index }: DemarcheRemovalItem<TType>): (() => void) => {
-    const remaining = removeDemarche(demarches, demarche.id);
+    const remaining = removeById(demarches, demarche.id);
     binding.setDemarches(remaining);
     // Sans démarche ni saisie ouverte, le « oui » n'aurait plus rien à montrer : la saisie se rouvre.
     if (remaining.length === 0 && !hasCurrentDemarche) binding.setHasCurrentDemarche(true);
@@ -256,7 +256,7 @@ export function useDemarches<TFieldValues extends DemarchesValues<TType>, TType 
       closeCurrentDemarche(focusAddButton);
       announce(formatDemarcheAnnouncement(currentDemarcheIndex));
     } else {
-      binding.setDemarches(replaceDemarche(values.demarches, demarche));
+      binding.setDemarches(replaceById(values.demarches, demarche));
       closeCurrentDemarche(focusEditButton(demarche.id));
       announce(formatEditAnnouncement(currentDemarcheIndex));
     }

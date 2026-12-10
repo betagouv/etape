@@ -7,9 +7,13 @@ import {
 } from "@etape/ui/components/form-section";
 import { Separator } from "@etape/ui/components/separator";
 
-import { PiecesJustificativesField } from "../../components/pieces-justificatives-field";
+import {
+  PiecesJustificativesField,
+  PiecesJustificativesHeader,
+} from "../../components/pieces-justificatives-field";
 import { VoletLink } from "../../components/volet-link";
 import { formatRemovalNotice } from "../../domain/piece-justificative";
+import { getStatutDocument } from "../../domain/statut-document";
 import { findVoletLabel } from "../../domain/volets-dossier";
 import {
   DEMARCHES_DISPLAY,
@@ -17,7 +21,7 @@ import {
   EMPTY_DEMARCHES_TEXT,
   formatEmptyDemarchesHint,
 } from "../domain/document-demarche";
-import { useDemarchesGroups, type DemarchesGroup } from "../hooks/use-documents-demarches";
+import { useDemarchesGroups, type DemarchesGroup } from "../hooks/use-demarches-groups";
 import { FacultatifTag } from "./facultatif-tag";
 
 /** Ce que reçoit `DemarchesGroupView` : les démarches d'un volet, telles que « Mes documents » les montre. */
@@ -31,7 +35,7 @@ function DemarchesGroupView({ group }: DemarchesGroupViewProps) {
 
   return (
     <div className="flex flex-col gap-3">
-      <FormSectionTitle size="subtitle" asChild>
+      <FormSectionTitle size="subtitle" variant="primary" asChild>
         <h4>{DEMARCHES_VOLET_TITLE[group.voletId]}</h4>
       </FormSectionTitle>
       {group.display === DEMARCHES_DISPLAY.EMPTY ? (
@@ -51,9 +55,15 @@ function DemarchesGroupView({ group }: DemarchesGroupViewProps) {
             key={demarche.id}
             pieces={demarche.piecesJustificatives}
             onChange={(pieces) => group.changePieces(demarche.id, pieces)}
-            labels={{ title, description, removalNotice: formatRemovalNotice(voletLabel) }}
+            labels={{ removalNotice: formatRemovalNotice(voletLabel) }}
             variant="card"
-          />
+          >
+            <PiecesJustificativesHeader
+              title={title}
+              description={description}
+              statut={getStatutDocument(false, demarche.piecesJustificatives.length)}
+            />
+          </PiecesJustificativesField>
         ))
       )}
     </div>

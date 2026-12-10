@@ -3,31 +3,28 @@ import type { ReactNode } from "react";
 import { act, cleanup, renderHook } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 
-import { DossierVoletsContext, type DossierVolets } from "../../dossier-volets-context";
+import { DossierVoletsContext } from "../../dossier-volets-context";
 import type { Demarche } from "../../domain/demarche";
 import { OUI_NON } from "../../domain/oui-non";
 import type { PieceJustificative } from "../../domain/piece-justificative";
 import { VOLET_ID } from "../../domain/volet-id";
 import { TYPE_DEMARCHE, type TypeDemarche } from "../../futur-metier/domain/type-demarche";
-import { useFuturMetierForm } from "../../futur-metier/hooks/use-futur-metier-form";
 import { FUTUR_METIER_FIELD } from "../../futur-metier/schema";
 import { useDossierVolets } from "../../hooks/use-dossier-volets";
-import { useProjetForm } from "../../projet/hooks/use-projet-form";
+import { useDossierVoletsValue } from "../../hooks/use-dossier-volets-value";
 import { PROJET_FIELD } from "../../projet/schema";
 import { DEMARCHES_DISPLAY } from "../domain/document-demarche";
-import { useDemarchesGroups } from "./use-documents-demarches";
+import { useDemarchesGroups } from "./use-demarches-groups";
 
 afterEach(cleanup);
 
-/** Les formulaires des deux volets, mis en contexte comme le fait `DossierScreen`. */
-function DossierVoletsProvider({ children }: { children: ReactNode }) {
-  const futurMetier = useFuturMetierForm();
-  const projet = useProjetForm();
-  return (
-    <DossierVoletsContext value={{ futurMetier, projet } as DossierVolets}>
-      {children}
-    </DossierVoletsContext>
-  );
+interface DossierVoletsProviderProps {
+  children: ReactNode;
+}
+
+/** Les formulaires des volets, mis en contexte comme le fait `DossierScreen`. */
+function DossierVoletsProvider({ children }: DossierVoletsProviderProps) {
+  return <DossierVoletsContext value={useDossierVoletsValue()}>{children}</DossierVoletsContext>;
 }
 
 function renderGroups() {

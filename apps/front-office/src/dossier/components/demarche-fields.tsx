@@ -15,7 +15,10 @@ import {
 import { LONGUEUR_MAX_TEXTE } from "../domain/longueur-max-texte";
 import type { DemarchesFieldNames } from "../hooks/use-demarches";
 import { CharacterCountField } from "./character-count-field";
-import { PiecesJustificativesField } from "./pieces-justificatives-field";
+import {
+  PiecesJustificativesField,
+  PiecesJustificativesHeader,
+} from "./pieces-justificatives-field";
 
 /** La surbrillance de la carte qui vient de s'ouvrir, jusqu'à ce que le focus la quitte (maquette 13). */
 export interface DemarcheFieldsHighlight {
@@ -97,14 +100,12 @@ export function DemarcheFields<TFieldValues extends FieldValues, TType extends s
           name={fields.piecesJustificatives}
           control={control}
           render={({ field }) => (
-            <PiecesJustificativesField
-              pieces={field.value}
-              onChange={field.onChange}
-              labels={{
-                title: DEMARCHE_FIELD_LABEL.piecesJustificatives,
-                description: PIECES_DEMARCHE_DESCRIPTION,
-              }}
-            />
+            <PiecesJustificativesField pieces={field.value} onChange={field.onChange}>
+              <PiecesJustificativesHeader
+                title={DEMARCHE_FIELD_LABEL.piecesJustificatives}
+                description={PIECES_DEMARCHE_DESCRIPTION}
+              />
+            </PiecesJustificativesField>
           )}
         />
       </div>
