@@ -6,7 +6,7 @@ import { FormField } from "@etape/ui/components/form-field";
 import { FormSelect } from "@etape/ui/components/form-select";
 import { Input } from "@etape/ui/components/input";
 
-import { formatNumeroFiche } from "../domain/format-numero-fiche";
+import { formatCode } from "../../domain/format-code";
 import { NIVEAU_CERTIFICATION_LABEL } from "../domain/niveau-certification";
 import { FORMATION_FIELD, FORMATION_FIELD_LABEL, type FormationFormData } from "../schema";
 
@@ -47,7 +47,7 @@ export function CertificationViseeManualFields({
               {...attributes}
               // Mis en forme à la sortie : réécrire la saisie à chaque frappe renverrait le curseur en fin de champ.
               onBlur={() => {
-                field.onChange(formatNumeroFiche(field.value));
+                field.onChange(formatCode(field.value));
                 field.onBlur();
               }}
             />

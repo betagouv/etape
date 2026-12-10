@@ -2,6 +2,7 @@ import { CertificationSchema } from "@etape/api-contract";
 import { z } from "zod";
 
 import { ENTRY_MODE, type EntryMode } from "../domain/entry-mode";
+import { formatCode } from "../domain/format-code";
 import { requireFilled } from "../domain/require-filled";
 import { LONGUEUR_MAX_TEXTE, LONGUEUR_MAX_TEXTE_MESSAGE } from "../domain/longueur-max-texte";
 import {
@@ -12,7 +13,6 @@ import {
   isDateFinFormationAfterHorizon,
   isDateFormationInPast,
 } from "./domain/dates-formation";
-import { formatNumeroFiche } from "./domain/format-numero-fiche";
 import { HEURES_PAR_SEMAINE_MAX, parseHeures } from "./domain/heures-formation";
 import { MODALITE_FORMATION } from "./domain/modalite-formation";
 import { NIVEAU_CERTIFICATION } from "./domain/niveau-certification";
@@ -71,7 +71,7 @@ const baseFormationSchema = z.object({
   certificationVisee: CertificationSchema.nullable(),
   intituleCertificationVisee: z.string().trim(),
   // Le champ n'est mis en forme qu'à sa sortie : un envoi par Entrée arrive avec la saisie brute.
-  numeroFiche: z.string().transform(formatNumeroFiche),
+  numeroFiche: z.string().transform(formatCode),
   niveauCertification: z.enum(NIVEAU_CERTIFICATION).optional(),
   dureeFormation: heuresSchema("Veuillez indiquer la durée totale de la formation.", "400"),
   heuresParSemaine: heuresSchema("Veuillez indiquer le nombre d’heures par semaine.", "35").refine(
