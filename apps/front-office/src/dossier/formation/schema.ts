@@ -2,10 +2,10 @@ import { CertificationSchema, OrganismeFormationSchema } from "@etape/api-contra
 import { z } from "zod";
 
 import { ENTRY_MODE, type EntryMode } from "../domain/entry-mode";
-import { TELEPHONE_MESSAGE, TELEPHONE_PATTERN } from "../domain/format-telephone";
 import { requireFilled } from "../domain/require-filled";
 import { LONGUEUR_MAX_TEXTE, LONGUEUR_MAX_TEXTE_MESSAGE } from "../domain/longueur-max-texte";
 import { isSiretComplete, SIRET_MESSAGE } from "../domain/validate-siret";
+import { TELEPHONE_MESSAGE, TELEPHONE_PATTERN } from "../domain/validate-telephone";
 import { dateFormationSchema } from "./date-formation-schema";
 import {
   HORIZON_DATE_DEBUT_FORMATION_ANNEES,

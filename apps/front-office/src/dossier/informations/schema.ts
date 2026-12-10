@@ -6,7 +6,7 @@ import {
   isAgeMaximumRespected,
   isAgeMinimumRespected,
 } from "./domain/date-naissance";
-import { TELEPHONE_MESSAGE, TELEPHONE_PATTERN } from "../domain/format-telephone";
+import { TELEPHONE_MESSAGE, TELEPHONE_PATTERN } from "../domain/validate-telephone";
 import { isCleNirValid, NIR_PATTERN } from "./domain/validate-nir";
 
 /** Les civilités proposées. */

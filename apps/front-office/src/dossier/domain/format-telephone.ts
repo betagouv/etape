@@ -12,12 +12,6 @@ export function isTelephoneDigit(char: string): boolean {
   return /\d/.test(char);
 }
 
-/** Dix chiffres groupés par deux, tels que `formatTelephone` les rend. */
-export const TELEPHONE_PATTERN = /^\d{2}( \d{2}){4}$/;
-
-/** Le message du contrôle, le même pour tous les téléphones du dossier. */
-export const TELEPHONE_MESSAGE = "Le numéro doit comporter 10 chiffres.";
-
 /** Format national à deux chiffres par groupe ; le préfixe `+33` redevient `0`. */
 export function formatTelephone(value: string): string {
   if (INCOMPLETE_PLUS_PREFIX.test(value)) return value.replace(/\s/g, "");
