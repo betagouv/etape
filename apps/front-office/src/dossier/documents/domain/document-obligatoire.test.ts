@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest";
 
-import { DOCUMENTS_SECTION } from "../schema";
+import { DOCUMENTS_FIELD, DOCUMENTS_SECTION } from "../schema";
 import {
+  DOCUMENT_OBLIGATOIRE_BY_FIELD,
   DOCUMENTS_OBLIGATOIRES,
   findDocumentsRequiredFields,
+  formatDocumentObligatoireRemovalNotice,
   formatDocumentsStatutChange,
 } from "./document-obligatoire";
 
@@ -18,6 +20,27 @@ describe("DOCUMENTS_OBLIGATOIRES", () => {
       "Calendrier de la formation",
       "Devis de la formation",
     ]);
+  });
+});
+
+describe("formatDocumentObligatoireRemovalNotice", () => {
+  it("nomme « Ma formation » pour le programme et le calendrier, qui s’y déposent aussi", () => {
+    for (const field of [
+      DOCUMENTS_FIELD.PROGRAMME_FORMATION,
+      DOCUMENTS_FIELD.CALENDRIER_FORMATION,
+    ]) {
+      expect(formatDocumentObligatoireRemovalNotice(DOCUMENT_OBLIGATOIRE_BY_FIELD[field])).toBe(
+        "Il sera aussi retiré de «\u00a0Ma formation\u00a0».",
+      );
+    }
+  });
+
+  it("n’ajoute rien pour le devis, qui ne se dépose qu’ici", () => {
+    expect(
+      formatDocumentObligatoireRemovalNotice(
+        DOCUMENT_OBLIGATOIRE_BY_FIELD[DOCUMENTS_FIELD.DEVIS_FORMATION],
+      ),
+    ).toBeUndefined();
   });
 });
 

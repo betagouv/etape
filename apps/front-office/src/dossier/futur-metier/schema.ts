@@ -18,7 +18,7 @@ import { ENTRY_MODE, type EntryMode } from "../domain/entry-mode";
 import { findFieldsAfterOui, OUI_NON } from "../domain/oui-non";
 import { requireFilled } from "../domain/require-filled";
 import { LONGUEUR_MAX_TEXTE, LONGUEUR_MAX_TEXTE_MESSAGE } from "../domain/longueur-max-texte";
-import { formatCodeRome } from "./domain/format-code-rome";
+import { formatCode } from "../domain/format-code";
 import { TYPE_DEMARCHE } from "./domain/type-demarche";
 
 const CODE_ROME_PATTERN = /^[A-Z]\d{4}$/;
@@ -48,7 +48,7 @@ const baseFuturMetierSchema = z.object({
   metierVise: AppellationRomeSchema.nullable(),
   intituleMetierVise: z.string().trim(),
   // Le champ n'est mis en forme qu'à sa sortie : un envoi par Entrée arrive avec la saisie brute.
-  codeRome: z.string().transform(formatCodeRome),
+  codeRome: z.string().transform(formatCode),
   specialisation: z.string().trim(),
   quotidienMetier: z
     .string()

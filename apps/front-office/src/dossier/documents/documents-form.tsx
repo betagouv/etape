@@ -1,5 +1,3 @@
-import { Controller } from "react-hook-form";
-
 import {
   FormSection,
   FormSectionHeader,
@@ -7,18 +5,14 @@ import {
 } from "@etape/ui/components/form-section";
 import { Separator } from "@etape/ui/components/separator";
 
-import {
-  PiecesJustificativesField,
-  PiecesJustificativesHeader,
-} from "../components/pieces-justificatives-field";
 import { SectionCounter } from "../components/section-counter";
 import { VoletErrorsAlert } from "../components/volet-errors-alert";
 import { VoletNotice } from "../components/volet-notice";
-import { getStatutDocument } from "../domain/statut-document";
 import { PROGRESS_UNIT } from "../domain/statut-volet";
 import type { VoletNoticeContent } from "../domain/volets";
 import { useDossierVolets } from "../hooks/use-dossier-volets";
 import { useErrorsAlert } from "../hooks/use-errors-alert";
+import { DocumentObligatoireField } from "./components/document-obligatoire-field";
 import { DocumentsComplementaires } from "./components/documents-complementaires";
 import { DocumentsDemarches } from "./components/documents-demarches";
 import { DOCUMENTS_OBLIGATOIRES } from "./domain/document-obligatoire";
@@ -33,7 +27,7 @@ export interface DocumentsFormProps {
 
 /** Le volet « Mes documents » : les documents obligatoires, puis les justificatifs des démarches et les documents complémentaires. */
 export function DocumentsForm({ formId, notice, onSubmitValid }: DocumentsFormProps) {
-  const { form, sections, voletErrors, describeStatutChange } = useDossierVolets().documents;
+  const { form, sections, voletErrors } = useDossierVolets().documents;
   const { submitCount } = form.formState;
   const { ref: errorsAlertRef, errors: submittedErrors } = useErrorsAlert(submitCount, voletErrors);
 
@@ -57,28 +51,8 @@ export function DocumentsForm({ formId, notice, onSubmitValid }: DocumentsFormPr
             />
           </FormSectionHeader>
 
-          {DOCUMENTS_OBLIGATOIRES.map(({ field: name, title, description, dropLabel }) => (
-            <Controller
-              key={name}
-              name={name}
-              control={form.control}
-              render={({ field }) => (
-                <PiecesJustificativesField
-                  pieces={field.value}
-                  onChange={field.onChange}
-                  labels={{ dropLabel }}
-                  variant="card"
-                  options={{ describeChange: (pieces) => describeStatutChange(name, pieces) }}
-                >
-                  <PiecesJustificativesHeader
-                    title={title}
-                    description={description}
-                    isRequired
-                    statut={getStatutDocument(true, field.value.length)}
-                  />
-                </PiecesJustificativesField>
-              )}
-            />
+          {DOCUMENTS_OBLIGATOIRES.map((document) => (
+            <DocumentObligatoireField key={document.field} document={document} />
           ))}
         </FormSection>
 
