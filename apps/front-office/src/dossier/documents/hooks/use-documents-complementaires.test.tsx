@@ -231,9 +231,9 @@ describe("useDocumentsComplementaires", () => {
     seedDocuments(result);
     const [bac] = result.current.state.list.documents;
     if (!bac) throw new Error("document attendu");
-    const renommerBilan = document.createElement("button");
-    document.body.append(renommerBilan);
-    act(() => result.current.state.list.registerEditButton("bilan")(renommerBilan));
+    const editBilanButton = document.createElement("button");
+    document.body.append(editBilanButton);
+    act(() => result.current.state.list.registerEditButton("bilan")(editBilanButton));
 
     act(() => result.current.state.list.requestRemoval(bac));
     expect(result.current.state.removalDialog.removal?.kind).toBe(REMOVAL_KIND.DOCUMENT);
@@ -246,8 +246,8 @@ describe("useDocumentsComplementaires", () => {
     expect(state.removalDialog.isRemovalOpen).toBe(false);
     expect(state.list.documents.map(({ id }) => id)).toEqual(["bilan"]);
     expect(state.announcement).toBe("Document «\u00a0Diplôme du BAC\u00a0» supprimé.");
-    expect(document.activeElement).toBe(renommerBilan);
-    renommerBilan.remove();
+    expect(document.activeElement).toBe(editBilanButton);
+    editBilanButton.remove();
   });
 
   it("ne supprime rien quand on renonce, et rend le focus à la corbeille", () => {
@@ -255,17 +255,17 @@ describe("useDocumentsComplementaires", () => {
     seedDocuments(result);
     const [bac] = result.current.state.list.documents;
     if (!bac) throw new Error("document attendu");
-    const corbeille = document.createElement("button");
-    document.body.append(corbeille);
-    act(() => result.current.state.list.registerRemoveButton("bac")(corbeille));
+    const removeBacButton = document.createElement("button");
+    document.body.append(removeBacButton);
+    act(() => result.current.state.list.registerRemoveButton("bac")(removeBacButton));
 
     act(() => result.current.state.list.requestRemoval(bac));
     act(() => result.current.state.removalDialog.cancelRemoval());
     act(() => result.current.state.removalDialog.restoreFocusAfterRemoval());
 
     expect(result.current.state.list.documents).toHaveLength(2);
-    expect(document.activeElement).toBe(corbeille);
-    corbeille.remove();
+    expect(document.activeElement).toBe(removeBacButton);
+    removeBacButton.remove();
   });
 
   it("rend le focus au nom quand on supprime le seul document pendant une nouvelle saisie", async () => {

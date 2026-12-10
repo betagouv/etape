@@ -13,7 +13,7 @@ import {
 } from "../../components/pieces-justificatives-field";
 import { VoletLink } from "../../components/volet-link";
 import { formatRemovalNotice } from "../../domain/piece-justificative";
-import { STATUT_DOCUMENT } from "../../domain/statut-document";
+import { getStatutDocument } from "../../domain/statut-document";
 import { findVoletLabel } from "../../domain/volets-dossier";
 import {
   DEMARCHES_DISPLAY,
@@ -61,7 +61,7 @@ function DemarchesGroupView({ group }: DemarchesGroupViewProps) {
             <PiecesJustificativesHeader
               title={title}
               description={description}
-              statut={STATUT_DOCUMENT.FACULTATIF}
+              statut={getStatutDocument(false, demarche.piecesJustificatives.length)}
             />
           </PiecesJustificativesField>
         ))

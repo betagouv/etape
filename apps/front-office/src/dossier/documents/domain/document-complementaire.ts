@@ -53,11 +53,14 @@ export const PIECES_DOCUMENT_PATH = "currentDocumentComplementaire.piecesJustifi
  */
 export type DocumentComplementaireFieldPath = typeof NOM_DOCUMENT_PATH;
 
+/** Le libellé du champ du nom. */
 export const NOM_DOCUMENT_LABEL = "Nom du document";
 
+/** L'aide sous le champ du nom. */
 export const NOM_DOCUMENT_DESCRIPTION =
   "Par exemple : copie des diplômes, bilan de positionnement, justificatif de prérequis.";
 
+/** L'erreur d'un nom vide, posée sur le champ. */
 export const NOM_DOCUMENT_REQUIRED_MESSAGE = "Veuillez saisir le nom du document.";
 
 /** Le nom n'est exigé que tant que le bloc de saisie est ouvert. */
