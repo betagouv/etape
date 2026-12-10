@@ -107,6 +107,9 @@ function FormCheckboxGroup<
                       const next = toggleOptionValue(options, values, value, state === true);
                       field.onChange(next);
                     }}
+                    // Safari et Firefox macOS ne donnent pas le focus à un bouton cliqué : sans
+                    // cela, il irait au groupe, qui le passe à la première case.
+                    onClick={(event) => event.currentTarget.focus()}
                     aria-invalid={fieldState.invalid}
                     aria-describedby={describedBy}
                     // Un seul élément peut porter le ref du champ : la première case.
