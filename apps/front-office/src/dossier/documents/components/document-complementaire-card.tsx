@@ -42,7 +42,7 @@ export function DocumentComplementaireCard({
       variant="card"
       options={{ onLastPieceRemove: () => list.requestLastPieceRemoval(document) }}
     >
-      <FileUploadHeader>
+      <FileUploadHeader align="center">
         <FileUploadTitle className="min-w-0">{document.nomDocument}</FileUploadTitle>
         <EditRemoveActions
           edit={{

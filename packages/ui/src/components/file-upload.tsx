@@ -113,12 +113,30 @@ function FileUpload({
   );
 }
 
-/** Le titre et sa description, à gauche ; l'étiquette de statut de la carte, à droite. */
-function FileUploadHeader({ className, ...props }: React.ComponentProps<"div">) {
+const fileUploadHeaderVariants = cva("flex justify-between gap-2", {
+  variants: {
+    align: {
+      /** « Title + button » d'`upload-file` : l'étiquette reste en haut, face au titre, quand l'aide s'allonge. */
+      start: "items-start",
+      /** Carte d'un document complémentaire (maquette « Mes documents », écran 14) : titre et actions de 32 px. */
+      center: "items-center",
+    },
+  },
+  defaultVariants: {
+    align: "start",
+  },
+});
+
+/** Ce que reçoit `FileUploadHeader` : son contenu et l'alignement du titre sur ce qui le suit. */
+interface FileUploadHeaderProps
+  extends React.ComponentProps<"div">, VariantProps<typeof fileUploadHeaderVariants> {}
+
+/** Le titre et sa description, à gauche ; l'étiquette de statut ou les actions de la carte, à droite. */
+function FileUploadHeader({ className, align, ...props }: FileUploadHeaderProps) {
   return (
     <div
       data-slot="file-upload-header"
-      className={cn("flex items-center justify-between gap-4", className)}
+      className={cn(fileUploadHeaderVariants({ align }), className)}
       {...props}
     />
   );
@@ -346,6 +364,7 @@ export {
 };
 export type {
   FileUploadErrorProps,
+  FileUploadHeaderProps,
   FileUploadItemProps,
   FileUploadLineProps,
   FileUploadProps,
