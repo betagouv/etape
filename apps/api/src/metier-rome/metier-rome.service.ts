@@ -56,7 +56,8 @@ export class MetierRomeService {
     const appellations = metiers.flatMap((metier) => metier.appellations);
 
     await this.metierRomeRepository.transaction(async (repository) => {
-      await repository.saveMetiersRome(metiers);
+      // Dans la nouvelle version : le métier n'est pas obsolète, ou ne l'est plus.
+      await repository.saveMetiersRome(metiers, { isObsolete: false });
       // Absent de la nouvelle version : retiré du ROME, mais gardé pour ce qui le cite déjà.
       await repository.markMetiersRomeObsoleteExcept(metiers.map(({ code }) => code));
       await repository.markAppellationsRomeObsoleteExcept(appellations.map(({ code }) => code));

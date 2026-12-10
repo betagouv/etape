@@ -86,7 +86,10 @@ export class PrismaMetierRomeRepository extends MetierRomeRepository {
     return row && { version: row.version, dateModification: row.dateModification };
   }
 
-  async saveMetiersRome(metiers: MetierRome[]): Promise<void> {
+  async saveMetiersRome(
+    metiers: MetierRome[],
+    { isObsolete }: { isObsolete: boolean },
+  ): Promise<void> {
     const metierRows = JSON.stringify(metiers.map(({ code, libelle }) => ({ code, libelle })));
     const appellationRows = JSON.stringify(
       metiers.flatMap((metier) =>
@@ -103,22 +106,24 @@ export class PrismaMetierRomeRepository extends MetierRomeRepository {
     // SQL brut : Prisma ne sait pas créer ou mettre à jour des lignes en masse. Le `where` final ne
     // touche que les lignes qui changent : `updated_at` date leur dernière modification réelle.
     await this.client.$executeRaw`
-      insert into metier_rome (code, libelle)
-      select row.code, row.libelle
+      insert into metier_rome (code, libelle, is_obsolete)
+      select row.code, row.libelle, ${isObsolete}::boolean
       from jsonb_to_recordset(${metierRows}::jsonb) as row(code text, libelle text)
       on conflict (code) do update set
         libelle     = excluded.libelle,
-        is_obsolete = false,
+        is_obsolete = excluded.is_obsolete,
         updated_at  = now()
       where (metier_rome.libelle, metier_rome.is_obsolete)
             is distinct from
-            (excluded.libelle, false)
+            (excluded.libelle, excluded.is_obsolete)
     `;
 
     await this.client.$executeRaw`
-      insert into appellation_rome (code, metier_rome_id, libelle, libelle_court, classification)
+      insert into appellation_rome (
+        code, metier_rome_id, libelle, libelle_court, classification, is_obsolete
+      )
       select row.code, metier_rome.id, row.libelle, row."libelleCourt",
-             row.classification::"ClassificationAppellationRome"
+             row.classification::"ClassificationAppellationRome", ${isObsolete}::boolean
       from jsonb_to_recordset(${appellationRows}::jsonb) as row(
         code text, "codeMetier" text, libelle text, "libelleCourt" text, classification text
       )
@@ -128,13 +133,13 @@ export class PrismaMetierRomeRepository extends MetierRomeRepository {
         libelle        = excluded.libelle,
         libelle_court  = excluded.libelle_court,
         classification = excluded.classification,
-        is_obsolete    = false,
+        is_obsolete    = excluded.is_obsolete,
         updated_at     = now()
       where (appellation_rome.metier_rome_id, appellation_rome.libelle, appellation_rome.libelle_court,
              appellation_rome.classification, appellation_rome.is_obsolete)
             is distinct from
             (excluded.metier_rome_id, excluded.libelle, excluded.libelle_court,
-             excluded.classification, false)
+             excluded.classification, excluded.is_obsolete)
     `;
   }
 

@@ -211,7 +211,7 @@ describe("MetierRomeService : recherche d'une appellation", () => {
 
   async function setupWith(metiers: MetierRome[]): Promise<ReturnType<typeof setup>> {
     const context = setup();
-    await context.repository.saveMetiersRome(metiers);
+    await context.repository.saveMetiersRome(metiers, { isObsolete: false });
 
     return context;
   }
