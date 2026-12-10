@@ -27,27 +27,36 @@ export interface DocumentObligatoire {
   dropLabel: string;
 }
 
-/** Les documents obligatoires, dans l'ordre de la page (maquette « Mes documents », écran 01). */
-export const DOCUMENTS_OBLIGATOIRES: readonly DocumentObligatoire[] = [
-  {
+/** Chaque document obligatoire, sous le nom de son champ : les autres volets y reprennent ses textes. */
+export const DOCUMENT_OBLIGATOIRE_BY_FIELD: {
+  [TField in DocumentObligatoireFieldName]: DocumentObligatoire & { field: TField };
+} = {
+  [DOCUMENTS_FIELD.PROGRAMME_FORMATION]: {
     field: DOCUMENTS_FIELD.PROGRAMME_FORMATION,
     title: "Programme de la formation",
     description: "Le programme détaillé remis par l’organisme de formation.",
     dropLabel: "Relâchez pour ajouter vos fichiers au programme de la formation.",
   },
-  {
+  [DOCUMENTS_FIELD.CALENDRIER_FORMATION]: {
     field: DOCUMENTS_FIELD.CALENDRIER_FORMATION,
     title: "Calendrier de la formation",
     description: "Les dates de début et de fin, et le rythme de la formation.",
     dropLabel: "Relâchez pour ajouter vos fichiers au calendrier de la formation.",
   },
-  {
+  [DOCUMENTS_FIELD.DEVIS_FORMATION]: {
     field: DOCUMENTS_FIELD.DEVIS_FORMATION,
     title: "Devis de la formation",
     description:
       "Le document de l’organisme qui indique les frais pédagogiques et, s’il y en a, les frais d’inscription.",
     dropLabel: "Relâchez pour ajouter vos fichiers au devis de la formation.",
   },
+};
+
+/** Les documents obligatoires, dans l'ordre de la page (maquette « Mes documents », écran 01). */
+export const DOCUMENTS_OBLIGATOIRES: readonly DocumentObligatoire[] = [
+  DOCUMENT_OBLIGATOIRE_BY_FIELD[DOCUMENTS_FIELD.PROGRAMME_FORMATION],
+  DOCUMENT_OBLIGATOIRE_BY_FIELD[DOCUMENTS_FIELD.CALENDRIER_FORMATION],
+  DOCUMENT_OBLIGATOIRE_BY_FIELD[DOCUMENTS_FIELD.DEVIS_FORMATION],
 ];
 
 /**
