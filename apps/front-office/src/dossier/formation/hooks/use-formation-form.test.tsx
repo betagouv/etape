@@ -30,9 +30,10 @@ const AFPA: OrganismeFormation = {
   isQualiopiActionFormation: true,
 };
 
-/** Téléphone et lieu remplis : il ne manque que l'organisme à sa section, l'e-mail étant facultatif. */
+/** Téléphone, e-mail et lieu remplis : il ne manque que l'organisme à sa section. */
 const CONTACT_ORGANISME: Partial<FormationFormData> = {
   telephoneOrganismeFormation: "01 23 45 67 89",
+  emailOrganismeFormation: "contact@afpa.fr",
   lieuFormation: "Montreuil",
 };
 
@@ -68,18 +69,18 @@ async function submit(form: Form): Promise<void> {
 }
 
 describe("useFormationForm", () => {
-  it("demande huit champs pour la formation et trois pour l'organisme quand rien n'est saisi", () => {
+  it("demande huit champs pour la formation et quatre pour l'organisme quand rien n'est saisi, comme la maquette", () => {
     const result = renderForm();
 
     expect(result.current.progress).toEqual({
-      requiredFieldCount: 11,
+      requiredFieldCount: 12,
       filledFieldCount: 0,
-      remainingFieldCount: 11,
+      remainingFieldCount: 12,
       errorCount: 0,
     });
     expect(result.current.sections).toEqual({
       [FORMATION_SECTION.FORMATION]: { remainingFieldCount: 8, errorCount: 0 },
-      [FORMATION_SECTION.ORGANISME_FORMATION]: { remainingFieldCount: 3, errorCount: 0 },
+      [FORMATION_SECTION.ORGANISME_FORMATION]: { remainingFieldCount: 4, errorCount: 0 },
     });
     expect(result.current.voletErrors).toEqual([]);
   });
@@ -103,7 +104,7 @@ describe("useFormationForm", () => {
       intituleCertificationVisee: "CAP Boulanger",
     });
 
-    expect(result.current.progress.requiredFieldCount).toBe(11);
+    expect(result.current.progress.requiredFieldCount).toBe(12);
     expect(result.current.progress.remainingFieldCount).toBe(0);
   });
 
@@ -123,7 +124,7 @@ describe("useFormationForm", () => {
     });
   });
 
-  it("en saisie manuelle de l'organisme, compte cinq champs, sans le NDA ni le domaine", () => {
+  it("en saisie manuelle de l'organisme, compte six champs, sans le NDA ni le domaine", () => {
     const result = renderForm();
 
     setValues(result.current.form, {
@@ -133,30 +134,11 @@ describe("useFormationForm", () => {
       adresseOrganismeFormation: "3 rue Franklin, 93100 Montreuil",
     });
 
-    expect(result.current.progress.requiredFieldCount).toBe(13);
+    expect(result.current.progress.requiredFieldCount).toBe(14);
     expect(result.current.sections[FORMATION_SECTION.ORGANISME_FORMATION]).toEqual({
       remainingFieldCount: 1,
       errorCount: 0,
     });
-  });
-
-  it("compte une adresse e-mail fausse parmi les erreurs de la section, bien qu'elle soit facultative", async () => {
-    const result = renderForm();
-
-    setValues(result.current.form, {
-      ...CONTACT_ORGANISME,
-      organismeFormation: AFPA,
-      emailOrganismeFormation: "contact@afpa",
-    });
-    await submit(result.current.form);
-
-    expect(result.current.sections[FORMATION_SECTION.ORGANISME_FORMATION]).toEqual({
-      remainingFieldCount: 0,
-      errorCount: 1,
-    });
-    expect(result.current.voletErrors.map(({ fieldId }) => fieldId)).toContain(
-      "emailOrganismeFormation",
-    );
   });
 
   it("compte un NDA faux parmi les erreurs de la section, bien qu'il soit facultatif", async () => {
@@ -197,6 +179,7 @@ describe("useFormationForm", () => {
       "contenuFormation",
       "organismeFormation",
       "telephoneOrganismeFormation",
+      "emailOrganismeFormation",
       "lieuFormation",
     ]);
   });

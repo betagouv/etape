@@ -27,7 +27,6 @@ import { heuresSchema } from "./heures-schema";
 const NUMERO_FICHE_RNCP_PATTERN = /^RNCP\d+$/;
 // Les numéros en 08 passent : c'est souvent le standard d'un organisme.
 const TELEPHONE_ORGANISME_FORMATION_PATTERN = /^0[1-9]/;
-const emailSchema = z.email();
 
 const REQUIRED_MESSAGES = {
   certificationVisee: "Veuillez choisir le diplôme, titre ou certificat délivré.",
@@ -102,14 +101,11 @@ const baseFormationSchema = z.object({
     .min(1, "Veuillez saisir le téléphone de l’organisme.")
     .regex(TELEPHONE_PATTERN, TELEPHONE_MESSAGE)
     .regex(TELEPHONE_ORGANISME_FORMATION_PATTERN, "Le numéro doit commencer par 01 à 09."),
-  // Facultatif : contrôlé seulement s'il est rempli.
   emailOrganismeFormation: z
     .string()
     .trim()
-    .refine(
-      (value) => value === "" || emailSchema.safeParse(value).success,
-      "Saisissez une adresse e-mail valide, par exemple contact@organisme.fr.",
-    ),
+    .min(1, "Veuillez saisir l’adresse e-mail de l’organisme.")
+    .pipe(z.email("Saisissez une adresse e-mail valide, par exemple contact@organisme.fr.")),
   lieuFormation: z.string().trim().min(1, "Veuillez indiquer le lieu de la formation."),
 });
 

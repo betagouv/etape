@@ -18,9 +18,6 @@ const FORMATION_FIELDS = [
 ];
 
 /** Les champs exigés après l'organisme, dans l'ordre de la page. */
-const REQUIRED_CONTACT_FIELDS = ["telephoneOrganismeFormation", "lieuFormation"];
-
-/** Les mêmes, avec l'adresse e-mail, facultative mais contrôlée. */
 const CONTACT_FIELDS = ["telephoneOrganismeFormation", "emailOrganismeFormation", "lieuFormation"];
 
 const SEARCH: SectionFieldsAnswers = {
@@ -50,19 +47,19 @@ describe("findSectionFields", () => {
     ]);
   });
 
-  it("exige 3 champs pour l'organisme en recherche, dont l'organisme choisi, sans l'adresse e-mail", () => {
+  it("exige 4 champs pour l'organisme en recherche, dont l'organisme choisi", () => {
     expect(findSectionFields(SEARCH).organismeFormation).toEqual([
       "organismeFormation",
-      ...REQUIRED_CONTACT_FIELDS,
+      ...CONTACT_FIELDS,
     ]);
   });
 
-  it("exige 5 champs pour l'organisme en saisie manuelle, sans le NDA ni le domaine", () => {
+  it("exige 6 champs pour l'organisme en saisie manuelle, sans le NDA ni le domaine", () => {
     expect(findSectionFields(MANUAL).organismeFormation).toEqual([
       "denominationOrganismeFormation",
       "adresseOrganismeFormation",
       "siretOrganismeFormation",
-      ...REQUIRED_CONTACT_FIELDS,
+      ...CONTACT_FIELDS,
     ]);
   });
 
@@ -84,7 +81,7 @@ describe("findSectionValidatedFields", () => {
     ]);
   });
 
-  it("contrôle aussi le NDA et l'adresse e-mail en saisie manuelle de l'organisme", () => {
+  it("contrôle aussi le NDA en saisie manuelle de l'organisme", () => {
     expect(findSectionValidatedFields(MANUAL).organismeFormation).toEqual([
       "denominationOrganismeFormation",
       "adresseOrganismeFormation",
@@ -94,16 +91,7 @@ describe("findSectionValidatedFields", () => {
     ]);
   });
 
-  it("se confond avec les champs exigés du diplôme en recherche", () => {
-    expect(findSectionValidatedFields(SEARCH).formation).toEqual(
-      findSectionFields(SEARCH).formation,
-    );
-  });
-
-  it("contrôle aussi l'adresse e-mail quand l'organisme vient de la recherche", () => {
-    expect(findSectionValidatedFields(SEARCH).organismeFormation).toEqual([
-      "organismeFormation",
-      ...CONTACT_FIELDS,
-    ]);
+  it("se confond avec les champs exigés en recherche", () => {
+    expect(findSectionValidatedFields(SEARCH)).toEqual(findSectionFields(SEARCH));
   });
 });

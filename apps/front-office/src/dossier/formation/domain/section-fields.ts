@@ -21,12 +21,7 @@ const FORMATION_FIELDS: readonly FormationFieldName[] = [
   "contenuFormation",
 ];
 
-/** Exigés après l'organisme, dans l'ordre de la page ; l'adresse e-mail est facultative. */
-const REQUIRED_CONTACT_ORGANISME_FORMATION_FIELDS: readonly FormationFieldName[] = [
-  "telephoneOrganismeFormation",
-  "lieuFormation",
-];
-
+/** Exigés après l'organisme, dans l'ordre de la page. */
 const CONTACT_ORGANISME_FORMATION_FIELDS: readonly FormationFieldName[] = [
   "telephoneOrganismeFormation",
   "emailOrganismeFormation",
@@ -42,8 +37,7 @@ export interface SectionFieldsAnswers {
 /**
  * « La formation » : l'intitulé, un champ pour le diplôme, en recherche comme en saisie manuelle,
  * puis le reste de la section (maquettes 01, 07 et 09 : 8 champs). « L'organisme de formation » :
- * l'organisme choisi (3 champs) ou sa dénomination, son adresse et son SIRET (5 champs) ; la
- * maquette 01 en compte un de plus, l'adresse e-mail, devenue facultative.
+ * l'organisme choisi (maquette 01 : 4 champs) ou sa dénomination, son adresse et son SIRET (6 champs).
  */
 export function findSectionFields({
   certificationViseeEntryMode,
@@ -57,12 +51,12 @@ export function findSectionFields({
     ],
     [FORMATION_SECTION.ORGANISME_FORMATION]: [
       ...REQUIRED_ORGANISME_FORMATION_FIELDS[organismeFormationEntryMode],
-      ...REQUIRED_CONTACT_ORGANISME_FORMATION_FIELDS,
+      ...CONTACT_ORGANISME_FORMATION_FIELDS,
     ],
   };
 }
 
-/** Le code RNCP, le NDA et l'adresse e-mail, facultatifs, sont contrôlés : faux, ils comptent parmi les erreurs du volet. */
+/** Le code RNCP et le NDA, facultatifs, sont contrôlés : faux, ils comptent parmi les erreurs du volet. */
 export function findSectionValidatedFields({
   certificationViseeEntryMode,
   organismeFormationEntryMode,

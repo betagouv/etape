@@ -120,6 +120,7 @@ describe("formationSchema", () => {
         "contenuFormation",
         "organismeFormation",
         "telephoneOrganismeFormation",
+        "emailOrganismeFormation",
         "lieuFormation",
       ]),
     );
@@ -277,10 +278,10 @@ describe("formationSchema", () => {
     ]);
   });
 
-  it("n'exige pas l'adresse e-mail, mais la contrôle si elle est remplie", () => {
-    expect(formationSchema.safeParse({ ...VALID_FORM, emailOrganismeFormation: " " }).success).toBe(
-      true,
-    );
+  it("exige une adresse e-mail bien formée", () => {
+    expect(findMessages(EMPTY_FORM, "emailOrganismeFormation")).toEqual([
+      "Veuillez saisir l’adresse e-mail de l’organisme.",
+    ]);
     expect(
       findMessages(
         { ...VALID_FORM, emailOrganismeFormation: "contact@organisme" },
