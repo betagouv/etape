@@ -1,7 +1,8 @@
-import { useRef, useState, type RefCallback } from "react";
+import type { RefCallback } from "react";
 
 import type { Demarche } from "../domain/demarche";
 import { useButtonRegistry } from "./use-button-registry";
+import { useRemovalDialog } from "./use-removal-dialog";
 
 /** Une démarche que la fenêtre de confirmation montre, et son rang. */
 export interface DemarcheRemovalItem<TType extends string = string> {
@@ -53,64 +54,55 @@ export function useDemarcheRemoval<TType extends string>(
   demarches: readonly Demarche<TType>[],
   { removeDemarche, removeAllDemarches, focusAnswer }: DemarcheRemovalActions<TType>,
 ): UseDemarcheRemovalResult<TType> {
-  const [removal, setRemoval] = useState<DemarcheRemoval<TType> | null>(null);
-  const [isRemovalOpen, setRemovalOpen] = useState(false);
+  const dialog = useRemovalDialog<DemarcheRemoval<TType>>();
+  const { removal } = dialog;
   const removeButtons = useButtonRegistry();
-  const focusOnClose = useRef<(() => void) | null>(null);
 
   const requestRemoval = (demarche: Demarche<TType>): void => {
     // Par son `id` : le formulaire rend des copies, pas les objets qu'on lui a confiés.
     const index = demarches.findIndex(({ id }) => id === demarche.id);
     if (index < 0) return;
-    setRemoval({
+    dialog.requestRemoval({
       items: [{ demarche, index }],
       isAnswerNon: false,
       isCurrentDemarcheRemoved: false,
     });
-    setRemovalOpen(true);
   };
 
   const requestAllRemoval = (isCurrentDemarcheRemoved: boolean): void => {
-    setRemoval({
+    dialog.requestRemoval({
       items: demarches.map((demarche, index) => ({ demarche, index })),
       isAnswerNon: true,
       isCurrentDemarcheRemoved,
     });
-    setRemovalOpen(true);
   };
 
   const cancelRemoval = (): void => {
     if (removal === null) return;
     const [first] = removal.items;
     // Le focus revient d'où part la suppression : la question, ou la corbeille.
-    focusOnClose.current =
+    dialog.closeRemoval(
       removal.isAnswerNon || first === undefined
         ? focusAnswer
-        : () => removeButtons.focus(first.demarche.id);
-    setRemovalOpen(false);
+        : () => removeButtons.focus(first.demarche.id),
+    );
   };
 
   const confirmRemoval = (): void => {
     if (removal === null) return;
     const [first] = removal.items;
-    if (removal.isAnswerNon) focusOnClose.current = removeAllDemarches(removal.items.length);
-    else if (first !== undefined) focusOnClose.current = removeDemarche(first);
-    setRemovalOpen(false);
-  };
-
-  const restoreFocusAfterRemoval = (): void => {
-    focusOnClose.current?.();
-    focusOnClose.current = null;
+    if (removal.isAnswerNon) dialog.closeRemoval(removeAllDemarches(removal.items.length));
+    else if (first !== undefined) dialog.closeRemoval(removeDemarche(first));
   };
 
   return {
     removal,
-    isRemovalOpen,
+    isRemovalOpen: dialog.isRemovalOpen,
     registerRemoveButton: removeButtons.register,
     requestRemoval,
     requestAllRemoval,
     cancelRemoval,
     confirmRemoval,
-    restoreFocusAfterRemoval,
+    restoreFocusAfterRemoval: dialog.restoreFocusAfterRemoval,
   };
 }

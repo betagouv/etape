@@ -7,9 +7,13 @@ import {
 } from "@etape/ui/components/form-section";
 import { Separator } from "@etape/ui/components/separator";
 
-import { PiecesJustificativesField } from "../../components/pieces-justificatives-field";
+import {
+  PiecesJustificativesField,
+  PiecesJustificativesHeader,
+} from "../../components/pieces-justificatives-field";
 import { VoletLink } from "../../components/volet-link";
 import { formatRemovalNotice } from "../../domain/piece-justificative";
+import { getStatutDocument } from "../../domain/statut-document";
 import { findVoletLabel } from "../../domain/volets-dossier";
 import {
   DEMARCHES_DISPLAY,
@@ -51,9 +55,15 @@ function DemarchesGroupView({ group }: DemarchesGroupViewProps) {
             key={demarche.id}
             pieces={demarche.piecesJustificatives}
             onChange={(pieces) => group.changePieces(demarche.id, pieces)}
-            labels={{ title, description, removalNotice: formatRemovalNotice(voletLabel) }}
+            labels={{ removalNotice: formatRemovalNotice(voletLabel) }}
             variant="card"
-          />
+          >
+            <PiecesJustificativesHeader
+              title={title}
+              description={description}
+              statut={getStatutDocument(false, demarche.piecesJustificatives.length)}
+            />
+          </PiecesJustificativesField>
         ))
       )}
     </div>

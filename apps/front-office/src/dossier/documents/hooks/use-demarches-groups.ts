@@ -1,6 +1,8 @@
 import { useWatch, type UseFormReturn } from "react-hook-form";
 
-import { replaceDemarche, type DemarchesValues } from "../../domain/demarche";
+import { replaceById } from "@/lib/list-by-id";
+
+import type { DemarchesValues } from "../../domain/demarche";
 import { applyPiecesChange, type PieceJustificative } from "../../domain/piece-justificative";
 import { VOLET_ID } from "../../domain/volet-id";
 import {
@@ -56,19 +58,17 @@ function useDocumentsDemarches<TFieldValues extends DemarchesValues<TType>, TTyp
     const demarche = values.demarches.find(({ id }) => id === demarcheId);
     if (!demarche) return;
     binding.setDemarches(
-      replaceDemarche(values.demarches, { ...demarche, piecesJustificatives: pieces }),
+      replaceById(values.demarches, { ...demarche, piecesJustificatives: pieces }),
     );
     // Sans cela, « Valider » remettrait dans la démarche les pièces de sa saisie ; celles que la
     // saisie a gagnées sans être validées y restent.
     if (values.currentDemarcheId !== demarcheId) return;
-    const { typeDemarche, precisionTypeDemarche, apportDemarche, piecesJustificatives } = values;
+    const { currentDemarche } = values;
     binding.setCurrentDemarche(
       {
-        typeDemarche,
-        precisionTypeDemarche,
-        apportDemarche,
+        ...currentDemarche,
         piecesJustificatives: applyPiecesChange(
-          piecesJustificatives,
+          currentDemarche.piecesJustificatives,
           demarche.piecesJustificatives,
           pieces,
         ),

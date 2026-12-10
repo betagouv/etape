@@ -1,13 +1,11 @@
 import { Trash2Icon } from "lucide-react";
 
-import { Card, CardTitle } from "@etape/ui/components/card";
 import { ConfirmationDialog } from "@etape/ui/components/confirmation-dialog";
-import { FileUploadLine, FileUploadList } from "@etape/ui/components/file-upload";
-import { Separator } from "@etape/ui/components/separator";
 
 import { findDemarcheIntitule, formatRemovalMessage, formatRemovalTitle } from "../domain/demarche";
 import type { DemarcheRemoval } from "../hooks/use-demarche-removal";
 import { DemarcheTitle } from "./demarche-title";
+import { RemovalPreviewCard } from "./removal-preview-card";
 
 /** Ce que reçoit `DemarcheRemovalDialog` : la suppression à confirmer, les libellés des types du volet et ses trois issues. */
 export interface DemarcheRemovalDialogProps<TType extends string> {
@@ -53,28 +51,13 @@ export function DemarcheRemovalDialog<TType extends string>({
     >
       <ul className="flex flex-col gap-3">
         {items.map(({ demarche, index }) => (
-          <Card key={demarche.id} variant="secondary" asChild>
-            <li>
-              <CardTitle variant="label" asChild>
-                <p>
-                  <DemarcheTitle
-                    index={index}
-                    intitule={findDemarcheIntitule(demarche, typeLabels)}
-                  />
-                </p>
-              </CardTitle>
-              {demarche.piecesJustificatives.length > 0 && (
-                <>
-                  <Separator />
-                  <FileUploadList>
-                    {demarche.piecesJustificatives.map(({ id, fichier }) => (
-                      <FileUploadLine key={id} name={fichier.name} />
-                    ))}
-                  </FileUploadList>
-                </>
-              )}
-            </li>
-          </Card>
+          <RemovalPreviewCard
+            key={demarche.id}
+            title={
+              <DemarcheTitle index={index} intitule={findDemarcheIntitule(demarche, typeLabels)} />
+            }
+            pieces={demarche.piecesJustificatives}
+          />
         ))}
       </ul>
     </ConfirmationDialog>

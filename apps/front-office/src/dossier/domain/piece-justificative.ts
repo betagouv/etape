@@ -1,5 +1,6 @@
 import { joinAnnouncements } from "@/lib/join-announcements";
 import { selectPlural, type PluralForms } from "@/lib/plural";
+import { quote } from "@/lib/quote";
 import { formatFieldDate } from "./field-date";
 
 /** Une pièce justificative déposée : son fichier reste dans le navigateur tant que le dossier n'est pas envoyé. */
@@ -87,6 +88,11 @@ export interface RejectedFichier {
   name: string;
   reason: RejectionReason;
   message: string;
+}
+
+/** Les pièces des fichiers acceptés d'un ajout, chacune sous un nouvel `id`, toutes datées du même dépôt. */
+export function createPieces(fichiers: readonly File[], dateDepot: Date): PieceJustificative[] {
+  return fichiers.map((fichier) => ({ id: crypto.randomUUID(), fichier, dateDepot }));
 }
 
 /** Les fichiers gardés et les fichiers refusés d'un ajout. */
@@ -188,5 +194,5 @@ export function formatRemovalQuestion(name: string): string {
 
 /** Sous la question, quand la pièce vit aussi dans un autre volet : « Il sera aussi retiré de « Mon projet ». » */
 export function formatRemovalNotice(voletLabel: string): string {
-  return `Il sera aussi retiré de «\u00a0${voletLabel}\u00a0».`;
+  return `Il sera aussi retiré de ${quote(voletLabel)}.`;
 }

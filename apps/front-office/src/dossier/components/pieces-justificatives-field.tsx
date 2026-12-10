@@ -1,4 +1,4 @@
-import { useId } from "react";
+import { useId, type ReactNode, type Ref } from "react";
 import { CircleAlertIcon, CircleCheckIcon, type LucideIcon } from "lucide-react";
 
 import { Alert, AlertActions, AlertDescription, AlertTitle } from "@etape/ui/components/alert";
@@ -6,7 +6,6 @@ import { Button } from "@etape/ui/components/button";
 import {
   FileUpload,
   FileUploadDescription,
-  FileUploadError,
   FileUploadHeader,
   FileUploadHeading,
   FileUploadList,
@@ -23,10 +22,14 @@ import {
   formatRemovalQuestion,
   type PieceJustificative,
 } from "../domain/piece-justificative";
-import { getStatutDocument, STATUT_DOCUMENT, type StatutDocument } from "../domain/statut-document";
+import { STATUT_DOCUMENT, type StatutDocument } from "../domain/statut-document";
 import { FACULTATIF_LABEL } from "../domain/statut-volet";
-import { usePiecesJustificatives } from "../hooks/use-pieces-justificatives";
+import {
+  usePiecesJustificatives,
+  type PiecesJustificativesOptions,
+} from "../hooks/use-pieces-justificatives";
 import { PieceJustificativeItem } from "./piece-justificative-item";
+import { PieceRejections } from "./piece-rejections";
 
 interface StatutDocumentUi {
   label: string;
@@ -40,43 +43,91 @@ const STATUT_DOCUMENT_UI: Record<StatutDocument, StatutDocumentUi> = {
   [STATUT_DOCUMENT.FACULTATIF]: { label: FACULTATIF_LABEL, status: "neutral" },
 };
 
-const HAS_STATUT: Record<FileUploadVariant, boolean> = {
-  card: true,
-  plain: false,
-};
-
 const DEFAULT_DROP_LABEL = "Relâchez pour ajouter vos fichiers";
 
-/** Les textes du champ : son titre, son aide et, au besoin, l'invitation à relâcher les fichiers et la suite de la confirmation. */
-export interface PiecesJustificativesLabels {
+/** Ce que reçoit `PiecesJustificativesHeader` : le titre du document, son aide et, dans une carte, son statut. */
+export interface PiecesJustificativesHeaderProps {
   title: string;
   description: string;
+  isRequired?: boolean;
+  /** L'étiquette d'un document demandé (« Mes documents ») ; sans elle, l'en-tête n'en a pas. */
+  statut?: StatutDocument;
+}
+
+/** L'en-tête d'un document demandé : son titre, étoilé s'il est obligatoire, son aide et son statut. */
+export function PiecesJustificativesHeader({
+  title,
+  description,
+  isRequired = false,
+  statut,
+}: PiecesJustificativesHeaderProps) {
+  const statutUi = statut && STATUT_DOCUMENT_UI[statut];
+
+  return (
+    <FileUploadHeader>
+      <FileUploadHeading>
+        <FileUploadTitle required={isRequired}>{title}</FileUploadTitle>
+        <FileUploadDescription>{description}</FileUploadDescription>
+      </FileUploadHeading>
+      {statutUi && (
+        <Tag status={statutUi.status} size="sm">
+          {statutUi.Icon && <statutUi.Icon aria-hidden="true" />}
+          {statutUi.label}
+        </Tag>
+      )}
+    </FileUploadHeader>
+  );
+}
+
+/** Ce que reçoit `PiecesJustificativesTrigger` : l'invitation à relâcher les fichiers, et de quoi y placer le focus. */
+export interface PiecesJustificativesTriggerProps {
+  dropLabel: string;
+  ref?: Ref<HTMLButtonElement>;
+}
+
+/** « Ajouter un fichier » et l'invitation à glisser-déposer, communs à tous les dépôts de pièces. */
+export function PiecesJustificativesTrigger({ dropLabel, ref }: PiecesJustificativesTriggerProps) {
+  return (
+    <FileUploadTrigger
+      ref={ref}
+      label="Ajouter un fichier"
+      hint="ou glissez vos fichiers ici"
+      dropLabel={dropLabel}
+    />
+  );
+}
+
+/** Les textes du dépôt : l'invitation à relâcher les fichiers et la suite de la confirmation. */
+export interface PiecesJustificativesLabels {
   /** « Relâchez pour ajouter vos fichiers au calendrier de la formation. » */
   dropLabel?: string;
   /** Sous « Supprimer x.pdf ? », quand la pièce vit aussi ailleurs (`formatRemovalNotice`). */
   removalNotice?: string;
 }
 
-/** Ce que reçoit `PiecesJustificativesField` : les pièces du champ, leur mise à jour, ses textes et son apparence. */
+/** Ce que reçoit `PiecesJustificativesField` : les pièces du champ, leur mise à jour, ses textes, son apparence, ce qu'il laisse à l'écran et son en-tête. */
 export interface PiecesJustificativesFieldProps {
   pieces: readonly PieceJustificative[];
   onChange: (pieces: PieceJustificative[]) => void;
-  labels: PiecesJustificativesLabels;
-  /** `card` : un document demandé, avec l'étiquette de son statut (« Mes documents »). */
+  labels?: PiecesJustificativesLabels;
+  /** `card` : un document demandé (« Mes documents ») ; `plain` : dans une carte de saisie. */
   variant?: FileUploadVariant;
-  isRequired?: boolean;
-  /** Ce que l'ajout ou le retrait change ailleurs, annoncé à la suite : le statut du volet. */
-  describeChange?: (pieces: readonly PieceJustificative[]) => string;
+  options?: PiecesJustificativesOptions;
+  /**
+   * L'en-tête du dépôt : `PiecesJustificativesHeader`, ou ce que l'écran y met. Il porte le
+   * `FileUploadTitle` qui nomme le groupe, au besoin réservé aux lecteurs d'écran.
+   */
+  children: ReactNode;
 }
 
 /** Les pièces justificatives d'un champ de volet : dépôt, liste, suppression confirmée, fichiers refusés. */
 export function PiecesJustificativesField({
   pieces,
   onChange,
-  labels,
+  labels = {},
   variant = "plain",
-  isRequired = false,
-  describeChange,
+  options,
+  children,
 }: PiecesJustificativesFieldProps) {
   const removalTitleId = useId();
   const removalNoticeId = useId();
@@ -93,23 +144,11 @@ export function PiecesJustificativesField({
     cancelRemoval,
     confirmRemoval,
     dismissRejection,
-  } = usePiecesJustificatives(pieces, onChange, describeChange);
-  const statut = STATUT_DOCUMENT_UI[getStatutDocument(isRequired, pieces.length)];
+  } = usePiecesJustificatives(pieces, onChange, options);
 
   return (
     <FileUpload variant={variant} accept={ACCEPT_PIECE_JUSTIFICATIVE} onFilesAdd={addFichiers}>
-      <FileUploadHeader>
-        <FileUploadHeading>
-          <FileUploadTitle required={isRequired}>{labels.title}</FileUploadTitle>
-          <FileUploadDescription>{labels.description}</FileUploadDescription>
-        </FileUploadHeading>
-        {HAS_STATUT[variant] && (
-          <Tag status={statut.status} size="sm">
-            {statut.Icon && <statut.Icon aria-hidden="true" />}
-            {statut.label}
-          </Tag>
-        )}
-      </FileUploadHeader>
+      {children}
 
       {pieces.length > 0 && (
         <FileUploadList aria-label="Fichiers déposés">
@@ -159,21 +198,10 @@ export function PiecesJustificativesField({
         </FileUploadList>
       )}
 
-      {rejections.map(({ id, name, message }) => (
-        <FileUploadError
-          key={id}
-          title={name}
-          dismissLabel={`Fermer le message sur ${name}`}
-          onDismiss={() => dismissRejection(id)}
-        >
-          {message}
-        </FileUploadError>
-      ))}
+      <PieceRejections rejections={rejections} onDismiss={dismissRejection} />
 
-      <FileUploadTrigger
+      <PiecesJustificativesTrigger
         ref={triggerRef}
-        label="Ajouter un fichier"
-        hint="ou glissez vos fichiers ici"
         dropLabel={labels.dropLabel ?? DEFAULT_DROP_LABEL}
       />
       <StatusRegion message={announcement} />
