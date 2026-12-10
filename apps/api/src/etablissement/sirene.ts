@@ -1,13 +1,14 @@
-import type { Etablissement, SearchEtablissementsResponse } from "@etape/api-contract";
+import {
+  STATUT_DIFFUSION,
+  type Etablissement,
+  type SearchEtablissementsResponse,
+  type StatutDiffusion,
+} from "@etape/api-contract";
 import { stripDiacritics } from "@etape/utils/text";
 import { z } from "zod";
 
 import { LIBELLES_NAF } from "../secteur-activite/libelles-naf.js";
-import {
-  STATUT_DIFFUSION,
-  type FoundAdressesEtablissement,
-  type StatutDiffusion,
-} from "./etablissement.types.js";
+import type { FoundAdressesEtablissement } from "./etablissement.types.js";
 
 const SEARCH_RESULT_LIMIT = 20;
 

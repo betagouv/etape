@@ -1,7 +1,7 @@
+import { STATUT_DIFFUSION } from "@etape/api-contract";
 import { describe, expect, it } from "vitest";
 
 import { buildImportPlan } from "./import-plan.js";
-import { STATUT_DIFFUSION } from "../etablissement/etablissement.types.js";
 import {
   ORIGINE_ADRESSE,
   TYPE_CHANGEMENT,

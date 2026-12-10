@@ -1,10 +1,4 @@
-/** Statut de l'établissement dans Sirene : en diffusion partielle, seule sa commune est diffusée. */
-export const STATUT_DIFFUSION = {
-  DIFFUSIBLE: "DIFFUSIBLE",
-  PARTIELLE: "PARTIELLE",
-} as const;
-
-export type StatutDiffusion = (typeof STATUT_DIFFUSION)[keyof typeof STATUT_DIFFUSION];
+import type { StatutDiffusion } from "@etape/api-contract";
 
 /** Ce que Sirene diffuse de l'adresse d'un établissement : `adresse` est la voie, numéro compris. */
 export interface AdresseEtablissement {

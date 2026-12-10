@@ -1,13 +1,11 @@
+import { STATUT_DIFFUSION } from "@etape/api-contract";
 import { Logger } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { Env } from "../config/env.js";
 import { EtablissementService } from "../etablissement/etablissement.service.js";
-import {
-  STATUT_DIFFUSION,
-  type AdresseEtablissement,
-} from "../etablissement/etablissement.types.js";
+import type { AdresseEtablissement } from "../etablissement/etablissement.types.js";
 import { ListePubliqueClient } from "./liste-publique.client.js";
 import { FakeOrganismeFormationRepository } from "./organisme-formation.repository.fake.js";
 import { OrganismeFormationService } from "./organisme-formation.service.js";

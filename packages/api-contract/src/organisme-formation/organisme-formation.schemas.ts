@@ -1,14 +1,10 @@
 import { z } from "zod";
 
+import { STATUT_DIFFUSION } from "../etablissement/etablissement.schemas.js";
+
 export const ORGANISME_FORMATION_SEARCH_MIN_LENGTH = 3;
 /** Au-delà, chaque mot ajouterait une comparaison à la requête. */
 export const ORGANISME_FORMATION_SEARCH_MAX_LENGTH = 100;
-
-/** Statut de l'établissement dans Sirene : en diffusion partielle, seule sa commune est connue. */
-export const STATUT_DIFFUSION = {
-  DIFFUSIBLE: "DIFFUSIBLE",
-  PARTIELLE: "PARTIELLE",
-} as const;
 
 /** Un SIRET, un numéro de déclaration d'activité, ou des mots de la dénomination, de la commune ou du code postal. */
 export const SearchOrganismesFormationQuerySchema = z.object({

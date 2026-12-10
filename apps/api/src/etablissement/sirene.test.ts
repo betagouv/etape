@@ -1,6 +1,6 @@
+import { STATUT_DIFFUSION } from "@etape/api-contract";
 import { describe, expect, it } from "vitest";
 
-import { STATUT_DIFFUSION } from "./etablissement.types.js";
 import {
   buildSireneAdressesRequestBody,
   buildSireneSearchUrl,

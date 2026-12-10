@@ -34,3 +34,11 @@ export const SearchEtablissementsResponseSchema = z.object({
 });
 
 export type SearchEtablissementsResponse = z.infer<typeof SearchEtablissementsResponseSchema>;
+
+/** Statut de l'établissement dans Sirene : en diffusion partielle, seule sa commune est diffusée. */
+export const STATUT_DIFFUSION = {
+  DIFFUSIBLE: "DIFFUSIBLE",
+  PARTIELLE: "PARTIELLE",
+} as const;
+
+export type StatutDiffusion = (typeof STATUT_DIFFUSION)[keyof typeof STATUT_DIFFUSION];

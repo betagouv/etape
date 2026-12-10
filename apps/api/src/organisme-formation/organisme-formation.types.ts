@@ -1,4 +1,4 @@
-import type { StatutDiffusion } from "../etablissement/etablissement.types.js";
+import type { StatutDiffusion } from "@etape/api-contract";
 
 /** D'où vient l'adresse gardée : de la liste publique, ou de l'établissement du SIRET dans Sirene. */
 export const ORIGINE_ADRESSE = {

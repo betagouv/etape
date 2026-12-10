@@ -1,9 +1,9 @@
+import { STATUT_DIFFUSION } from "@etape/api-contract";
 import { Injectable } from "@nestjs/common";
 import { z } from "zod";
 
 import { chunk } from "../common/chunk.js";
 import { PrismaService } from "../database/prisma.service.js";
-import { STATUT_DIFFUSION } from "../etablissement/etablissement.types.js";
 import { Prisma } from "../generated/prisma/client.ts";
 import { OrganismeFormationRepository } from "./organisme-formation.repository.js";
 import type {
