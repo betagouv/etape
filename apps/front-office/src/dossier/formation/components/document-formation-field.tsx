@@ -1,6 +1,9 @@
 import { Controller } from "react-hook-form";
 
-import { PiecesJustificativesField } from "../../components/pieces-justificatives-field";
+import {
+  PiecesJustificativesField,
+  PiecesJustificativesHeader,
+} from "../../components/pieces-justificatives-field";
 import type { DocumentObligatoire } from "../../documents/domain/document-obligatoire";
 import { useDossierVolets } from "../../hooks/use-dossier-volets";
 
@@ -26,9 +29,11 @@ export function DocumentFormationField({
         <PiecesJustificativesField
           pieces={field.value}
           onChange={field.onChange}
-          labels={{ title, description, dropLabel }}
-          describeChange={(pieces) => describeStatutChange(name, pieces)}
-        />
+          labels={{ dropLabel }}
+          options={{ describeChange: (pieces) => describeStatutChange(name, pieces) }}
+        >
+          <PiecesJustificativesHeader title={title} description={description} />
+        </PiecesJustificativesField>
       )}
     />
   );
