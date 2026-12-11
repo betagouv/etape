@@ -1,11 +1,6 @@
 import { Button } from "@etape/ui/components/button";
 import { FieldDescription } from "@etape/ui/components/field";
-import {
-  FormSection,
-  FormSectionHeader,
-  FormSectionTitle,
-} from "@etape/ui/components/form-section";
-import { Separator } from "@etape/ui/components/separator";
+import { FormSectionTitle } from "@etape/ui/components/form-section";
 
 import { VoletLink } from "../../components/volet-link";
 import { formatRemovalNotice } from "../../domain/piece-justificative";
@@ -15,17 +10,16 @@ import {
   EMPTY_DEMARCHES_TEXT,
   formatEmptyDemarchesHint,
 } from "../domain/document-demarche";
-import { useDemarchesGroups, type DemarchesGroup } from "../hooks/use-demarches-groups";
+import type { DemarchesGroup } from "../hooks/use-demarches-groups";
 import { DocumentCard } from "./document-card";
-import { FacultatifTag } from "./facultatif-tag";
 
-/** Ce que reçoit `DemarchesGroupView` : les démarches d'un volet, telles que « Mes documents » les montre. */
-interface DemarchesGroupViewProps {
+/** Ce que reçoit `DocumentsDemarches` : les démarches d'un volet, telles que « Mes documents » les montre. */
+export interface DocumentsDemarchesProps {
   group: DemarchesGroup;
 }
 
-/** Le sous-titre d'un volet, puis un document par démarche validée, ou le texte vide (maquette, écrans 01 et 16). */
-function DemarchesGroupView({ group }: DemarchesGroupViewProps) {
+/** Les justificatifs des démarches d'un volet : son sous-titre, puis un document par démarche validée, ou le texte vide (maquette, écrans 01 et 16). */
+export function DocumentsDemarches({ group }: DocumentsDemarchesProps) {
   const voletLabel = findVoletLabel(group.voletId);
 
   return (
@@ -55,35 +49,5 @@ function DemarchesGroupView({ group }: DemarchesGroupViewProps) {
         ))
       )}
     </div>
-  );
-}
-
-/**
- * « Justificatifs de vos démarches » : les démarches de « Mon futur métier » et de « Mon projet »,
- * avec leurs pièces. Absente, avec son séparateur, tant qu'aucun des deux volets n'a « oui ».
- */
-export function DocumentsDemarches() {
-  const groups = useDemarchesGroups();
-  if (groups.length === 0) return null;
-
-  return (
-    <>
-      <FormSection>
-        <div className="flex flex-col gap-3">
-          <FormSectionHeader>
-            <FormSectionTitle>Justificatifs de vos démarches</FormSectionTitle>
-            <FacultatifTag />
-          </FormSectionHeader>
-          <FieldDescription>
-            Attestations, comptes-rendus, synthèses… Les documents qui attestent les démarches
-            déclarées dans votre dossier.
-          </FieldDescription>
-        </div>
-        {groups.map((group) => (
-          <DemarchesGroupView key={group.voletId} group={group} />
-        ))}
-      </FormSection>
-      <Separator />
-    </>
   );
 }

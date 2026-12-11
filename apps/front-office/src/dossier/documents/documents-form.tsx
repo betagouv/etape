@@ -1,3 +1,4 @@
+import { FieldDescription } from "@etape/ui/components/field";
 import {
   FormSection,
   FormSectionHeader,
@@ -15,7 +16,9 @@ import { useErrorsAlert } from "../hooks/use-errors-alert";
 import { DocumentObligatoireField } from "./components/document-obligatoire-field";
 import { DocumentsComplementaires } from "./components/documents-complementaires";
 import { DocumentsDemarches } from "./components/documents-demarches";
+import { FacultatifTag } from "./components/facultatif-tag";
 import { DOCUMENTS_OBLIGATOIRES } from "./domain/document-obligatoire";
+import { useDemarchesGroups } from "./hooks/use-demarches-groups";
 import { DOCUMENTS_SECTION, type DocumentsFormData } from "./schema";
 
 /** Ce que reçoit `DocumentsForm` : l'`id` du formulaire, l'encart du volet et la suite d'un envoi. */
@@ -30,6 +33,7 @@ export function DocumentsForm({ formId, notice, onSubmitValid }: DocumentsFormPr
   const { form, sections, voletErrors } = useDossierVolets().documents;
   const { submitCount } = form.formState;
   const { ref: errorsAlertRef, errors: submittedErrors } = useErrorsAlert(submitCount, voletErrors);
+  const demarchesGroups = useDemarchesGroups();
 
   return (
     <>
@@ -58,9 +62,42 @@ export function DocumentsForm({ formId, notice, onSubmitValid }: DocumentsFormPr
 
         <Separator />
 
-        <DocumentsDemarches />
+        {/* Ni section ni séparateur tant qu'aucun des deux volets n'a « oui » à ses démarches. */}
+        {demarchesGroups.length > 0 && (
+          <>
+            <FormSection>
+              <div className="flex flex-col gap-3">
+                <FormSectionHeader>
+                  <FormSectionTitle>Justificatifs de vos démarches</FormSectionTitle>
+                  <FacultatifTag />
+                </FormSectionHeader>
+                <FieldDescription>
+                  Attestations, comptes-rendus, synthèses… Les documents qui attestent les démarches
+                  déclarées dans votre dossier.
+                </FieldDescription>
+              </div>
 
-        <DocumentsComplementaires />
+              {demarchesGroups.map((group) => (
+                <DocumentsDemarches key={group.voletId} group={group} />
+              ))}
+            </FormSection>
+
+            <Separator />
+          </>
+        )}
+
+        <FormSection>
+          <FormSectionHeader>
+            <FormSectionTitle>Documents complémentaires</FormSectionTitle>
+            <FacultatifTag />
+          </FormSectionHeader>
+          <FieldDescription>
+            Tout autre document utile à votre dossier, par exemple le bilan de positionnement ou les
+            justificatifs de prérequis demandés par l’organisme de formation.
+          </FieldDescription>
+
+          <DocumentsComplementaires />
+        </FormSection>
       </form>
     </>
   );
