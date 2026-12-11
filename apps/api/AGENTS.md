@@ -46,6 +46,7 @@ pnpm --filter @etape/api run typecheck
 - `src/common/retry-after.ts` — `parseRetryAfterMs`, le délai annoncé par une 429.
 - `src/common/chunk.ts` — `chunk(items, size)`, pour écrire ou appeler par paquets.
 - `src/common/collapse-whitespace.ts` — `collapseWhitespace`, pour un texte lu dans un fichier.
+- `src/common/join-parts.ts` — `joinParts`, les parties non vides d'une adresse ou d'un nom jointes par une espace.
 
 Le découpage cible des modules métier est dans `architecture-api.md`, « Découpage des dossiers ».
 

@@ -7,6 +7,7 @@ import {
 import { stripDiacritics } from "@etape/utils/text";
 import { z } from "zod";
 
+import { joinParts } from "../common/join-parts.js";
 import { LIBELLES_NAF } from "../secteur-activite/libelles-naf.js";
 import type { FoundAdressesEtablissement } from "./etablissement.types.js";
 
@@ -211,15 +212,15 @@ function toEtablissement({
     // Une entreprise individuelle n'a pas de dénomination : son nom est celui de la personne.
     denomination:
       uniteLegale.denominationUniteLegale ??
-      [uniteLegale.prenomUsuelUniteLegale, uniteLegale.nomUniteLegale].filter(Boolean).join(" "),
+      joinParts([uniteLegale.prenomUsuelUniteLegale, uniteLegale.nomUniteLegale]) ??
+      "",
     enseigne: periode?.enseigne1Etablissement ?? null,
-    adresse: [
-      formatVoie(adresse),
-      adresse.codePostalEtablissement,
-      adresse.libelleCommuneEtablissement,
-    ]
-      .filter(Boolean)
-      .join(" "),
+    adresse:
+      joinParts([
+        formatVoie(adresse),
+        adresse.codePostalEtablissement,
+        adresse.libelleCommuneEtablissement,
+      ]) ?? "",
     // Hors NAF rév. 2 (ancienne nomenclature) ou sans code : pas de libellé.
     secteurActivite: (codeNaf && LIBELLES_NAF[codeNaf]) ?? null,
   };
@@ -227,10 +228,9 @@ function toEtablissement({
 
 /** « 93 AVENUE DE PARIS » ; `null` sans aucune partie. */
 function formatVoie(voie: SireneVoie): string | null {
-  const parts = [
+  return joinParts([
     voie.numeroVoieEtablissement,
     voie.typeVoieEtablissement,
     voie.libelleVoieEtablissement,
-  ].filter(Boolean);
-  return parts.length > 0 ? parts.join(" ") : null;
+  ]);
 }
