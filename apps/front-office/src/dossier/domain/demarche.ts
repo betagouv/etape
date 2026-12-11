@@ -162,6 +162,12 @@ export function findDemarcheIntitule<TType extends string>(
   return isPrecisionRequired(typeDemarche) ? precisionTypeDemarche : typeLabels[typeDemarche];
 }
 
+/** Ce qui nomme et décrit les démarches d'un volet : le libellé de chaque type, et ce qui le justifie. */
+export interface DemarchesTexts<TType extends string> {
+  typeLabels: Record<TType, string>;
+  pieceDescriptions: Record<TType, string>;
+}
+
 /** Vrai quand tous les champs exigés de la démarche en cours sont remplis : le bouton de validation n'est plus grisé. */
 export function isDemarcheFilled(values: Pick<CurrentDemarche, DemarcheFieldName>): boolean {
   const fields = findDemarcheFields(values.typeDemarche);

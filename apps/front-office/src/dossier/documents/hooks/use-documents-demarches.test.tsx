@@ -8,16 +8,14 @@ import type { Demarche } from "../../domain/demarche";
 import { OUI_NON } from "../../domain/oui-non";
 import type { PieceJustificative } from "../../domain/piece-justificative";
 import {
+  DEMARCHES_DECOUVERTE_TEXTS,
   TYPE_DEMARCHE,
-  TYPE_DEMARCHE_LABEL,
-  TYPE_DEMARCHE_PIECES_DESCRIPTION,
   type TypeDemarche,
 } from "../../futur-metier/domain/type-demarche";
 import { createDemarchesDecouverteBinding } from "../../futur-metier/hooks/use-demarches-decouverte";
 import { FUTUR_METIER_FIELD } from "../../futur-metier/schema";
 import { useDossierVolets } from "../../hooks/use-dossier-volets";
 import { useDossierVoletsValue } from "../../hooks/use-dossier-volets-value";
-import type { DemarchesTexts } from "../domain/document-demarche";
 import { useDocumentsDemarches } from "./use-documents-demarches";
 
 afterEach(cleanup);
@@ -31,17 +29,16 @@ function DossierVoletsProvider({ children }: DossierVoletsProviderProps) {
   return <DossierVoletsContext value={useDossierVoletsValue()}>{children}</DossierVoletsContext>;
 }
 
-const TEXTS: DemarchesTexts<TypeDemarche> = {
-  typeLabels: TYPE_DEMARCHE_LABEL,
-  pieceDescriptions: TYPE_DEMARCHE_PIECES_DESCRIPTION,
-};
-
 /** Le hook sur le formulaire « Mon futur métier », et ce formulaire. */
 function renderDocumentsDemarches() {
   const { result } = renderHook(
     () => {
       const { form } = useDossierVolets().futurMetier;
-      const demarches = useDocumentsDemarches(form, createDemarchesDecouverteBinding(form), TEXTS);
+      const demarches = useDocumentsDemarches(
+        form,
+        createDemarchesDecouverteBinding(form),
+        DEMARCHES_DECOUVERTE_TEXTS,
+      );
       return { form, demarches };
     },
     { wrapper: DossierVoletsProvider },

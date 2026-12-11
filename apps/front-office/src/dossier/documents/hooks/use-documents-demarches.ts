@@ -2,15 +2,11 @@ import { useWatch, type UseFormReturn } from "react-hook-form";
 
 import { replaceById } from "@/lib/list-by-id";
 
-import type { DemarchesValues } from "../../domain/demarche";
+import type { DemarchesTexts, DemarchesValues } from "../../domain/demarche";
 import { isOui } from "../../domain/oui-non";
 import { applyPiecesChange, type PieceJustificative } from "../../domain/piece-justificative";
 import type { DemarchesBinding } from "../../hooks/use-demarches";
-import {
-  listDocumentsDemarches,
-  type DemarchesTexts,
-  type DocumentDemarche,
-} from "../domain/document-demarche";
+import { listDocumentsDemarches, type DocumentDemarche } from "../domain/document-demarche";
 
 /** Ce que renvoie `useDocumentsDemarches` : ce que « Mes documents » montre des démarches d'un volet, et l'écriture de leurs pièces. */
 export interface UseDocumentsDemarchesResult {

@@ -1,6 +1,6 @@
 import { quote } from "@/lib/quote";
 
-import { findDemarcheIntitule, type Demarche } from "../../domain/demarche";
+import { findDemarcheIntitule, type Demarche, type DemarchesTexts } from "../../domain/demarche";
 import { VOLET_ID } from "../../domain/volet-id";
 
 /** Les volets dont les démarches ont leurs justificatifs dans « Mes documents ». */
@@ -11,12 +11,6 @@ export const DEMARCHES_VOLET_TITLE: Record<DemarchesVoletId, string> = {
   [VOLET_ID.FUTUR_METIER]: "Les démarches en lien avec votre futur métier",
   [VOLET_ID.PROJET]: "Les démarches en lien avec votre projet",
 };
-
-/** Ce qui nomme et décrit les démarches d'un volet : le libellé de chaque type, et ce qui le justifie. */
-export interface DemarchesTexts<TType extends string> {
-  typeLabels: Record<TType, string>;
-  pieceDescriptions: Record<TType, string>;
-}
 
 /** Les justificatifs d'une démarche validée, tels que « Mes documents » les montre. */
 export interface DocumentDemarche {
