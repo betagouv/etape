@@ -44,6 +44,7 @@ pnpm --filter @etape/api run typecheck
 - `src/common/wait.ts` — `wait(ms)`, une promesse résolue après le délai.
 - `src/common/zip-entry.ts` — `readFirstZipEntry(zip)`, le premier fichier d'un zip décompressé en flux.
 - `src/common/retry-after.ts` — `parseRetryAfterMs`, le délai annoncé par une 429.
+- `src/common/rate-limited-caller.ts` — `RateLimitedCaller`, les appels en série à une API à quota : espacés, et repris une fois après une 429 (France Travail, Sirene).
 - `src/common/chunk.ts` — `chunk(items, size)`, pour écrire ou appeler par paquets.
 - `src/common/collapse-whitespace.ts` — `collapseWhitespace`, pour un texte lu dans un fichier.
 - `src/common/join-parts.ts` — `joinParts`, les parties non vides d'une adresse ou d'un nom jointes par une espace.
