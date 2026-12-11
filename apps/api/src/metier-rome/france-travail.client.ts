@@ -1,14 +1,13 @@
-import { HttpStatus, Injectable } from "@nestjs/common";
+import { Injectable } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 
-import { wait } from "../common/wait.js";
+import { RateLimitedCaller } from "../common/rate-limited-caller.js";
 import type { Env } from "../config/env.js";
 import {
   buildMetiersRomeUrl,
   buildTokenRequestBody,
   buildVersionRomeUrl,
   metiersRomeResponseSchema,
-  parseRetryAfterMs,
   tokenResponseSchema,
   toVersionRome,
   versionRomeResponseSchema,
@@ -18,12 +17,18 @@ import type { MetierRome, VersionRome } from "./metier-rome.types.js";
 // Quota de 1 pour notre application : deux appels enchaînés reçoivent une 429, à 5 s d'écart ils passent.
 const MIN_CALL_INTERVAL_MS = 5_000;
 
+// Une 429 qui n'annonce aucun délai : l'intervalle entre deux appels suffit.
+const DEFAULT_RETRY_DELAY_MS = 0;
+
 const REQUEST_TIMEOUT_MS = 30_000;
 
 /** API « ROME 4.0 – Métiers » de France Travail, que seule l'API peut appeler avec ses identifiants. */
 @Injectable()
 export class FranceTravailClient {
-  private nextCallAt = 0;
+  private readonly caller = new RateLimitedCaller({
+    minIntervalMs: MIN_CALL_INTERVAL_MS,
+    defaultRetryDelayMs: DEFAULT_RETRY_DELAY_MS,
+  });
 
   constructor(private readonly config: ConfigService<Env, true>) {}
 
@@ -39,31 +44,16 @@ export class FranceTravailClient {
 
   private async fetchJson(url: URL): Promise<unknown> {
     const accessToken = await this.fetchAccessToken();
-    let response = await this.call(url, accessToken);
-
-    if (response.status === HttpStatus.TOO_MANY_REQUESTS) {
-      const retryAt = Date.now() + parseRetryAfterMs(response.headers.get("Retry-After"));
-      this.nextCallAt = Math.max(this.nextCallAt, retryAt);
-      response = await this.call(url, accessToken);
-    }
+    const response = await this.caller.call(() =>
+      fetch(url, {
+        headers: { Authorization: `Bearer ${accessToken}`, Accept: "application/json" },
+        signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+      }),
+    );
 
     if (!response.ok) throw new Error(`France Travail a répondu ${response.status}`);
 
     return response.json();
-  }
-
-  private async call(url: URL, accessToken: string): Promise<Response> {
-    const delay = this.nextCallAt - Date.now();
-    if (delay > 0) await wait(delay);
-
-    try {
-      return await fetch(url, {
-        headers: { Authorization: `Bearer ${accessToken}`, Accept: "application/json" },
-        signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
-      });
-    } finally {
-      this.nextCallAt = Date.now() + MIN_CALL_INTERVAL_MS;
-    }
   }
 
   private async fetchAccessToken(): Promise<string> {

@@ -70,12 +70,15 @@ export class FakeMetierRomeRepository implements MetierRomeRepository {
     return this.versions.at(-1) ?? null;
   }
 
-  async saveMetiersRome(metiers: MetierRome[]): Promise<void> {
+  async saveMetiersRome(
+    metiers: MetierRome[],
+    { isObsolete }: { isObsolete: boolean },
+  ): Promise<void> {
     for (const { code: codeMetier, libelle, appellations } of metiers) {
-      this.metiers.set(codeMetier, { libelle, isObsolete: false });
+      this.metiers.set(codeMetier, { libelle, isObsolete });
 
       for (const { code, ...appellation } of appellations) {
-        this.appellations.set(code, { ...appellation, codeMetier, isObsolete: false });
+        this.appellations.set(code, { ...appellation, codeMetier, isObsolete });
       }
     }
   }

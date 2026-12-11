@@ -67,6 +67,9 @@ const envSchema = z
 
     /** Ressources du jeu RNCP/RS de France compétences, API v2 de data.gouv, sans slash final : `https://www.data.gouv.fr/api/2/datasets/5eebbc067a14b6fecc9c9976/resources`. */
     FRANCE_COMPETENCES_RESOURCES_URL: z.url(),
+
+    /** Liste publique des organismes de formation du ministère du Travail, en CSV : `https://www.monactiviteformation.emploi.gouv.fr/mon-activite-formation/public/listePubliqueOF?format=csv`. */
+    LISTE_ORGANISMES_FORMATION_URL: z.url(),
   })
   // Deux fronts sur le même hôte seraient indiscernables, et une API servie
   // ailleurs que sur l'origine de son front ne recevrait pas ses cookies.

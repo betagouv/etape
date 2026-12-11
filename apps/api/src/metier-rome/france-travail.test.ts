@@ -5,7 +5,6 @@ import {
   buildTokenRequestBody,
   buildVersionRomeUrl,
   metiersRomeResponseSchema,
-  parseRetryAfterMs,
   toVersionRome,
   versionRomeResponseSchema,
 } from "./france-travail.js";
@@ -85,15 +84,5 @@ describe("metiersRomeResponseSchema", () => {
       metiersRomeResponseSchema.safeParse([{ code: "D1102", libelle: "Boulanger / Boulangère" }])
         .success,
     ).toBe(false);
-  });
-});
-
-describe("parseRetryAfterMs", () => {
-  it("lit un délai en secondes", () => {
-    expect(parseRetryAfterMs("7")).toBe(7_000);
-  });
-
-  it.each([null, "", "bientôt", "-3"])("rend 0 pour « %s »", (retryAfter) => {
-    expect(parseRetryAfterMs(retryAfter)).toBe(0);
   });
 });

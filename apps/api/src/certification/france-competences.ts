@@ -1,6 +1,7 @@
 import { SaxesParser } from "saxes";
 import { z } from "zod";
 
+import { collapseWhitespace } from "../common/collapse-whitespace.js";
 import {
   REPERTOIRE_CERTIFICATION,
   STATUT_CERTIFICATION,
@@ -198,6 +199,7 @@ function toCertification({ fields, certificateurs }: XmlFiche): ImportedCertific
   const certificateursByKey = new Map<string, ImportedCertificateur>();
   for (const certificateur of fiche.certificateurs) {
     const siret = certificateur[CERTIFICATEUR_FIELD.SIRET] ?? null;
+    // 1 400 noms de certificateur contiennent un retour à la ligne ou des espaces doubles.
     const nom = collapseWhitespace(certificateur[CERTIFICATEUR_FIELD.NOM]);
     certificateursByKey.set(JSON.stringify([siret, nom]), {
       siret,
@@ -221,11 +223,6 @@ function toCertification({ fields, certificateurs }: XmlFiche): ImportedCertific
 // sans cette copie, quelques milliers d'intitulés retiennent les 480 Mo du fichier.
 function detach(text: string): string {
   return Buffer.from(text).toString();
-}
-
-// 1 400 noms de certificateur contiennent un retour à la ligne ou des espaces doubles.
-function collapseWhitespace(text: string): string {
-  return text.replace(/\s+/g, " ").trim();
 }
 
 function toRepertoire(numeroFiche: string): RepertoireCertification {

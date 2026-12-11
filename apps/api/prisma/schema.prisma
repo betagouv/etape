@@ -176,3 +176,77 @@ model Certificateur {
   @@unique([certificationId, siret, nom])
   @@map("certificateur")
 }
+
+// Copie de la liste publique des organismes de formation du ministère du Travail, une ligne par NDA.
+model OrganismeFormation {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+
+  numeroDeclarationActivite          String   @unique @map("numero_declaration_activite")
+  // Ceux de la liste, triés, sans le numéro courant.
+  previousNumerosDeclarationActivite String[] @map("previous_numeros_declaration_activite")
+
+  denomination String
+  siret        String
+
+  // De la liste, sinon de Sirene ; seule la commune pour un établissement en diffusion partielle.
+  adresse        String?
+  codePostal     String?         @map("code_postal")
+  commune        String?
+  origineAdresse OrigineAdresse? @map("origine_adresse")
+  codeRegion     String          @map("code_region")
+
+  // Vides tant que Sirene n'a pas été interrogé pour ce SIRET.
+  statutDiffusion StatutDiffusion? @map("statut_diffusion")
+  sireneCheckedAt DateTime?        @map("sirene_checked_at") @db.Timestamptz(3)
+
+  isQualiopiActionFormation  Boolean @map("is_qualiopi_action_formation")
+  isQualiopiBilanCompetences Boolean @map("is_qualiopi_bilan_competences")
+  isQualiopiVae              Boolean @map("is_qualiopi_vae")
+  isQualiopiApprentissage    Boolean @map("is_qualiopi_apprentissage")
+
+  // Absent de la dernière liste importée : gardé avec ses changements, plus proposé à la recherche.
+  isRetire Boolean @default(false) @map("is_retire")
+
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @default(now()) @map("updated_at") @db.Timestamptz(3)
+
+  changements ChangementOrganismeFormation[]
+
+  // L'index de recherche `organisme_formation_search_idx` porte sur une expression, que Prisma ne
+  // sait pas décrire : il n'existe que dans sa migration.
+  @@map("organisme_formation")
+}
+
+enum OrigineAdresse {
+  LISTE_PUBLIQUE
+  SIRENE
+}
+
+enum StatutDiffusion {
+  DIFFUSIBLE
+  PARTIELLE
+}
+
+// Ce qu'un import a vu changer d'un jour à l'autre ; `created_at` date le constat, pas le changement.
+model ChangementOrganismeFormation {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+
+  organismeFormationId String             @map("organisme_formation_id") @db.Uuid
+  organismeFormation   OrganismeFormation @relation(fields: [organismeFormationId], references: [id])
+
+  typeChangement TypeChangementOrganismeFormation @map("type_changement")
+  previousValue  String                           @map("previous_value")
+  newValue       String?                          @map("new_value")
+
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([organismeFormationId])
+  @@map("changement_organisme_formation")
+}
+
+enum TypeChangementOrganismeFormation {
+  NUMERO_DECLARATION_ACTIVITE
+  SIRET
+  ADRESSE
+  STATUT_DIFFUSION
+}

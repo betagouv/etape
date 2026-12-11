@@ -31,9 +31,11 @@ export {
   EtablissementSchema,
   SearchEtablissementsQuerySchema,
   SearchEtablissementsResponseSchema,
+  STATUT_DIFFUSION,
   type Etablissement,
   type SearchEtablissementsQuery,
   type SearchEtablissementsResponse,
+  type StatutDiffusion,
 } from "./etablissement/etablissement.schemas.js";
 export { searchAppellationsRome } from "./metier-rome/metier-rome.routes.js";
 export {
@@ -46,6 +48,17 @@ export {
   type SearchAppellationsRomeQuery,
   type SearchAppellationsRomeResponse,
 } from "./metier-rome/metier-rome.schemas.js";
+export { searchOrganismesFormation } from "./organisme-formation/organisme-formation.routes.js";
+export {
+  ORGANISME_FORMATION_SEARCH_MAX_LENGTH,
+  ORGANISME_FORMATION_SEARCH_MIN_LENGTH,
+  OrganismeFormationSchema,
+  SearchOrganismesFormationQuerySchema,
+  SearchOrganismesFormationResponseSchema,
+  type OrganismeFormation,
+  type SearchOrganismesFormationQuery,
+  type SearchOrganismesFormationResponse,
+} from "./organisme-formation/organisme-formation.schemas.js";
 export {
   HTTP_METHODS,
   type HttpMethod,
