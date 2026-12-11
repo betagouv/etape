@@ -1,10 +1,8 @@
 // @vitest-environment jsdom
-import type { ReactNode } from "react";
 import { act, cleanup, renderHook } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 
-import { DossierVoletsContext } from "../../dossier-volets-context";
-import type { Demarche } from "../../domain/demarche";
+import { EMPTY_CURRENT_DEMARCHE, type Demarche } from "../../domain/demarche";
 import { OUI_NON } from "../../domain/oui-non";
 import type { PieceJustificative } from "../../domain/piece-justificative";
 import {
@@ -13,36 +11,27 @@ import {
   type TypeDemarche,
 } from "../../futur-metier/domain/type-demarche";
 import { createDemarchesDecouverteBinding } from "../../futur-metier/hooks/use-demarches-decouverte";
-import { FUTUR_METIER_FIELD } from "../../futur-metier/schema";
-import { useDossierVolets } from "../../hooks/use-dossier-volets";
-import { useDossierVoletsValue } from "../../hooks/use-dossier-volets-value";
+import { useFuturMetierForm } from "../../futur-metier/hooks/use-futur-metier-form";
+import { FUTUR_METIER_FIELD, type FuturMetierFormData } from "../../futur-metier/schema";
 import { useDocumentsDemarches } from "./use-documents-demarches";
 
 afterEach(cleanup);
 
-interface DossierVoletsProviderProps {
-  children: ReactNode;
-}
-
-/** Les formulaires des volets, mis en contexte comme le fait `DossierScreen`. */
-function DossierVoletsProvider({ children }: DossierVoletsProviderProps) {
-  return <DossierVoletsContext value={useDossierVoletsValue()}>{children}</DossierVoletsContext>;
-}
-
-/** Le hook sur le formulaire « Mon futur métier », et ce formulaire. */
-function renderDocumentsDemarches() {
-  const { result } = renderHook(
-    () => {
-      const { form } = useDossierVolets().futurMetier;
-      const demarches = useDocumentsDemarches(
-        form,
-        createDemarchesDecouverteBinding(form),
-        DEMARCHES_DECOUVERTE_TEXTS,
-      );
-      return { form, demarches };
-    },
-    { wrapper: DossierVoletsProvider },
-  );
+/** Le hook sur le formulaire « Mon futur métier », « oui » répondu et le volet rempli de `values`. */
+function renderDocumentsDemarches(values: Partial<FuturMetierFormData> = {}) {
+  const { result } = renderHook(() => {
+    const { form } = useFuturMetierForm();
+    const demarches = useDocumentsDemarches(
+      form,
+      createDemarchesDecouverteBinding(form),
+      DEMARCHES_DECOUVERTE_TEXTS,
+    );
+    return { form, demarches };
+  });
+  act(() => {
+    const { form } = result.current;
+    form.reset({ ...form.getValues(), demarcheDecouverte: OUI_NON.OUI, ...values });
+  });
   return result;
 }
 
@@ -70,15 +59,44 @@ const SAISIE: PieceJustificative = {
 };
 
 describe("useDocumentsDemarches", () => {
-  it("écrit les pièces dans la démarche de son volet, sans toucher aux autres", () => {
-    const result = renderDocumentsDemarches();
+  it("ne dit « oui » qu'après un « oui » à la question du volet", () => {
+    const result = renderDocumentsDemarches({ demarcheDecouverte: undefined });
+    expect(result.current.demarches.isAnswerOui).toBe(false);
+
+    act(() => result.current.form.setValue(FUTUR_METIER_FIELD.DEMARCHE_DECOUVERTE, OUI_NON.NON));
+    expect(result.current.demarches.isAnswerOui).toBe(false);
+
+    act(() => result.current.form.setValue(FUTUR_METIER_FIELD.DEMARCHE_DECOUVERTE, OUI_NON.OUI));
+    expect(result.current.demarches.isAnswerOui).toBe(true);
+  });
+
+  it("donne un document par démarche validée du volet, avec les textes de son type", () => {
     const immersion = createDemarche("immersion", TYPE_DEMARCHE.IMMERSION);
     const salon = createDemarche("salon", TYPE_DEMARCHE.SALON);
-    act(() => {
-      const { form } = result.current;
-      form.setValue(FUTUR_METIER_FIELD.DEMARCHE_DECOUVERTE, OUI_NON.OUI);
-      form.setValue(FUTUR_METIER_FIELD.DEMARCHES, [immersion, salon]);
-      form.setValue(FUTUR_METIER_FIELD.HAS_CURRENT_DEMARCHE, false);
+    const { typeLabels, pieceDescriptions } = DEMARCHES_DECOUVERTE_TEXTS;
+
+    const result = renderDocumentsDemarches({ demarches: [immersion, salon] });
+
+    expect(result.current.demarches.documents).toEqual([
+      {
+        demarche: immersion,
+        title: typeLabels[TYPE_DEMARCHE.IMMERSION],
+        description: pieceDescriptions[TYPE_DEMARCHE.IMMERSION],
+      },
+      {
+        demarche: salon,
+        title: typeLabels[TYPE_DEMARCHE.SALON],
+        description: pieceDescriptions[TYPE_DEMARCHE.SALON],
+      },
+    ]);
+  });
+
+  it("écrit les pièces dans la démarche de son volet, sans toucher aux autres", () => {
+    const immersion = createDemarche("immersion", TYPE_DEMARCHE.IMMERSION);
+    const salon = createDemarche("salon", TYPE_DEMARCHE.SALON);
+    const result = renderDocumentsDemarches({
+      demarches: [immersion, salon],
+      hasCurrentDemarche: false,
     });
 
     act(() => result.current.demarches.changePieces(immersion.id, [ATTESTATION]));
@@ -96,15 +114,15 @@ describe("useDocumentsDemarches", () => {
   });
 
   it("donne aussi les pièces à la saisie d'une démarche en cours de modification", () => {
-    const result = renderDocumentsDemarches();
     const immersion = createDemarche("immersion", TYPE_DEMARCHE.IMMERSION);
-    act(() => {
-      const { form } = result.current;
-      form.setValue(FUTUR_METIER_FIELD.DEMARCHE_DECOUVERTE, OUI_NON.OUI);
-      form.setValue(FUTUR_METIER_FIELD.DEMARCHES, [immersion]);
-      form.setValue(FUTUR_METIER_FIELD.CURRENT_DEMARCHE_ID, immersion.id);
-      form.setValue(FUTUR_METIER_FIELD.TYPE_DEMARCHE, immersion.typeDemarche);
-      form.setValue(FUTUR_METIER_FIELD.APPORT_DEMARCHE, "Saisie en cours de modification.");
+    const result = renderDocumentsDemarches({
+      demarches: [immersion],
+      currentDemarcheId: immersion.id,
+      currentDemarche: {
+        ...EMPTY_CURRENT_DEMARCHE,
+        typeDemarche: immersion.typeDemarche,
+        apportDemarche: "Saisie en cours de modification.",
+      },
     });
 
     act(() => result.current.demarches.changePieces(immersion.id, [ATTESTATION]));
@@ -119,15 +137,15 @@ describe("useDocumentsDemarches", () => {
   });
 
   it("garde dans la saisie d'une démarche en cours de modification les pièces qu'elle n'a pas encore validées", () => {
-    const result = renderDocumentsDemarches();
     const immersion = createDemarche("immersion", TYPE_DEMARCHE.IMMERSION);
-    act(() => {
-      const { form } = result.current;
-      form.setValue(FUTUR_METIER_FIELD.DEMARCHE_DECOUVERTE, OUI_NON.OUI);
-      form.setValue(FUTUR_METIER_FIELD.DEMARCHES, [immersion]);
-      form.setValue(FUTUR_METIER_FIELD.CURRENT_DEMARCHE_ID, immersion.id);
-      form.setValue(FUTUR_METIER_FIELD.TYPE_DEMARCHE, immersion.typeDemarche);
-      form.setValue(FUTUR_METIER_FIELD.PIECES_JUSTIFICATIVES, [SAISIE]);
+    const result = renderDocumentsDemarches({
+      demarches: [immersion],
+      currentDemarcheId: immersion.id,
+      currentDemarche: {
+        ...EMPTY_CURRENT_DEMARCHE,
+        typeDemarche: immersion.typeDemarche,
+        piecesJustificatives: [SAISIE],
+      },
     });
     const { form } = result.current;
 
@@ -143,14 +161,9 @@ describe("useDocumentsDemarches", () => {
   });
 
   it("retire le document d'une démarche supprimée, et ignore les pièces d'une démarche qui n'existe plus", () => {
-    const result = renderDocumentsDemarches();
     const immersion = createDemarche("immersion", TYPE_DEMARCHE.IMMERSION);
     const salon = createDemarche("salon", TYPE_DEMARCHE.SALON);
-    act(() => {
-      const { form } = result.current;
-      form.setValue(FUTUR_METIER_FIELD.DEMARCHE_DECOUVERTE, OUI_NON.OUI);
-      form.setValue(FUTUR_METIER_FIELD.DEMARCHES, [immersion, salon]);
-    });
+    const result = renderDocumentsDemarches({ demarches: [immersion, salon] });
     const { changePieces } = result.current.demarches;
 
     act(() => result.current.form.setValue(FUTUR_METIER_FIELD.DEMARCHES, [salon]));

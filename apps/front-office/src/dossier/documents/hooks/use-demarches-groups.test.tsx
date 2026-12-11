@@ -1,29 +1,18 @@
 // @vitest-environment jsdom
-import type { ReactNode } from "react";
 import { act, cleanup, renderHook } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 
-import { DossierVoletsContext } from "../../dossier-volets-context";
 import type { Demarche } from "../../domain/demarche";
 import { OUI_NON } from "../../domain/oui-non";
 import { VOLET_ID } from "../../domain/volet-id";
 import { TYPE_DEMARCHE, type TypeDemarche } from "../../futur-metier/domain/type-demarche";
 import { FUTUR_METIER_FIELD } from "../../futur-metier/schema";
 import { useDossierVolets } from "../../hooks/use-dossier-volets";
-import { useDossierVoletsValue } from "../../hooks/use-dossier-volets-value";
 import { PROJET_FIELD } from "../../projet/schema";
+import { DossierVoletsProvider } from "../../testing/dossier-volets-provider";
 import { useDemarchesGroups } from "./use-demarches-groups";
 
 afterEach(cleanup);
-
-interface DossierVoletsProviderProps {
-  children: ReactNode;
-}
-
-/** Les formulaires des volets, mis en contexte comme le fait `DossierScreen`. */
-function DossierVoletsProvider({ children }: DossierVoletsProviderProps) {
-  return <DossierVoletsContext value={useDossierVoletsValue()}>{children}</DossierVoletsContext>;
-}
 
 function renderGroups() {
   const { result } = renderHook(
@@ -33,15 +22,13 @@ function renderGroups() {
   return result;
 }
 
-function createDemarche(id: string, typeDemarche: TypeDemarche): Demarche<TypeDemarche> {
-  return {
-    id,
-    typeDemarche,
-    precisionTypeDemarche: "",
-    apportDemarche: "J’ai découvert le métier.",
-    piecesJustificatives: [],
-  };
-}
+const IMMERSION: Demarche<TypeDemarche> = {
+  id: "immersion",
+  typeDemarche: TYPE_DEMARCHE.IMMERSION,
+  precisionTypeDemarche: "",
+  apportDemarche: "J’ai découvert le métier.",
+  piecesJustificatives: [],
+};
 
 describe("useDemarchesGroups", () => {
   it("ne montre aucun groupe tant qu'aucun volet n'a « oui »", () => {
@@ -67,12 +54,10 @@ describe("useDemarchesGroups", () => {
 
   it("montre un document par démarche validée, futur métier d'abord, avec le titre et la description de son type", () => {
     const result = renderGroups();
-    const immersion = createDemarche("immersion", TYPE_DEMARCHE.IMMERSION);
-
     act(() => {
       const { form } = result.current.volets.futurMetier;
       form.setValue(FUTUR_METIER_FIELD.DEMARCHE_DECOUVERTE, OUI_NON.OUI);
-      form.setValue(FUTUR_METIER_FIELD.DEMARCHES, [immersion]);
+      form.setValue(FUTUR_METIER_FIELD.DEMARCHES, [IMMERSION]);
       result.current.volets.projet.form.setValue(PROJET_FIELD.DEMARCHE_CONSTRUCTION, OUI_NON.OUI);
     });
 
@@ -81,7 +66,7 @@ describe("useDemarchesGroups", () => {
       voletId: VOLET_ID.FUTUR_METIER,
       documents: [
         {
-          demarche: immersion,
+          demarche: IMMERSION,
           title: "Immersion en entreprise (stage d’observation, PMSMP)",
           description:
             "Une synthèse de votre expérience, la convention de stage ou de PMSMP, une attestation de l’entreprise d’accueil, etc.",
