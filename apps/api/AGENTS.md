@@ -46,6 +46,7 @@ pnpm --filter @etape/api run typecheck
 - `src/common/retry-after.ts` — `parseRetryAfterMs`, le délai annoncé par une 429.
 - `src/common/rate-limited-caller.ts` — `RateLimitedCaller`, les appels en série à une API à quota : espacés, et repris une fois après une 429 (France Travail, Sirene).
 - `src/common/chunk.ts` — `chunk(items, size)`, pour écrire ou appeler par paquets.
+- `src/common/exclusive-sync.ts` — `ExclusiveSync`, une synchronisation à la fois, dont l'erreur est journalisée sans être levée (les trois tâches `*.task.ts`).
 - `src/common/collapse-whitespace.ts` — `collapseWhitespace`, pour un texte lu dans un fichier.
 - `src/common/join-parts.ts` — `joinParts`, les parties non vides d'une adresse ou d'un nom jointes par une espace.
 
