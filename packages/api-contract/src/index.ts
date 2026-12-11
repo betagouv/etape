@@ -31,9 +31,11 @@ export {
   EtablissementSchema,
   SearchEtablissementsQuerySchema,
   SearchEtablissementsResponseSchema,
+  STATUT_DIFFUSION,
   type Etablissement,
   type SearchEtablissementsQuery,
   type SearchEtablissementsResponse,
+  type StatutDiffusion,
 } from "./etablissement/etablissement.schemas.js";
 export { searchAppellationsRome } from "./metier-rome/metier-rome.routes.js";
 export {
@@ -53,7 +55,6 @@ export {
   OrganismeFormationSchema,
   SearchOrganismesFormationQuerySchema,
   SearchOrganismesFormationResponseSchema,
-  STATUT_DIFFUSION,
   type OrganismeFormation,
   type SearchOrganismesFormationQuery,
   type SearchOrganismesFormationResponse,

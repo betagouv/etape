@@ -1,4 +1,4 @@
-import type { StatutDiffusion } from "../etablissement/etablissement.types.js";
+import type { StatutDiffusion } from "@etape/api-contract";
 
 /** D'où vient l'adresse gardée : de la liste publique, ou de l'établissement du SIRET dans Sirene. */
 export const ORIGINE_ADRESSE = {
@@ -61,7 +61,8 @@ export interface StoredOrganismeFormation extends AdresseOrganismeFormation, Adr
 }
 
 /** Ligne que l'import écrit : celle de la liste, complétée de ce que la base savait déjà. */
-export type SavedOrganismeFormation = ImportedOrganismeFormation & AdresseTracking;
+export type SavedOrganismeFormation = ImportedOrganismeFormation &
+  AdresseTracking & { isRetire: boolean };
 
 /** Changement constaté par un import ; un premier renseignement n'en est pas un. */
 export interface ChangementOrganismeFormation {
@@ -76,10 +77,14 @@ export interface ChangementOrganismeFormation {
 export type CheckedOrganismeFormation = AdresseOrganismeFormation &
   AdresseTracking & { id: string };
 
-/** Ce qu'une vérification dans Sirene doit écrire. */
+/** Ce qu'une vérification dans Sirene doit écrire, et ce qu'elle n'a pas pu lire. */
 export interface SireneCheck {
   checked: CheckedOrganismeFormation[];
   changements: ChangementOrganismeFormation[];
+  /** Organismes dont Sirene ne connaît pas le SIRET. */
+  unknownSiretCount: number;
+  /** Organismes dont Sirene rend l'établissement sous une forme illisible. */
+  invalidSiretCount: number;
 }
 
 /** Organisme connu sous un autre numéro, que la liste du jour publie sous `numeroDeclarationActivite`. */

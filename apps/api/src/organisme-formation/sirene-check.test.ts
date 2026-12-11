@@ -1,9 +1,7 @@
+import { STATUT_DIFFUSION } from "@etape/api-contract";
 import { describe, expect, it } from "vitest";
 
-import {
-  STATUT_DIFFUSION,
-  type AdresseEtablissement,
-} from "../etablissement/etablissement.types.js";
+import type { AdresseEtablissement } from "../etablissement/etablissement.types.js";
 import {
   ORIGINE_ADRESSE,
   TYPE_CHANGEMENT,
@@ -82,7 +80,9 @@ describe("buildSireneCheck", () => {
   };
 
   it("donne à l'organisme l'adresse de son SIRET, sans noter ce premier renseignement", () => {
-    expect(buildSireneCheck([NEVER_CHECKED], [LYON], CHECKED_AT)).toEqual({
+    expect(
+      buildSireneCheck([NEVER_CHECKED], { adresses: [LYON], invalidSirets: [] }, CHECKED_AT),
+    ).toEqual({
       checked: [
         {
           id: "id-forma-lyon",
@@ -95,13 +95,15 @@ describe("buildSireneCheck", () => {
         },
       ],
       changements: [],
+      unknownSiretCount: 0,
+      invalidSiretCount: 0,
     });
   });
 
   it("donne la même adresse à deux organismes qui partagent un SIRET", () => {
     const { checked } = buildSireneCheck(
       [NEVER_CHECKED, { ...NEVER_CHECKED, id: "id-jumeau" }],
-      [LYON],
+      { adresses: [LYON], invalidSirets: [] },
       CHECKED_AT,
     );
 
@@ -112,7 +114,11 @@ describe("buildSireneCheck", () => {
   });
 
   it("ne note rien quand Sirene confirme ce que la base savait", () => {
-    const { changements } = buildSireneCheck([checkedOn("id-ancien", "21")], [LYON], CHECKED_AT);
+    const { changements } = buildSireneCheck(
+      [checkedOn("id-ancien", "21")],
+      { adresses: [LYON], invalidSirets: [] },
+      CHECKED_AT,
+    );
 
     expect(changements).toEqual([]);
   });
@@ -120,15 +126,18 @@ describe("buildSireneCheck", () => {
   it("note l'adresse et le statut de diffusion qui changent", () => {
     const { checked, changements } = buildSireneCheck(
       [checkedOn("id-ancien", "21")],
-      [
-        {
-          ...LYON,
-          adresse: null,
-          codePostal: null,
-          commune: "VILLEURBANNE",
-          statutDiffusion: STATUT_DIFFUSION.PARTIELLE,
-        },
-      ],
+      {
+        adresses: [
+          {
+            ...LYON,
+            adresse: null,
+            codePostal: null,
+            commune: "VILLEURBANNE",
+            statutDiffusion: STATUT_DIFFUSION.PARTIELLE,
+          },
+        ],
+        invalidSirets: [],
+      },
       CHECKED_AT,
     );
 
@@ -154,9 +163,9 @@ describe("buildSireneCheck", () => {
   });
 
   it("retire son adresse à un organisme dont Sirene ne connaît pas le SIRET, et le note", () => {
-    const { checked, changements } = buildSireneCheck(
+    const { checked, changements, unknownSiretCount } = buildSireneCheck(
       [checkedOn("id-ancien", "21")],
-      [],
+      { adresses: [], invalidSirets: [] },
       CHECKED_AT,
     );
 
@@ -174,6 +183,56 @@ describe("buildSireneCheck", () => {
     expect(changements.map(({ typeChangement, newValue }) => [typeChangement, newValue])).toEqual([
       [TYPE_CHANGEMENT.ADRESSE, null],
       [TYPE_CHANGEMENT.STATUT_DIFFUSION, null],
+    ]);
+    expect(unknownSiretCount).toBe(1);
+  });
+
+  it("garde son adresse à un organisme dont Sirene rend l'établissement illisible, et avance sa date", () => {
+    const known = checkedOn("id-ancien", "21");
+
+    expect(
+      buildSireneCheck([known], { adresses: [], invalidSirets: [known.siret] }, CHECKED_AT),
+    ).toEqual({
+      checked: [
+        {
+          id: "id-ancien",
+          adresse: "12 RUE DE LA REPUBLIQUE",
+          codePostal: "69002",
+          commune: "LYON",
+          origineAdresse: ORIGINE_ADRESSE.SIRENE,
+          statutDiffusion: STATUT_DIFFUSION.DIFFUSIBLE,
+          sireneCheckedAt: CHECKED_AT,
+        },
+      ],
+      changements: [],
+      unknownSiretCount: 0,
+      invalidSiretCount: 1,
+    });
+  });
+
+  it("laisse à vérifier l'organisme illisible dont l'adresse attend encore Sirene, après un changement de SIRET", () => {
+    const moved = { ...checkedOn("id-demenage", "21"), sireneCheckedAt: null };
+
+    const { checked, changements } = buildSireneCheck(
+      [moved],
+      { adresses: [], invalidSirets: [moved.siret] },
+      CHECKED_AT,
+    );
+
+    expect(checked).toEqual([
+      {
+        id: "id-demenage",
+        adresse: "12 RUE DE LA REPUBLIQUE",
+        codePostal: "69002",
+        commune: "LYON",
+        origineAdresse: ORIGINE_ADRESSE.SIRENE,
+        statutDiffusion: STATUT_DIFFUSION.DIFFUSIBLE,
+        sireneCheckedAt: null,
+      },
+    ]);
+    expect(changements).toEqual([]);
+    expect(ids(selectOrganismesFormationToCheck([{ ...moved, ...checked[0] }], 0))).toEqual([
+      "id-demenage",
     ]);
   });
 });

@@ -1,6 +1,6 @@
+import { STATUT_DIFFUSION } from "@etape/api-contract";
 import { describe, expect, it } from "vitest";
 
-import { STATUT_DIFFUSION } from "../etablissement/etablissement.types.js";
 import { toSearchOrganismesFormationResponse } from "./organisme-formation.mapper.js";
 import type { FoundOrganismeFormation } from "./organisme-formation.types.js";
 

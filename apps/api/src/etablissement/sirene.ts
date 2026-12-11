@@ -1,13 +1,15 @@
-import type { Etablissement, SearchEtablissementsResponse } from "@etape/api-contract";
+import {
+  STATUT_DIFFUSION,
+  type Etablissement,
+  type SearchEtablissementsResponse,
+  type StatutDiffusion,
+} from "@etape/api-contract";
 import { stripDiacritics } from "@etape/utils/text";
 import { z } from "zod";
 
+import { joinParts } from "../common/join-parts.js";
 import { LIBELLES_NAF } from "../secteur-activite/libelles-naf.js";
-import {
-  STATUT_DIFFUSION,
-  type AdresseEtablissement,
-  type StatutDiffusion,
-} from "./etablissement.types.js";
+import type { FoundAdressesEtablissement } from "./etablissement.types.js";
 
 const SEARCH_RESULT_LIMIT = 20;
 
@@ -82,21 +84,25 @@ const diffusedTextSchema = z
   .nullable()
   .transform((value) => (value === NOT_DIFFUSED ? null : value));
 
-/** Réponse de `POST /siret` restreinte à `SIRENE_ADRESSE_FIELDS`. */
+const sireneAdresseEtablissementSchema = z.object({
+  siret: z.string(),
+  statutDiffusionEtablissement: z.enum(SIRENE_STATUT_DIFFUSION),
+  adresseEtablissement: z.object({
+    numeroVoieEtablissement: diffusedTextSchema,
+    typeVoieEtablissement: diffusedTextSchema,
+    libelleVoieEtablissement: diffusedTextSchema,
+    codePostalEtablissement: diffusedTextSchema,
+    libelleCommuneEtablissement: diffusedTextSchema,
+  }),
+});
+
+/**
+ * Réponse de `POST /siret` restreinte à `SIRENE_ADRESSE_FIELDS`. Seul le SIRET est exigé ici :
+ * `toAdressesEtablissement` lit ensuite chaque établissement, pour qu'un seul illisible n'écarte
+ * pas les 999 autres.
+ */
 export const sireneAdressesResponseSchema = z.object({
-  etablissements: z.array(
-    z.object({
-      siret: z.string(),
-      statutDiffusionEtablissement: z.enum(SIRENE_STATUT_DIFFUSION),
-      adresseEtablissement: z.object({
-        numeroVoieEtablissement: diffusedTextSchema,
-        typeVoieEtablissement: diffusedTextSchema,
-        libelleVoieEtablissement: diffusedTextSchema,
-        codePostalEtablissement: diffusedTextSchema,
-        libelleCommuneEtablissement: diffusedTextSchema,
-      }),
-    }),
-  ),
+  etablissements: z.array(z.looseObject({ siret: z.string() })),
 });
 
 export type SireneAdressesResponse = z.infer<typeof sireneAdressesResponseSchema>;
@@ -161,16 +167,27 @@ export function buildSireneAdressesRequestBody(sirets: string[]): URLSearchParam
   });
 }
 
-export function toAdressesEtablissement(sirene: SireneAdressesResponse): AdresseEtablissement[] {
-  return sirene.etablissements.map(
-    ({ siret, statutDiffusionEtablissement, adresseEtablissement }) => ({
+export function toAdressesEtablissement(
+  sirene: SireneAdressesResponse,
+): FoundAdressesEtablissement {
+  const found: FoundAdressesEtablissement = { adresses: [], invalidSirets: [] };
+  for (const etablissement of sirene.etablissements) {
+    const result = sireneAdresseEtablissementSchema.safeParse(etablissement);
+    if (!result.success) {
+      found.invalidSirets.push(etablissement.siret);
+      continue;
+    }
+
+    const { siret, statutDiffusionEtablissement, adresseEtablissement } = result.data;
+    found.adresses.push({
       siret,
       adresse: formatVoie(adresseEtablissement),
       codePostal: adresseEtablissement.codePostalEtablissement,
       commune: adresseEtablissement.libelleCommuneEtablissement,
       statutDiffusion: STATUTS_DIFFUSION[statutDiffusionEtablissement],
-    }),
-  );
+    });
+  }
+  return found;
 }
 
 export function toSearchEtablissementsResponse(
@@ -195,15 +212,15 @@ function toEtablissement({
     // Une entreprise individuelle n'a pas de dénomination : son nom est celui de la personne.
     denomination:
       uniteLegale.denominationUniteLegale ??
-      [uniteLegale.prenomUsuelUniteLegale, uniteLegale.nomUniteLegale].filter(Boolean).join(" "),
+      joinParts([uniteLegale.prenomUsuelUniteLegale, uniteLegale.nomUniteLegale]) ??
+      "",
     enseigne: periode?.enseigne1Etablissement ?? null,
-    adresse: [
-      formatVoie(adresse),
-      adresse.codePostalEtablissement,
-      adresse.libelleCommuneEtablissement,
-    ]
-      .filter(Boolean)
-      .join(" "),
+    adresse:
+      joinParts([
+        formatVoie(adresse),
+        adresse.codePostalEtablissement,
+        adresse.libelleCommuneEtablissement,
+      ]) ?? "",
     // Hors NAF rév. 2 (ancienne nomenclature) ou sans code : pas de libellé.
     secteurActivite: (codeNaf && LIBELLES_NAF[codeNaf]) ?? null,
   };
@@ -211,10 +228,9 @@ function toEtablissement({
 
 /** « 93 AVENUE DE PARIS » ; `null` sans aucune partie. */
 function formatVoie(voie: SireneVoie): string | null {
-  const parts = [
+  return joinParts([
     voie.numeroVoieEtablissement,
     voie.typeVoieEtablissement,
     voie.libelleVoieEtablissement,
-  ].filter(Boolean);
-  return parts.length > 0 ? parts.join(" ") : null;
+  ]);
 }

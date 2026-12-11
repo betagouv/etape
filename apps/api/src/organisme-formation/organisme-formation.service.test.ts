@@ -1,13 +1,11 @@
+import { STATUT_DIFFUSION } from "@etape/api-contract";
 import { Logger } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { Env } from "../config/env.js";
 import { EtablissementService } from "../etablissement/etablissement.service.js";
-import {
-  STATUT_DIFFUSION,
-  type AdresseEtablissement,
-} from "../etablissement/etablissement.types.js";
+import type { AdresseEtablissement } from "../etablissement/etablissement.types.js";
 import { ListePubliqueClient } from "./liste-publique.client.js";
 import { FakeOrganismeFormationRepository } from "./organisme-formation.repository.fake.js";
 import { OrganismeFormationService } from "./organisme-formation.service.js";
@@ -72,7 +70,7 @@ function setup() {
     // Sirene ne connaît aucun SIRET, sauf réponse préparée par le test.
     findAdressesBySiret: vi
       .spyOn(etablissementService, "findAdressesBySiret")
-      .mockResolvedValue([]),
+      .mockResolvedValue({ adresses: [], invalidSirets: [] }),
   };
 }
 
@@ -124,7 +122,7 @@ describe("OrganismeFormationService : import", () => {
         "Organismes de formation importés : 2 dans la liste, 1 lignes illisibles, 0 renumérotés, 1 retirés, 1 changements.",
       ],
       [
-        "Adresses des organismes de formation vérifiées dans Sirene : 1 organismes, 1 au SIRET inconnu, 0 changements.",
+        "Adresses des organismes de formation vérifiées dans Sirene : 1 organismes, 1 au SIRET inconnu, 0 à l'établissement illisible, 0 changements.",
       ],
     ]);
   });
@@ -204,7 +202,7 @@ describe("OrganismeFormationService : adresses de Sirene", () => {
 
   it("demande à Sirene les seuls organismes dont la liste ne donne pas l'adresse, et la leur écrit", async () => {
     const context = setup();
-    context.findAdressesBySiret.mockResolvedValueOnce([LYON]);
+    context.findAdressesBySiret.mockResolvedValueOnce({ adresses: [LYON], invalidSirets: [] });
 
     await importListe(context, [CONTROLE, FORMA_LYON]);
 
@@ -230,13 +228,14 @@ describe("OrganismeFormationService : adresses de Sirene", () => {
 
   it("note au journal l'adresse que Sirene rend différente au passage suivant", async () => {
     const context = setup();
-    context.findAdressesBySiret.mockResolvedValueOnce([LYON]);
+    context.findAdressesBySiret.mockResolvedValueOnce({ adresses: [LYON], invalidSirets: [] });
     await importListe(context, [FORMA_LYON]);
     const id = context.repository.findByNumero("84691234569")?.id;
 
-    context.findAdressesBySiret.mockResolvedValueOnce([
-      { ...LYON, adresse: "3 QUAI CLAUDE BERNARD", codePostal: "69007" },
-    ]);
+    context.findAdressesBySiret.mockResolvedValueOnce({
+      adresses: [{ ...LYON, adresse: "3 QUAI CLAUDE BERNARD", codePostal: "69007" }],
+      invalidSirets: [],
+    });
     await importListe(context, [FORMA_LYON]);
 
     expect(context.repository.changements).toEqual([
@@ -259,10 +258,81 @@ describe("OrganismeFormationService : adresses de Sirene", () => {
     expect(context.repository.organismesFormation.size).toBe(2);
     expect(context.repository.findByNumero("84691234569")?.sireneCheckedAt).toBeNull();
 
-    context.findAdressesBySiret.mockResolvedValueOnce([LYON]);
+    context.findAdressesBySiret.mockResolvedValueOnce({ adresses: [LYON], invalidSirets: [] });
     await importListe(context, [CONTROLE, FORMA_LYON]);
 
     expect(context.repository.findByNumero("84691234569")?.commune).toBe("LYON");
+  });
+
+  it("redemande dès la nuit suivante l'organisme qui a changé de SIRET et dont Sirene rend l'établissement illisible", async () => {
+    const MOVED = { ...FORMA_LYON, siret: "91234567800029" };
+    const MARSEILLE: AdresseEtablissement = {
+      ...LYON,
+      siret: MOVED.siret,
+      adresse: "3 QUAI DU PORT",
+      codePostal: "13002",
+      commune: "MARSEILLE",
+    };
+    const context = setup();
+    context.findAdressesBySiret.mockResolvedValueOnce({ adresses: [LYON], invalidSirets: [] });
+    await importListe(context, [FORMA_LYON]);
+
+    context.findAdressesBySiret.mockResolvedValueOnce({
+      adresses: [],
+      invalidSirets: [MOVED.siret],
+    });
+    await importListe(context, [MOVED]);
+
+    expect(context.repository.findByNumero("84691234569")).toMatchObject({
+      siret: MOVED.siret,
+      commune: "LYON",
+      sireneCheckedAt: null,
+    });
+
+    context.findAdressesBySiret.mockResolvedValueOnce({ adresses: [MARSEILLE], invalidSirets: [] });
+    await importListe(context, [MOVED]);
+
+    expect(context.findAdressesBySiret).toHaveBeenLastCalledWith([MOVED.siret]);
+    expect(context.repository.findByNumero("84691234569")).toMatchObject({
+      commune: "MARSEILLE",
+      origineAdresse: ORIGINE_ADRESSE.SIRENE,
+    });
+  });
+
+  it("garde son adresse à l'organisme dont Sirene rend l'établissement illisible, et vérifie les autres", async () => {
+    const NEXT_CHECKED_AT = new Date("2026-12-01T05:00:00.000Z");
+    const DIJON: AdresseEtablissement = {
+      ...LYON,
+      siret: GRETA.siret,
+      adresse: "15 RUE DE LA LIBERTE",
+      codePostal: "21000",
+      commune: "DIJON",
+    };
+    const context = setup();
+    context.findAdressesBySiret.mockResolvedValueOnce({ adresses: [LYON], invalidSirets: [] });
+    await importListe(context, [FORMA_LYON, GRETA]);
+
+    vi.setSystemTime(NEXT_CHECKED_AT);
+    context.findAdressesBySiret.mockResolvedValueOnce({
+      adresses: [DIJON],
+      invalidSirets: [FORMA_LYON.siret],
+    });
+    await importListe(context, [FORMA_LYON, GRETA]);
+
+    expect(context.repository.findByNumero("84691234569")).toMatchObject({
+      adresse: "12 RUE DE LA REPUBLIQUE",
+      commune: "LYON",
+      origineAdresse: ORIGINE_ADRESSE.SIRENE,
+      sireneCheckedAt: NEXT_CHECKED_AT,
+    });
+    expect(context.repository.findByNumero("26210000021")).toMatchObject({
+      commune: "DIJON",
+      sireneCheckedAt: NEXT_CHECKED_AT,
+    });
+    expect(context.repository.changements).toEqual([]);
+    expect(vi.mocked(Logger.prototype.log)).toHaveBeenLastCalledWith(
+      "Adresses des organismes de formation vérifiées dans Sirene : 2 organismes, 0 au SIRET inconnu, 1 à l'établissement illisible, 0 changements.",
+    );
   });
 });
 

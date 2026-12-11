@@ -2,10 +2,9 @@ import { HttpStatus, Injectable } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import type { SearchEtablissementsResponse } from "@etape/api-contract";
 
-import { parseRetryAfterMs } from "../common/retry-after.js";
-import { wait } from "../common/wait.js";
+import { RateLimitedCaller } from "../common/rate-limited-caller.js";
 import type { Env } from "../config/env.js";
-import type { AdresseEtablissement } from "./etablissement.types.js";
+import type { FoundAdressesEtablissement } from "./etablissement.types.js";
 import {
   buildSireneAdressesRequestBody,
   buildSireneSearchUrl,
@@ -32,10 +31,15 @@ const NO_ETABLISSEMENT: SearchEtablissementsResponse = {
   etablissements: [],
 };
 
+const NO_ADRESSE: FoundAdressesEtablissement = { adresses: [], invalidSirets: [] };
+
 /** Recherche dans le répertoire Sirene de l'Insee, que seule l'API peut appeler avec sa clé. */
 @Injectable()
 export class EtablissementService {
-  private nextAdressesCallAt = 0;
+  private readonly adressesCaller = new RateLimitedCaller({
+    minIntervalMs: MIN_ADRESSES_CALL_INTERVAL_MS,
+    defaultRetryDelayMs: RATE_LIMIT_WINDOW_MS,
+  });
 
   constructor(private readonly config: ConfigService<Env, true>) {}
 
@@ -57,44 +61,29 @@ export class EtablissementService {
 
   /**
    * Adresse et statut de diffusion des établissements `sirets`, 1 000 par appel au plus. Un SIRET
-   * que Sirene ne connaît pas est absent de la réponse. Fait pour une série d'appels : deux appels
-   * s'espacent de 2 s, et une 429 est retentée une fois, après le délai qu'elle annonce.
+   * que Sirene ne connaît pas est absent de la réponse, un établissement illisible est écarté et
+   * signalé. Fait pour une série d'appels : deux appels s'espacent de 2 s, et une 429 est retentée
+   * une fois, après le délai qu'elle annonce.
    */
-  async findAdressesBySiret(sirets: string[]): Promise<AdresseEtablissement[]> {
-    if (sirets.length === 0) return [];
+  async findAdressesBySiret(sirets: string[]): Promise<FoundAdressesEtablissement> {
+    if (sirets.length === 0) return NO_ADRESSE;
 
     const body = buildSireneAdressesRequestBody(sirets);
-    let response = await this.callAdresses(body);
-
-    if (response.status === HttpStatus.TOO_MANY_REQUESTS) {
-      const retryAfterMs = parseRetryAfterMs(response.headers.get("Retry-After"));
-      const delay = retryAfterMs > 0 ? retryAfterMs : RATE_LIMIT_WINDOW_MS;
-      this.nextAdressesCallAt = Math.max(this.nextAdressesCallAt, Date.now() + delay);
-      response = await this.callAdresses(body);
-    }
-
-    // Sirene répond 404 quand aucun des SIRET n'existe.
-    if (response.status === HttpStatus.NOT_FOUND) return [];
-    if (!response.ok) throw new Error(`Sirene a répondu ${response.status}`);
-
-    return toAdressesEtablissement(sireneAdressesResponseSchema.parse(await response.json()));
-  }
-
-  private async callAdresses(body: URLSearchParams): Promise<Response> {
-    const delay = this.nextAdressesCallAt - Date.now();
-    if (delay > 0) await wait(delay);
-
-    try {
-      return await fetch(`${this.config.get("API_SIRENE_URL", { infer: true })}/siret`, {
+    const response = await this.adressesCaller.call(() =>
+      fetch(`${this.config.get("API_SIRENE_URL", { infer: true })}/siret`, {
         method: "POST",
         headers: {
           "X-INSEE-Api-Key-Integration": this.config.get("INSEE_API_KEY", { infer: true }),
         },
         body,
         signal: AbortSignal.timeout(SIRENE_ADRESSES_TIMEOUT_MS),
-      });
-    } finally {
-      this.nextAdressesCallAt = Date.now() + MIN_ADRESSES_CALL_INTERVAL_MS;
-    }
+      }),
+    );
+
+    // Sirene répond 404 quand aucun des SIRET n'existe.
+    if (response.status === HttpStatus.NOT_FOUND) return NO_ADRESSE;
+    if (!response.ok) throw new Error(`Sirene a répondu ${response.status}`);
+
+    return toAdressesEtablissement(sireneAdressesResponseSchema.parse(await response.json()));
   }
 }

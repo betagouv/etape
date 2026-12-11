@@ -1,7 +1,7 @@
+import { STATUT_DIFFUSION } from "@etape/api-contract";
 import { describe, expect, it } from "vitest";
 
 import { buildImportPlan } from "./import-plan.js";
-import { STATUT_DIFFUSION } from "../etablissement/etablissement.types.js";
 import {
   ORIGINE_ADRESSE,
   TYPE_CHANGEMENT,
@@ -76,8 +76,15 @@ describe("buildImportPlan : écriture", () => {
           origineAdresse: ORIGINE_ADRESSE.LISTE_PUBLIQUE,
           statutDiffusion: null,
           sireneCheckedAt: null,
+          isRetire: false,
         },
-        { ...FORMA_LYON, origineAdresse: null, statutDiffusion: null, sireneCheckedAt: null },
+        {
+          ...FORMA_LYON,
+          origineAdresse: null,
+          statutDiffusion: null,
+          sireneCheckedAt: null,
+          isRetire: false,
+        },
       ],
       retireIds: [],
       changements: [],
@@ -96,6 +103,7 @@ describe("buildImportPlan : écriture", () => {
         origineAdresse: ORIGINE_ADRESSE.SIRENE,
         statutDiffusion: STATUT_DIFFUSION.DIFFUSIBLE,
         sireneCheckedAt: SIRENE_CHECKED_AT,
+        isRetire: false,
       },
     ]);
     expect(changements).toEqual([]);
@@ -230,6 +238,7 @@ describe("buildImportPlan : retrait", () => {
     );
 
     expect(organismesFormation).toHaveLength(1);
+    expect(organismesFormation[0]?.isRetire).toBe(false);
     expect(retireIds).toEqual([]);
   });
 });
@@ -300,4 +309,33 @@ describe("buildImportPlan : changement de numéro", () => {
     expect(plan.renumbered).toEqual([]);
     expect(plan.retireIds).toEqual(["id-controle", "id-forma-lyon"]);
   });
+
+  it.each([
+    { order: "cité seul d'abord", isReversed: false },
+    { order: "cité seul ensuite", isReversed: true },
+  ])(
+    "crée et retire, dans le doute, quand un ancien numéro est cité seul par un organisme et avec un autre par un second ($order)",
+    ({ isReversed }) => {
+      const listed = [
+        RENUMBERED,
+        {
+          ...RENUMBERED,
+          numeroDeclarationActivite: "93130000021",
+          previousNumerosDeclarationActivite: [
+            CONTROLE.numeroDeclarationActivite,
+            FORMA_LYON.numeroDeclarationActivite,
+          ],
+        },
+      ];
+
+      const plan = buildImportPlan(
+        [STORED_CONTROLE, STORED_FORMA_LYON],
+        isReversed ? listed.toReversed() : listed,
+      );
+
+      expect(plan.renumbered).toEqual([]);
+      expect(plan.retireIds).toEqual(["id-controle", "id-forma-lyon"]);
+      expect(plan.changements).toEqual([]);
+    },
+  );
 });

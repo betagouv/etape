@@ -14,8 +14,8 @@ export abstract class MetierRomeRepository {
   ): Promise<AppellationRomeSearchResult>;
   /** La dernière version importée, `null` tant que rien ne l'a été. */
   abstract findCurrentVersionRome(): Promise<VersionRome | null>;
-  /** Crée ou met à jour chaque métier et chaque appellation par son code ; aucun n'en ressort obsolète. */
-  abstract saveMetiersRome(metiers: MetierRome[]): Promise<void>;
+  /** Crée ou met à jour chaque métier et chaque appellation par son code, obsolètes ou non selon `isObsolete`. */
+  abstract saveMetiersRome(metiers: MetierRome[], state: { isObsolete: boolean }): Promise<void>;
   /** Tout métier dont le code n'est pas dans `codes` devient obsolète. */
   abstract markMetiersRomeObsoleteExcept(codes: string[]): Promise<void>;
   /** Toute appellation dont le code n'est pas dans `codes` devient obsolète. */
