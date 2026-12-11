@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { formatTelephone } from "./format-telephone";
+import { formatTelephone, isTelephoneDigit } from "./format-telephone";
 
 describe("formatTelephone", () => {
   it("groupe les chiffres par deux", () => {
@@ -45,5 +45,13 @@ describe("formatTelephone", () => {
 
   it("ne touche pas à un autre indicatif", () => {
     expect(formatTelephone("+32 470 12 34 56")).toBe("32 47 01 23 45");
+  });
+});
+
+describe("isTelephoneDigit", () => {
+  it("ne garde que les chiffres", () => {
+    expect(isTelephoneDigit("6")).toBe(true);
+    expect(isTelephoneDigit(" ")).toBe(false);
+    expect(isTelephoneDigit("+")).toBe(false);
   });
 });

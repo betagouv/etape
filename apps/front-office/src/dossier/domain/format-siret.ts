@@ -1,4 +1,4 @@
-import { groupChars } from "../../domain/group-chars";
+import { groupChars } from "./group-chars";
 
 const SIRET_MAX_DIGITS = 14;
 const SIRET_GROUPS: readonly number[] = [3, 3, 3, 5];

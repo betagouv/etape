@@ -31,6 +31,15 @@ const CERTIFICATION = {
   certificateurs: [{ siret: "11004301500012", nom: "Ministère de l’Éducation nationale" }],
 };
 
+const ORGANISME_FORMATION = {
+  numeroDeclarationActivite: "11756782875",
+  siret: "33506030700097",
+  denomination: "01 CONTROLE",
+  adresse: "4 ALLEE DU CARRE 92230 GENNEVILLIERS",
+  statutDiffusion: null,
+  isQualiopiActionFormation: true,
+};
+
 const EMPTY_FORM = {
   intituleFormation: "",
   certificationViseeEntryMode: ENTRY_MODE.SEARCH,
@@ -43,9 +52,19 @@ const EMPTY_FORM = {
   dateFinFormation: "",
   modalitesFormation: [],
   contenuFormation: "",
+  organismeFormationEntryMode: ENTRY_MODE.SEARCH,
+  organismeFormation: null,
+  denominationOrganismeFormation: "",
+  adresseOrganismeFormation: "",
+  siretOrganismeFormation: "",
+  numeroDeclarationActivite: "",
+  domaineFormation: "",
+  telephoneOrganismeFormation: "",
+  emailOrganismeFormation: "",
+  lieuFormation: "",
 };
 
-/** Tout est rempli, diplôme choisi dans les répertoires. */
+/** Tout est rempli, diplôme choisi dans les répertoires et organisme choisi dans la liste. */
 const VALID_FORM = {
   ...EMPTY_FORM,
   intituleFormation: "CAP Boulanger en un an",
@@ -56,6 +75,20 @@ const VALID_FORM = {
   dateFinFormation: inDays(365),
   modalitesFormation: [MODALITE_FORMATION.PRESENTIEL, MODALITE_FORMATION.PRATIQUE_ENTREPRISE],
   contenuFormation: "Technologie, pratique professionnelle, hygiène et sécurité.",
+  organismeFormation: ORGANISME_FORMATION,
+  telephoneOrganismeFormation: "01 23 45 67 89",
+  emailOrganismeFormation: "contact@organisme.fr",
+  lieuFormation: "Gennevilliers",
+};
+
+/** L'organisme saisi à la main, le diplôme restant choisi dans les répertoires. */
+const MANUAL_ORGANISME_FORM = {
+  ...VALID_FORM,
+  organismeFormationEntryMode: ENTRY_MODE.MANUAL,
+  organismeFormation: null,
+  denominationOrganismeFormation: "01 Contrôle",
+  adresseOrganismeFormation: "4 allée du Carré, 92230 Gennevilliers",
+  siretOrganismeFormation: "335 060 307 00097",
 };
 
 const MANUAL_FORM = {
@@ -69,9 +102,10 @@ describe("formationSchema", () => {
   it("accepte un formulaire rempli, en recherche comme en saisie manuelle", () => {
     expect(formationSchema.safeParse(VALID_FORM).success).toBe(true);
     expect(formationSchema.safeParse(MANUAL_FORM).success).toBe(true);
+    expect(formationSchema.safeParse(MANUAL_ORGANISME_FORM).success).toBe(true);
   });
 
-  it("signale chaque champ vide dès le premier envoi, diplôme compris", () => {
+  it("signale chaque champ vide dès le premier envoi, diplôme et organisme compris", () => {
     const issues = formationSchema.safeParse(EMPTY_FORM).error?.issues ?? [];
 
     expect(new Set(issues.map(({ path }) => path.join(".")))).toEqual(
@@ -84,6 +118,10 @@ describe("formationSchema", () => {
         "dateFinFormation",
         "modalitesFormation",
         "contenuFormation",
+        "organismeFormation",
+        "telephoneOrganismeFormation",
+        "emailOrganismeFormation",
+        "lieuFormation",
       ]),
     );
     expect(findMessages(EMPTY_FORM, "dureeFormation")[0]).toBe(
@@ -170,5 +208,103 @@ describe("formationSchema", () => {
   it("refuse un contenu de plus de 1000 caractères", () => {
     const data = { ...VALID_FORM, contenuFormation: "a".repeat(LONGUEUR_MAX_TEXTE + 1) };
     expect(findMessages(data, "contenuFormation")).toHaveLength(1);
+  });
+
+  it("exige l'organisme choisi en recherche", () => {
+    const data = { ...VALID_FORM, organismeFormation: null };
+    expect(findMessages(data, "organismeFormation")).toEqual([
+      "Veuillez choisir l’organisme de formation.",
+    ]);
+  });
+
+  it("exige en saisie manuelle la dénomination, l'adresse et le SIRET, pas le NDA ni le domaine", () => {
+    const data = {
+      ...MANUAL_ORGANISME_FORM,
+      denominationOrganismeFormation: "  ",
+      adresseOrganismeFormation: "",
+      siretOrganismeFormation: "",
+    };
+    const issues = formationSchema.safeParse(data).error?.issues ?? [];
+
+    expect(issues.map(({ path, message }) => [path.join("."), message])).toEqual([
+      [
+        "denominationOrganismeFormation",
+        "Veuillez saisir la dénomination de l’organisme de formation.",
+      ],
+      ["adresseOrganismeFormation", "Veuillez saisir l’adresse de l’organisme de formation."],
+      ["siretOrganismeFormation", "Le numéro SIRET doit comporter 14 chiffres."],
+    ]);
+  });
+
+  it("contrôle l'organisme saisi à la main même quand le diplôme vient de la recherche", () => {
+    const data = { ...MANUAL_ORGANISME_FORM, siretOrganismeFormation: "335 060 307" };
+    expect(findMessages(data, "siretOrganismeFormation")).toEqual([
+      "Le numéro SIRET doit comporter 14 chiffres.",
+    ]);
+  });
+
+  it("retire les espaces du NDA et le contrôle s'il est rempli", () => {
+    const result = formationSchema.safeParse({
+      ...MANUAL_ORGANISME_FORM,
+      numeroDeclarationActivite: "11 75 67828 75",
+    });
+    expect(result.data?.numeroDeclarationActivite).toBe("11756782875");
+
+    const withLetter = formationSchema.safeParse({
+      ...MANUAL_ORGANISME_FORM,
+      numeroDeclarationActivite: "93 13 p0102 13",
+    });
+    expect(withLetter.data?.numeroDeclarationActivite).toBe("9313P010213");
+
+    expect(
+      findMessages(
+        { ...MANUAL_ORGANISME_FORM, numeroDeclarationActivite: "1175678287" },
+        "numeroDeclarationActivite",
+      ),
+    ).toEqual(["Le numéro de déclaration d’activité doit comporter 11 chiffres ou lettres."]);
+  });
+
+  it("n'exige plus rien de la saisie manuelle une fois l'organisme choisi dans la liste", () => {
+    const data = { ...VALID_FORM, siretOrganismeFormation: "335", numeroDeclarationActivite: "1" };
+    expect(formationSchema.safeParse(data).success).toBe(true);
+  });
+
+  it("accepte le téléphone d'un organisme en 08 et refuse un numéro incomplet ou en 00", () => {
+    const withTelephone = (telephoneOrganismeFormation: string) => ({
+      ...VALID_FORM,
+      telephoneOrganismeFormation,
+    });
+
+    expect(formationSchema.safeParse(withTelephone("08 00 12 34 56")).success).toBe(true);
+    expect(findMessages(withTelephone("01 23 45"), "telephoneOrganismeFormation")).toEqual([
+      "Le numéro doit comporter 10 chiffres.",
+    ]);
+    expect(findMessages(withTelephone("00 23 45 67 89"), "telephoneOrganismeFormation")).toEqual([
+      "Le numéro doit commencer par 01 à 09.",
+    ]);
+  });
+
+  it("exige une adresse e-mail bien formée", () => {
+    expect(findMessages(EMPTY_FORM, "emailOrganismeFormation")).toEqual([
+      "Veuillez saisir l’adresse e-mail de l’organisme.",
+    ]);
+    expect(
+      findMessages(
+        { ...VALID_FORM, emailOrganismeFormation: "contact@organisme" },
+        "emailOrganismeFormation",
+      ),
+    ).toEqual(["Saisissez une adresse e-mail valide, par exemple contact@organisme.fr."]);
+    expect(
+      formationSchema.safeParse({
+        ...VALID_FORM,
+        emailOrganismeFormation: " contact@organisme.fr ",
+      }).data?.emailOrganismeFormation,
+    ).toBe("contact@organisme.fr");
+  });
+
+  it("exige le lieu de la formation", () => {
+    expect(findMessages({ ...VALID_FORM, lieuFormation: " " }, "lieuFormation")).toEqual([
+      "Veuillez indiquer le lieu de la formation.",
+    ]);
   });
 });

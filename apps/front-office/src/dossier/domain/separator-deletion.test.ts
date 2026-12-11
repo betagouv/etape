@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { isSiretDigit } from "../situation-professionnelle/domain/format-siret";
+import { isSiretDigit } from "./format-siret";
 import { deleteAcrossSeparator, DELETION_DIRECTION } from "./separator-deletion";
 
 describe("deleteAcrossSeparator", () => {

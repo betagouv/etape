@@ -1,4 +1,5 @@
 import { Controller, useWatch } from "react-hook-form";
+import { MailIcon, PhoneIcon } from "lucide-react";
 
 import { FormCheckboxGroup } from "@etape/ui/components/form-checkbox-group";
 import { FormField } from "@etape/ui/components/form-field";
@@ -8,19 +9,24 @@ import {
   FormSectionTitle,
 } from "@etape/ui/components/form-section";
 import { Input } from "@etape/ui/components/input";
+import { InputGroup, InputGroupAddon, InputGroupInput } from "@etape/ui/components/input-group";
+import { Separator } from "@etape/ui/components/separator";
 import { StatusRegion } from "@etape/ui/components/status-region";
 
+import { formatInputValue } from "@/lib/format-input";
 import { CharacterCountField } from "../components/character-count-field";
 import { DateField } from "../components/date-field";
 import { SectionCounter } from "../components/section-counter";
 import { VoletErrorsAlert } from "../components/volet-errors-alert";
 import { VoletNotice } from "../components/volet-notice";
+import { formatTelephone, isTelephoneDigit } from "../domain/format-telephone";
 import { DocumentObligatoireField } from "../documents/components/document-obligatoire-field";
 import { LONGUEUR_MAX_TEXTE } from "../domain/longueur-max-texte";
 import type { VoletNoticeContent } from "../domain/volets";
 import { useDossierVolets } from "../hooks/use-dossier-volets";
 import { useErrorsAlert } from "../hooks/use-errors-alert";
 import { CertificationViseeField } from "./components/certification-visee-field";
+import { OrganismeFormationField } from "./components/organisme-formation-field";
 import { HeuresField } from "./components/heures-field";
 import {
   computeDateDebutFormationCalendar,
@@ -44,7 +50,7 @@ export interface FormationFormProps {
   onSubmitValid: (data: FormationFormData) => void;
 }
 
-/** Le volet « Ma formation » : pour l'instant sa première section, la formation elle-même (maquette 01). */
+/** Le volet « Ma formation » : la formation elle-même, puis l'organisme qui la dispense (maquette 01). */
 export function FormationForm({ formId, notice, onSubmitValid }: FormationFormProps) {
   const { form, sections, voletErrors, errorAnnouncement } = useDossierVolets().formation;
   const { submitCount } = form.formState;
@@ -158,6 +164,67 @@ export function FormationForm({ formId, notice, onSubmitValid }: FormationFormPr
           />
 
           <DocumentObligatoireField document={DOCUMENTS_FORMATION.PROGRAMME} />
+        </FormSection>
+
+        <Separator />
+
+        <FormSection>
+          <FormSectionHeader>
+            <FormSectionTitle>L’organisme de formation</FormSectionTitle>
+            <SectionCounter progress={sections[FORMATION_SECTION.ORGANISME_FORMATION]} />
+          </FormSectionHeader>
+
+          <OrganismeFormationField form={form} />
+
+          <div className="grid gap-5 sm:grid-cols-2">
+            <FormField
+              name={FORMATION_FIELD.TELEPHONE_ORGANISME_FORMATION}
+              control={form.control}
+              label={FORMATION_FIELD_LABEL.telephoneOrganismeFormation}
+              required
+              render={({ field, attributes }) => (
+                <InputGroup>
+                  <InputGroupAddon>
+                    <PhoneIcon aria-hidden="true" />
+                  </InputGroupAddon>
+                  <InputGroupInput
+                    {...field}
+                    {...attributes}
+                    type="tel"
+                    onChange={(e) =>
+                      field.onChange(
+                        formatInputValue(e, field.value, formatTelephone, isTelephoneDigit),
+                      )
+                    }
+                  />
+                </InputGroup>
+              )}
+            />
+
+            <FormField
+              name={FORMATION_FIELD.EMAIL_ORGANISME_FORMATION}
+              control={form.control}
+              label={FORMATION_FIELD_LABEL.emailOrganismeFormation}
+              required
+              render={({ field, attributes }) => (
+                <InputGroup>
+                  <InputGroupAddon>
+                    <MailIcon aria-hidden="true" />
+                  </InputGroupAddon>
+                  <InputGroupInput {...field} {...attributes} type="email" />
+                </InputGroup>
+              )}
+            />
+          </div>
+
+          <FormField
+            name={FORMATION_FIELD.LIEU_FORMATION}
+            control={form.control}
+            label={FORMATION_FIELD_LABEL.lieuFormation}
+            required
+            description="Ville, ou « à distance » si toute la formation se suit à distance."
+            render={({ field, attributes }) => <Input {...field} {...attributes} />}
+          />
         </FormSection>
       </form>
     </>

@@ -4,9 +4,8 @@ import { z } from "zod";
 import { ENTRY_MODE, type EntryMode } from "../domain/entry-mode";
 import { isOui, OUI_NON } from "../domain/oui-non";
 import { requireFilled } from "../domain/require-filled";
+import { isSiretComplete, SIRET_MESSAGE } from "../domain/validate-siret";
 import { isDateDemissionInFuture } from "./domain/date-demission";
-
-const SIRET_PATTERN = /^\d{14}$/;
 
 const REQUIRED_MESSAGES = {
   employeur: "Veuillez choisir votre employeur.",
@@ -67,12 +66,8 @@ export const situationProfessionnelleSchema = baseSituationProfessionnelleSchema
     requireFilled(ctx, data, REQUIRED_EMPLOYEUR_FIELDS[data.employeurEntryMode], REQUIRED_MESSAGES);
     if (data.employeurEntryMode === ENTRY_MODE.SEARCH) return;
 
-    if (!SIRET_PATTERN.test(data.siret.replace(/\s/g, ""))) {
-      ctx.addIssue({
-        code: "custom",
-        path: ["siret"],
-        message: "Le numéro SIRET doit comporter 14 chiffres.",
-      });
+    if (!isSiretComplete(data.siret)) {
+      ctx.addIssue({ code: "custom", path: ["siret"], message: SIRET_MESSAGE });
     }
   },
   {

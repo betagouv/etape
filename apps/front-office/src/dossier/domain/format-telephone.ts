@@ -1,4 +1,4 @@
-import { groupChars } from "../../domain/group-chars";
+import { groupChars } from "./group-chars";
 
 const TELEPHONE_MAX_DIGITS = 10;
 const TELEPHONE_GROUPS: readonly number[] = [2, 2, 2, 2, 2];
@@ -6,6 +6,11 @@ const TELEPHONE_GROUPS: readonly number[] = [2, 2, 2, 2, 2];
 const FRENCH_INTERNATIONAL_PREFIX = /^\s*(\+|00)\s*33\s*(\(0\))?/;
 // Saisi au clavier, `+33` passe par `+` et `+3` : sans ce cas, le `+` serait retiré à la première frappe.
 const INCOMPLETE_PLUS_PREFIX = /^\s*\+\s*3?\s*$/;
+
+/** Les caractères qu'un téléphone garde de la saisie. */
+export function isTelephoneDigit(char: string): boolean {
+  return /\d/.test(char);
+}
 
 /** Format national à deux chiffres par groupe ; le préfixe `+33` redevient `0`. */
 export function formatTelephone(value: string): string {

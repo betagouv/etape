@@ -2,7 +2,9 @@ import type { EntryMode } from "../../domain/entry-mode";
 import {
   CERTIFICATION_VISEE_FIELDS,
   FORMATION_SECTION,
+  ORGANISME_FORMATION_FIELDS,
   REQUIRED_CERTIFICATION_VISEE_FIELDS,
+  REQUIRED_ORGANISME_FORMATION_FIELDS,
   type FormationFieldName,
   type FormationSection,
 } from "../schema";
@@ -19,14 +21,27 @@ const FORMATION_FIELDS: readonly FormationFieldName[] = [
   "contenuFormation",
 ];
 
-/** Ce qui décide des champs des sections : le mode de saisie du diplôme. */
+/** Exigés après l'organisme, dans l'ordre de la page. */
+const CONTACT_ORGANISME_FORMATION_FIELDS: readonly FormationFieldName[] = [
+  "telephoneOrganismeFormation",
+  "emailOrganismeFormation",
+  "lieuFormation",
+];
+
+/** Ce qui décide des champs des sections : les modes de saisie du diplôme et de l'organisme. */
 export interface SectionFieldsAnswers {
   certificationViseeEntryMode: EntryMode;
+  organismeFormationEntryMode: EntryMode;
 }
 
-/** L'intitulé, un champ pour le diplôme, en recherche comme en saisie manuelle, puis le reste de la section (maquettes 01, 07 et 09 : 8 champs). */
+/**
+ * « La formation » : l'intitulé, un champ pour le diplôme, en recherche comme en saisie manuelle,
+ * puis le reste de la section (maquettes 01, 07 et 09 : 8 champs). « L'organisme de formation » :
+ * l'organisme choisi (maquette 01 : 4 champs) ou sa dénomination, son adresse et son SIRET (6 champs).
+ */
 export function findSectionFields({
   certificationViseeEntryMode,
+  organismeFormationEntryMode,
 }: SectionFieldsAnswers): Record<FormationSection, readonly FormationFieldName[]> {
   return {
     [FORMATION_SECTION.FORMATION]: [
@@ -34,18 +49,27 @@ export function findSectionFields({
       ...REQUIRED_CERTIFICATION_VISEE_FIELDS[certificationViseeEntryMode],
       ...FORMATION_FIELDS,
     ],
+    [FORMATION_SECTION.ORGANISME_FORMATION]: [
+      ...REQUIRED_ORGANISME_FORMATION_FIELDS[organismeFormationEntryMode],
+      ...CONTACT_ORGANISME_FORMATION_FIELDS,
+    ],
   };
 }
 
-/** Le code RNCP, facultatif, est contrôlé : faux, il compte parmi les erreurs du volet. */
+/** Le code RNCP et le NDA, facultatifs, sont contrôlés : faux, ils comptent parmi les erreurs du volet. */
 export function findSectionValidatedFields({
   certificationViseeEntryMode,
+  organismeFormationEntryMode,
 }: SectionFieldsAnswers): Record<FormationSection, readonly FormationFieldName[]> {
   return {
     [FORMATION_SECTION.FORMATION]: [
       INTITULE_FORMATION_FIELD,
       ...CERTIFICATION_VISEE_FIELDS[certificationViseeEntryMode],
       ...FORMATION_FIELDS,
+    ],
+    [FORMATION_SECTION.ORGANISME_FORMATION]: [
+      ...ORGANISME_FORMATION_FIELDS[organismeFormationEntryMode],
+      ...CONTACT_ORGANISME_FORMATION_FIELDS,
     ],
   };
 }
