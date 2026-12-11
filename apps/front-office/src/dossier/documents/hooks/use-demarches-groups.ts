@@ -7,8 +7,8 @@ import { createDemarchesConstructionBinding } from "../../projet/hooks/use-demar
 import type { DemarchesVoletId } from "../domain/document-demarche";
 import { useDocumentsDemarches, type UseDocumentsDemarchesResult } from "./use-documents-demarches";
 
-/** Un groupe de « Justificatifs de vos démarches » : un volet, et ce qu'il montre. */
-export interface DemarchesGroup extends UseDocumentsDemarchesResult {
+/** Un groupe de « Justificatifs de vos démarches » : un volet qui a « oui », et ce qu'il montre. */
+export interface DemarchesGroup extends Omit<UseDocumentsDemarchesResult, "isAnswerOui"> {
   voletId: DemarchesVoletId;
 }
 
@@ -25,7 +25,7 @@ export function useDemarchesGroups(): DemarchesGroup[] {
     createDemarchesConstructionBinding(projet.form),
     DEMARCHES_CONSTRUCTION_TEXTS,
   );
-  const groups: DemarchesGroup[] = [
+  const groups = [
     { voletId: VOLET_ID.FUTUR_METIER, ...decouverte },
     { voletId: VOLET_ID.PROJET, ...construction },
   ];

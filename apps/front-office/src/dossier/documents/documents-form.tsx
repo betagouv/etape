@@ -18,7 +18,7 @@ import { DocumentsComplementaires } from "./components/documents-complementaires
 import { DocumentsDemarches } from "./components/documents-demarches";
 import { FacultatifTag } from "./components/facultatif-tag";
 import { DOCUMENTS_OBLIGATOIRES } from "./domain/document-obligatoire";
-import { useDemarchesGroups } from "./hooks/use-demarches-groups";
+import { useHasDemarchesGroups } from "./hooks/use-has-demarches-groups";
 import { DOCUMENTS_SECTION, type DocumentsFormData } from "./schema";
 
 /** Ce que reçoit `DocumentsForm` : l'`id` du formulaire, l'encart du volet et la suite d'un envoi. */
@@ -33,7 +33,7 @@ export function DocumentsForm({ formId, notice, onSubmitValid }: DocumentsFormPr
   const { form, sections, voletErrors } = useDossierVolets().documents;
   const { submitCount } = form.formState;
   const { ref: errorsAlertRef, errors: submittedErrors } = useErrorsAlert(submitCount, voletErrors);
-  const demarchesGroups = useDemarchesGroups();
+  const hasDemarchesGroups = useHasDemarchesGroups();
 
   return (
     <>
@@ -63,7 +63,7 @@ export function DocumentsForm({ formId, notice, onSubmitValid }: DocumentsFormPr
         <Separator />
 
         {/* Ni section ni séparateur tant qu'aucun des deux volets n'a « oui » à ses démarches. */}
-        {demarchesGroups.length > 0 && (
+        {hasDemarchesGroups && (
           <>
             <FormSection>
               <div className="flex flex-col gap-3">
@@ -77,9 +77,7 @@ export function DocumentsForm({ formId, notice, onSubmitValid }: DocumentsFormPr
                 </FieldDescription>
               </div>
 
-              {demarchesGroups.map((group) => (
-                <DocumentsDemarches key={group.voletId} group={group} />
-              ))}
+              <DocumentsDemarches />
             </FormSection>
 
             <Separator />
