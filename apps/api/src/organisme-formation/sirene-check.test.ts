@@ -209,4 +209,30 @@ describe("buildSireneCheck", () => {
       invalidSiretCount: 1,
     });
   });
+
+  it("laisse à vérifier l'organisme illisible dont l'adresse attend encore Sirene, après un changement de SIRET", () => {
+    const moved = { ...checkedOn("id-demenage", "21"), sireneCheckedAt: null };
+
+    const { checked, changements } = buildSireneCheck(
+      [moved],
+      { adresses: [], invalidSirets: [moved.siret] },
+      CHECKED_AT,
+    );
+
+    expect(checked).toEqual([
+      {
+        id: "id-demenage",
+        adresse: "12 RUE DE LA REPUBLIQUE",
+        codePostal: "69002",
+        commune: "LYON",
+        origineAdresse: ORIGINE_ADRESSE.SIRENE,
+        statutDiffusion: STATUT_DIFFUSION.DIFFUSIBLE,
+        sireneCheckedAt: null,
+      },
+    ]);
+    expect(changements).toEqual([]);
+    expect(ids(selectOrganismesFormationToCheck([{ ...moved, ...checked[0] }], 0))).toEqual([
+      "id-demenage",
+    ]);
+  });
 });

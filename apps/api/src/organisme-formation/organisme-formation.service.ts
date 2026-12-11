@@ -102,7 +102,7 @@ export class OrganismeFormationService {
   /**
    * Demande à Sirene l'adresse des organismes dont la liste n'en donne pas, par paquets écrits un à
    * un : une erreur en cours de route garde les paquets déjà écrits. Un établissement illisible
-   * n'en est pas une : il est compté, et son organisme attend son tour suivant.
+   * n'en est pas une : il est compté, et son organisme garde son adresse.
    */
   private async checkAdresses(): Promise<void> {
     const toCheck = selectOrganismesFormationToCheck(

@@ -37,8 +37,8 @@ export function selectOrganismesFormationToCheck(
 
 /**
  * Ce que la réponse de Sirene change pour `organismesFormation`. Un organisme dont Sirene ne
- * connaît pas le SIRET perd l'adresse qu'il gardait ; celui dont l'établissement est illisible la
- * garde. Ni l'un ni l'autre n'est redemandé avant son tour.
+ * connaît pas le SIRET perd l'adresse qu'il gardait et attend son tour ; celui dont l'établissement
+ * est illisible la garde, et n'attend son tour que si Sirene l'avait déjà vérifiée pour ce SIRET.
  */
 export function buildSireneCheck(
   organismesFormation: StoredOrganismeFormation[],
@@ -63,7 +63,8 @@ export function buildSireneCheck(
         commune: known.commune,
         origineAdresse: known.origineAdresse,
         statutDiffusion: known.statutDiffusion,
-        sireneCheckedAt: checkedAt,
+        // Jamais vérifiée pour ce SIRET (nouveau, ou changé) : l'organisme reste à redemander.
+        sireneCheckedAt: known.sireneCheckedAt === null ? null : checkedAt,
       });
       check.invalidSiretCount += 1;
       continue;

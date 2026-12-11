@@ -427,7 +427,10 @@ reste attend le passage suivant.
 
 Un établissement que Sirene rend sous une forme illisible (statut de diffusion
 inconnu, champ absent) est écarté et compté au journal, sans arrêter le paquet :
-son organisme garde l'adresse connue et attend son tour suivant. La
+son organisme garde l'adresse connue et attend son tour suivant. Si Sirene n'a
+encore jamais vérifié cette adresse pour ce SIRET (organisme nouveau, ou SIRET
+qui vient de changer), il reste à vérifier et est redemandé dès la nuit
+suivante : l'adresse d'un ancien SIRET ne passe pas pour vérifiée. La
 documentation de l'Insee ne prévoit pas ce cas — depuis le 21 mars 2023 le
 statut ne vaut que `O` ou `P`, et un champ sans valeur est rendu à `null` —
 mais validé d'un bloc, un seul établissement arrêtait le contrôle chaque nuit

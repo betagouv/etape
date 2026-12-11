@@ -264,6 +264,41 @@ describe("OrganismeFormationService : adresses de Sirene", () => {
     expect(context.repository.findByNumero("84691234569")?.commune).toBe("LYON");
   });
 
+  it("redemande dès la nuit suivante l'organisme qui a changé de SIRET et dont Sirene rend l'établissement illisible", async () => {
+    const MOVED = { ...FORMA_LYON, siret: "91234567800029" };
+    const MARSEILLE: AdresseEtablissement = {
+      ...LYON,
+      siret: MOVED.siret,
+      adresse: "3 QUAI DU PORT",
+      codePostal: "13002",
+      commune: "MARSEILLE",
+    };
+    const context = setup();
+    context.findAdressesBySiret.mockResolvedValueOnce({ adresses: [LYON], invalidSirets: [] });
+    await importListe(context, [FORMA_LYON]);
+
+    context.findAdressesBySiret.mockResolvedValueOnce({
+      adresses: [],
+      invalidSirets: [MOVED.siret],
+    });
+    await importListe(context, [MOVED]);
+
+    expect(context.repository.findByNumero("84691234569")).toMatchObject({
+      siret: MOVED.siret,
+      commune: "LYON",
+      sireneCheckedAt: null,
+    });
+
+    context.findAdressesBySiret.mockResolvedValueOnce({ adresses: [MARSEILLE], invalidSirets: [] });
+    await importListe(context, [MOVED]);
+
+    expect(context.findAdressesBySiret).toHaveBeenLastCalledWith([MOVED.siret]);
+    expect(context.repository.findByNumero("84691234569")).toMatchObject({
+      commune: "MARSEILLE",
+      origineAdresse: ORIGINE_ADRESSE.SIRENE,
+    });
+  });
+
   it("garde son adresse à l'organisme dont Sirene rend l'établissement illisible, et vérifie les autres", async () => {
     const NEXT_CHECKED_AT = new Date("2026-12-01T05:00:00.000Z");
     const DIJON: AdresseEtablissement = {
