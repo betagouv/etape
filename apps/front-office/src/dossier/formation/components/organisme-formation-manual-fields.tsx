@@ -5,10 +5,8 @@ import { Button } from "@etape/ui/components/button";
 import { FormField } from "@etape/ui/components/form-field";
 import { Input } from "@etape/ui/components/input";
 
-import { formatInputValue } from "@/lib/format-input";
+import { SiretInput } from "../../components/siret-input";
 import { formatCode } from "../../domain/format-code";
-import { formatSiret } from "../../domain/format-siret";
-import { isDigit } from "../../domain/is-digit";
 import { FORMATION_FIELD, FORMATION_FIELD_LABEL, type FormationFormData } from "../schema";
 
 /** Ce que reçoit `OrganismeFormationManualFields` : le contrôle du formulaire et le retour à la recherche. */
@@ -54,16 +52,7 @@ export function OrganismeFormationManualFields({
           label={FORMATION_FIELD_LABEL.siretOrganismeFormation}
           required
           description="Les 14 chiffres qui figurent sur le devis ou la convention de formation"
-          render={({ field, attributes }) => (
-            <Input
-              {...field}
-              {...attributes}
-              inputMode="numeric"
-              onChange={(e) =>
-                field.onChange(formatInputValue(e, field.value, formatSiret, isDigit))
-              }
-            />
-          )}
+          render={({ field, attributes }) => <SiretInput field={field} attributes={attributes} />}
         />
 
         <FormField

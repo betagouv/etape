@@ -5,9 +5,7 @@ import { Button } from "@etape/ui/components/button";
 import { FormField } from "@etape/ui/components/form-field";
 import { Input } from "@etape/ui/components/input";
 
-import { formatInputValue } from "@/lib/format-input";
-import { formatSiret } from "../../domain/format-siret";
-import { isDigit } from "../../domain/is-digit";
+import { SiretInput } from "../../components/siret-input";
 import {
   SITUATION_PROFESSIONNELLE_FIELD,
   SITUATION_PROFESSIONNELLE_FIELD_LABEL,
@@ -49,16 +47,7 @@ export function EmployeurManualFields({
           label={SITUATION_PROFESSIONNELLE_FIELD_LABEL.siret}
           required
           description="Les 14 chiffres qui figurent sur votre bulletin de salaire"
-          render={({ field, attributes }) => (
-            <Input
-              {...field}
-              {...attributes}
-              inputMode="numeric"
-              onChange={(e) =>
-                field.onChange(formatInputValue(e, field.value, formatSiret, isDigit))
-              }
-            />
-          )}
+          render={({ field, attributes }) => <SiretInput field={field} attributes={attributes} />}
         />
 
         <Controller
