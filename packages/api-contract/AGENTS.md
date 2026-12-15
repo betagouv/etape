@@ -26,7 +26,7 @@ pnpm --filter @etape/api-contract run typecheck
 
 - `src/route-definition.ts` — `HTTP_METHODS`, `RouteDefinition` et les types `RouteParams`, `RouteQuery`, `RouteBody`, `RouteResponse`.
 - `src/build-route-path.ts` — `buildRoutePath`.
-- `src/adresse/` — la forme commune d'une adresse (glossaire, « Adresse »), à reprendre par tout contrat qui en porte une : `AdresseSchema`, sa variante `AdresseEtablissementSchema` dont la voie, le code postal et le code commune peuvent manquer, et `buildLibelleAdresse`, qui assemble le libellé (test à côté, seul test du package).
+- `src/adresse/` — la forme commune d'une adresse (glossaire, « Adresse »), à reprendre par tout contrat qui en porte une : `AdresseSchema`, sa variante `AdresseEtablissementSchema`, dont la voie, le code postal et le code commune peuvent manquer et qui admet une adresse à l'étranger (`isEtranger`, `pays`, `codePays`), et `buildLibelleAdresse`, qui assemble le libellé (tests à côté, les seuls du package).
 
 ## Conventions
 

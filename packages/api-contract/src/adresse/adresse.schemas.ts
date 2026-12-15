@@ -22,13 +22,36 @@ export const AdresseSchema = z.object({
 export type Adresse = z.infer<typeof AdresseSchema>;
 
 /**
- * Adresse d'un établissement ou d'un organisme de formation : sa source n'en donne parfois qu'une
- * partie (la commune seule en diffusion partielle, pas de code commune dans la liste publique).
+ * En France, la source n'en donne parfois qu'une partie : la commune seule en diffusion partielle,
+ * pas de code commune dans la liste publique des organismes de formation.
  */
-export const AdresseEtablissementSchema = AdresseSchema.extend({
+const AdresseEtablissementFranceSchema = AdresseSchema.extend({
   voie: z.string().nullable(),
   codePostal: codePostalSchema.nullable(),
   codeCommune: z.string().nullable(),
+  isEtranger: z.literal(false),
+  pays: z.null(),
+  codePays: z.null(),
 });
+
+/** À l'étranger, ni arrondissement ni code commune, et un code postal sans format imposé. */
+const AdresseEtablissementEtrangerSchema = AdresseSchema.extend({
+  voie: z.string().nullable(),
+  codePostal: z.string().nullable(),
+  /** La commune étrangère, que Sirene ne donne pas toujours. */
+  commune: z.string().nullable(),
+  arrondissement: z.null(),
+  codeCommune: z.null(),
+  isEtranger: z.literal(true),
+  /** `null` pour les quelques établissements dont Sirene ne donne que le code du pays. */
+  pays: z.string().nullable(),
+  codePays: z.string(),
+});
+
+/** Adresse d'un établissement ou d'un organisme de formation, en France ou à l'étranger. */
+export const AdresseEtablissementSchema = z.discriminatedUnion("isEtranger", [
+  AdresseEtablissementFranceSchema,
+  AdresseEtablissementEtrangerSchema,
+]);
 
 export type AdresseEtablissement = z.infer<typeof AdresseEtablissementSchema>;

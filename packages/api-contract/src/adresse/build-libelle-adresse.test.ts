@@ -60,4 +60,32 @@ describe("buildLibelleAdresse", () => {
       }),
     ).toBe("AUJARGUES");
   });
+
+  it("ajoute le pays d'une adresse à l'étranger", () => {
+    expect(
+      buildLibelleAdresse({
+        numeroVoie: null,
+        voie: "ZEIL 2",
+        complement: null,
+        codePostal: "60313",
+        commune: "FRANKFURT AM MAIN",
+        arrondissement: null,
+        pays: "ALLEMAGNE",
+      }),
+    ).toBe("ZEIL 2 60313 FRANKFURT AM MAIN ALLEMAGNE");
+  });
+
+  it("se passe du code postal et de la commune que Sirene ne donne pas à l'étranger", () => {
+    expect(
+      buildLibelleAdresse({
+        numeroVoie: "5",
+        voie: "VIA RUBBIANI BOLOGNA",
+        complement: null,
+        codePostal: null,
+        commune: null,
+        arrondissement: null,
+        pays: "ITALIE",
+      }),
+    ).toBe("5 VIA RUBBIANI BOLOGNA ITALIE");
+  });
 });

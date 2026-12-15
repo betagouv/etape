@@ -4,7 +4,7 @@ export {
   type Adresse,
   type AdresseEtablissement,
 } from "./adresse/adresse.schemas.js";
-export { buildLibelleAdresse } from "./adresse/build-libelle-adresse.js";
+export { buildLibelleAdresse, type LibelleAdresseParts } from "./adresse/build-libelle-adresse.js";
 export { getSession, refreshSession } from "./auth/auth.routes.js";
 export {
   PublicSessionSchema,
