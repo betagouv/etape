@@ -18,6 +18,7 @@ La seule chose que le front et l'API partagent : le **contrat de chaque route** 
 ```bash
 pnpm --filter @etape/api-contract run build
 pnpm --filter @etape/api-contract run lint
+pnpm --filter @etape/api-contract run test
 pnpm --filter @etape/api-contract run typecheck
 ```
 
@@ -25,6 +26,7 @@ pnpm --filter @etape/api-contract run typecheck
 
 - `src/route-definition.ts` — `HTTP_METHODS`, `RouteDefinition` et les types `RouteParams`, `RouteQuery`, `RouteBody`, `RouteResponse`.
 - `src/build-route-path.ts` — `buildRoutePath`.
+- `src/adresse/` — la forme commune d'une adresse (glossaire, « Adresse »), à reprendre par tout contrat qui en porte une : `AdresseSchema`, sa variante `AdresseEtablissementSchema` dont la voie, le code postal et le code commune peuvent manquer, et `buildLibelleAdresse`, qui assemble le libellé (test à côté, seul test du package).
 
 ## Conventions
 
