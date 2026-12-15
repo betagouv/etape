@@ -5,7 +5,7 @@ import { useUserProfileForm } from "keycloakify/login/lib/useUserProfileForm";
 import { ArrowRight, CircleArrowLeft } from "lucide-react";
 import { useMemo, useState, type ReactNode } from "react";
 
-import { type Adresse, ADRESSE_ATTRIBUTE, isAdresseComplete } from "../components/adresse/adresse";
+import { type Adresse, ADRESSE_ATTRIBUTE, buildAdresse } from "../components/adresse/adresse";
 import { AdresseField } from "../components/adresse/adresse-field";
 import { AltchaField } from "../components/altcha/altcha-field";
 import { isEmailFormatValid } from "../components/email-format";
@@ -37,10 +37,12 @@ const HIDDEN_ATTRIBUTES: readonly string[] = [
 ];
 
 const ADRESSE_ATTRIBUTES = [
-  ADRESSE_ATTRIBUTE.ADRESSE,
+  ADRESSE_ATTRIBUTE.NUMERO_VOIE,
+  ADRESSE_ATTRIBUTE.VOIE,
   ADRESSE_ATTRIBUTE.COMPLEMENT_ADRESSE,
   ADRESSE_ATTRIBUTE.CODE_POSTAL,
   ADRESSE_ATTRIBUTE.COMMUNE,
+  ADRESSE_ATTRIBUTE.ARRONDISSEMENT,
   ADRESSE_ATTRIBUTE.CODE_COMMUNE,
   ADRESSE_ATTRIBUTE.REGION,
 ] as const;
@@ -61,18 +63,20 @@ interface RegisterProps extends EtapePageProps<RegisterKcContext> {
   doMakeUserConfirmPassword: boolean;
 }
 
-function readInitialAdresse(attributes: RegisterKcContext["profile"]["attributesByName"]) {
+function readInitialAdresse(
+  attributes: RegisterKcContext["profile"]["attributesByName"],
+): Adresse | null {
   const read = (name: string): string => attributes[name]?.value ?? "";
 
-  const adresse: Adresse = {
-    voie: read(ADRESSE_ATTRIBUTE.ADRESSE),
+  return buildAdresse({
+    numeroVoie: read(ADRESSE_ATTRIBUTE.NUMERO_VOIE),
+    voie: read(ADRESSE_ATTRIBUTE.VOIE),
     complement: read(ADRESSE_ATTRIBUTE.COMPLEMENT_ADRESSE),
     codePostal: read(ADRESSE_ATTRIBUTE.CODE_POSTAL),
     commune: read(ADRESSE_ATTRIBUTE.COMMUNE),
+    arrondissement: read(ADRESSE_ATTRIBUTE.ARRONDISSEMENT),
     codeCommune: read(ADRESSE_ATTRIBUTE.CODE_COMMUNE),
-  };
-
-  return isAdresseComplete(adresse) ? adresse : null;
+  });
 }
 
 export default function Register(props: RegisterProps) {

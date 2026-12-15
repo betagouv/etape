@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  buildAdresse,
   buildManualAdresse,
-  formatAdresse,
-  isAdresseComplete,
+  formatVoie,
   isCodePostalComplete,
   toCodePostal,
 } from "./adresse";
@@ -34,34 +34,67 @@ describe("toCodePostal", () => {
   });
 });
 
-describe("isAdresseComplete", () => {
+describe("buildAdresse", () => {
   const COMPLETE = {
-    voie: "15 Rue Victor Hugo",
+    numeroVoie: "15",
+    voie: "Rue Victor Hugo",
     complement: "",
     codePostal: "33124",
     commune: "Aillas",
+    arrondissement: "",
     codeCommune: "33002",
   };
 
-  it("accepte une adresse sans complément", () => {
-    expect(isAdresseComplete(COMPLETE)).toBe(true);
+  it("rend l'adresse à la forme commune, les champs vides absents et le libellé assemblé", () => {
+    expect(buildAdresse(COMPLETE)).toEqual({
+      libelle: "15 Rue Victor Hugo 33124 Aillas",
+      numeroVoie: "15",
+      voie: "Rue Victor Hugo",
+      complement: null,
+      codePostal: "33124",
+      commune: "Aillas",
+      arrondissement: null,
+      codeCommune: "33002",
+    });
+  });
+
+  it("met l'arrondissement à la place de la commune dans le libellé", () => {
+    expect(
+      buildAdresse({
+        ...COMPLETE,
+        numeroVoie: "10",
+        voie: "Rue Nationale",
+        complement: "Bât. B",
+        codePostal: "75013",
+        commune: "Paris",
+        arrondissement: "Paris 13e Arrondissement",
+        codeCommune: "75113",
+      })?.libelle,
+    ).toBe("10 Rue Nationale Bât. B 75013 Paris 13e Arrondissement");
   });
 
   it.each(["voie", "codePostal", "commune", "codeCommune"] as const)(
-    "refuse une adresse sans %s",
+    "ne rend rien sans %s",
     (key) => {
-      expect(isAdresseComplete({ ...COMPLETE, [key]: "" })).toBe(false);
+      expect(buildAdresse({ ...COMPLETE, [key]: "" })).toBeNull();
     },
   );
+
+  it("ne rend rien pour un code postal qui n'a pas cinq chiffres", () => {
+    expect(buildAdresse({ ...COMPLETE, codePostal: "3312" })).toBeNull();
+  });
 });
 
 describe("buildManualAdresse", () => {
-  it("assemble la voie et reprend la commune choisie", () => {
+  it("garde le numéro à part, assemble la voie et reprend la commune choisie", () => {
     expect(buildManualAdresse(FIELDS, AILLAS)).toEqual({
-      voie: "15 Rue Victor Hugo",
-      complement: "",
+      libelle: "15 Rue Victor Hugo 33124 Aillas",
+      numeroVoie: "15",
+      voie: "Rue Victor Hugo",
+      complement: null,
       codePostal: "33124",
       commune: "Aillas",
+      arrondissement: null,
       codeCommune: "33002",
     });
   });
@@ -74,9 +107,11 @@ describe("buildManualAdresse", () => {
   });
 
   it("n'exige pas le numéro, un lieu-dit n'en a pas", () => {
-    expect(buildManualAdresse({ ...FIELDS, numeroVoie: " " }, AILLAS)?.voie).toBe(
-      "Rue Victor Hugo",
-    );
+    expect(buildManualAdresse({ ...FIELDS, numeroVoie: " " }, AILLAS)).toMatchObject({
+      libelle: "Rue Victor Hugo 33124 Aillas",
+      numeroVoie: null,
+      voie: "Rue Victor Hugo",
+    });
   });
 
   it("n'exige pas le complément", () => {
@@ -86,17 +121,13 @@ describe("buildManualAdresse", () => {
   });
 });
 
-describe("formatAdresse", () => {
-  it("affiche l'adresse sur une ligne, sans trou pour un complément vide", () => {
-    expect(
-      formatAdresse({
-        voie: "9 Rue Victor Hugo",
-        complement: "",
-        codePostal: "33000",
-        commune: "Bordeaux",
-        codeCommune: "33063",
-      }),
-    ).toBe("9 Rue Victor Hugo 33000 Bordeaux");
+describe("formatVoie", () => {
+  it("met le numéro devant la voie, et la voie seule sans numéro", () => {
+    const adresse = buildManualAdresse(FIELDS, AILLAS);
+    const lieuDit = buildManualAdresse({ ...FIELDS, numeroVoie: "" }, AILLAS);
+
+    expect(adresse && formatVoie(adresse)).toBe("15 Rue Victor Hugo");
+    expect(lieuDit && formatVoie(lieuDit)).toBe("Rue Victor Hugo");
   });
 });
 
@@ -119,6 +150,8 @@ describe("parseAdresses", () => {
           banFeature({
             type: "housenumber",
             name: "9 Rue Victor Hugo",
+            housenumber: "9",
+            street: "Rue Victor Hugo",
             postcode: "33000",
             city: "Bordeaux",
             citycode: "33063",
@@ -127,10 +160,13 @@ describe("parseAdresses", () => {
       }),
     ).toEqual([
       {
-        voie: "9 Rue Victor Hugo",
-        complement: "",
+        libelle: "9 Rue Victor Hugo 33000 Bordeaux",
+        numeroVoie: "9",
+        voie: "Rue Victor Hugo",
+        complement: null,
         codePostal: "33000",
         commune: "Bordeaux",
+        arrondissement: null,
         codeCommune: "33063",
       },
     ]);

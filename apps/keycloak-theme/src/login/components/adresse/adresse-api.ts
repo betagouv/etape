@@ -1,4 +1,4 @@
-import { type Adresse, type Commune, isAdresseComplete } from "./adresse";
+import { type Adresse, buildAdresse, type Commune } from "./adresse";
 
 const ADRESSE_SEARCH_URL = "https://data.geopf.fr/geocodage/search";
 const COMMUNES_URL = "https://geo.api.gouv.fr/communes";
@@ -42,15 +42,18 @@ export function parseAdresses(payload: unknown): Adresse[] {
     const properties = isRecord(feature) ? feature.properties : undefined;
     if (!isRecord(properties) || properties.type === COMMUNE_TYPE) return [];
 
-    const adresse: Adresse = {
-      voie: asString(properties.name),
+    const adresse = buildAdresse({
+      numeroVoie: asString(properties.housenumber),
+      // Un lieu-dit n'a pas de `street` : son nom tient lieu de voie.
+      voie: asString(properties.street) || asString(properties.name),
       complement: "",
       codePostal: asString(properties.postcode),
       commune: asString(properties.city),
+      arrondissement: asString(properties.district),
       codeCommune: asString(properties.citycode),
-    };
+    });
 
-    return isAdresseComplete(adresse) ? [adresse] : [];
+    return adresse === null ? [] : [adresse];
   });
 }
 

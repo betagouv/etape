@@ -3,6 +3,7 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
+  "sideEffects": false,
   "prettier": "@etape/prettier-config",
   "scripts": {
     "build": "tsc -p tsconfig.build.json",

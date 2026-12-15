@@ -293,6 +293,9 @@ importers:
 
   apps/keycloak-theme:
     dependencies:
+      '@etape/api-contract':
+        specifier: workspace:*
+        version: link:../../packages/api-contract
       '@etape/ui':
         specifier: workspace:*
         version: link:../../packages/ui

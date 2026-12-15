@@ -32,6 +32,7 @@ pnpm --filter @etape/api-contract run typecheck
 
 - `docs/conventions/architecture-api.md`, décision 3, et `stack-front.md`, décision 5 (exemples de contrat).
 - Noms des routes et des schémas : skill `convention-nommage` (route métier en français, grammaire en anglais).
+- Le paquet est déclaré `"sideEffects": false` : un module n’y fait que déclarer et exporter. C’est ce qui permet au thème Keycloak d’importer `buildLibelleAdresse` sans embarquer zod (+26 Ko compressés sur l’écran d’inscription sinon, mesuré le 2026-12-15).
 
 ## État
 

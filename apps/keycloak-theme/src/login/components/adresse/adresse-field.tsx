@@ -20,7 +20,7 @@ import { ADRESSE_SEARCH_INPUT_ID, type UseAdresseFieldResult } from "../../hooks
 import type { I18n } from "../../i18n";
 import { Alert, MESSAGE_TYPE } from "../alert";
 import { Field, FieldError, fieldHintId, TextInput } from "../form";
-import { ADRESSE_ATTRIBUTE } from "./adresse";
+import { ADRESSE_ATTRIBUTE, formatVoie } from "./adresse";
 import { ManualAdresseLoader } from "./manual-adresse-loader";
 import { type RegionCode, REGIONS, TRANSITIONS_PRO_CONTACTS_URL } from "./region";
 
@@ -89,13 +89,18 @@ export function AdresseField(props: AdresseFieldProps) {
       {isHorsRegion && <HorsRegionAlert region={region} i18n={i18n} />}
       <StatusRegion message={isHorsRegion ? i18n.msgStr("etapeAdresseHorsRegionTitle") : ""} />
 
-      <HiddenAdresseAttribute name={ADRESSE_ATTRIBUTE.ADRESSE} value={adresse?.voie} />
+      <HiddenAdresseAttribute name={ADRESSE_ATTRIBUTE.NUMERO_VOIE} value={adresse?.numeroVoie} />
+      <HiddenAdresseAttribute name={ADRESSE_ATTRIBUTE.VOIE} value={adresse?.voie} />
       <HiddenAdresseAttribute
         name={ADRESSE_ATTRIBUTE.COMPLEMENT_ADRESSE}
         value={adresse?.complement}
       />
       <HiddenAdresseAttribute name={ADRESSE_ATTRIBUTE.CODE_POSTAL} value={adresse?.codePostal} />
       <HiddenAdresseAttribute name={ADRESSE_ATTRIBUTE.COMMUNE} value={adresse?.commune} />
+      <HiddenAdresseAttribute
+        name={ADRESSE_ATTRIBUTE.ARRONDISSEMENT}
+        value={adresse?.arrondissement}
+      />
       <HiddenAdresseAttribute name={ADRESSE_ATTRIBUTE.CODE_COMMUNE} value={adresse?.codeCommune} />
       <HiddenAdresseAttribute name={ADRESSE_ATTRIBUTE.REGION} value={region} />
     </div>
@@ -104,7 +109,7 @@ export function AdresseField(props: AdresseFieldProps) {
 
 interface HiddenAdresseAttributeProps {
   name: string;
-  value: string | undefined;
+  value: string | null | undefined;
 }
 
 function HiddenAdresseAttribute(props: HiddenAdresseAttributeProps) {
@@ -231,14 +236,14 @@ function AdresseSearch(props: AdresseSearchProps) {
           <ComboboxList id={ADRESSE_SUGGESTIONS_ID} aria-label={msgStr("etapeAdresseLabel")}>
             {search.results.map((adresse, index) => (
               <ComboboxOption
-                key={`${adresse.voie}-${adresse.codeCommune}`}
+                key={`${adresse.libelle}-${adresse.codeCommune}`}
                 id={adresseOptionId(index)}
                 active={index === search.activeIndex}
                 variant="separated"
                 onMouseDown={(event) => event.preventDefault()}
                 onClick={() => search.choose(adresse)}
               >
-                <span className="block">{adresse.voie}</span>
+                <span className="block">{formatVoie(adresse)}</span>
                 <ComboboxOptionDescription>
                   {adresse.codePostal} {adresse.commune}
                 </ComboboxOptionDescription>

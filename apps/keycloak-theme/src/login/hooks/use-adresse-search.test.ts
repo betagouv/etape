@@ -14,10 +14,13 @@ vi.mock("../components/adresse/adresse-api", async (importOriginal) => ({
 
 const DEBOUNCE_MS = 250;
 const ADRESSE: Adresse = {
-  voie: "12 rue de la Paix",
-  complement: "",
+  libelle: "12 Rue de la Paix 75002 Paris 2e Arrondissement",
+  numeroVoie: "12",
+  voie: "Rue de la Paix",
+  complement: null,
   codePostal: "75002",
   commune: "Paris",
+  arrondissement: "Paris 2e Arrondissement",
   codeCommune: "75102",
 };
 

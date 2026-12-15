@@ -2,7 +2,7 @@ import { useListboxNavigation } from "@etape/ui/hooks/use-listbox-navigation";
 import { KEY } from "@etape/ui/lib/keys";
 import { type ChangeEvent, type KeyboardEvent, useEffect, useRef, useState } from "react";
 
-import { type Adresse, formatAdresse } from "../components/adresse/adresse";
+import type { Adresse } from "../components/adresse/adresse";
 import { findAdresses, MIN_QUERY_LENGTH, toSearchQuery } from "../components/adresse/adresse-api";
 import { createDebouncedRequest } from "./debounced-request";
 
@@ -49,7 +49,7 @@ export interface UseAdresseSearchResult {
 
 /** Recherche d'adresse avec suggestions, annulée à chaque nouvelle saisie. */
 export function useAdresseSearch(initial: Adresse | null): UseAdresseSearchResult {
-  const [text, setText] = useState(initial === null ? "" : formatAdresse(initial));
+  const [text, setText] = useState(initial === null ? "" : initial.libelle);
   const [chosen, setChosen] = useState(initial);
   const [query, setQuery] = useState(NO_QUERY);
   const [results, setResults] = useState<readonly Adresse[]>([]);
@@ -103,7 +103,7 @@ export function useAdresseSearch(initial: Adresse | null): UseAdresseSearchResul
 
   const choose = (adresse: Adresse): void => {
     setChosen(adresse);
-    setText(formatAdresse(adresse));
+    setText(adresse.libelle);
     reset();
   };
 
