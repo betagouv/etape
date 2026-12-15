@@ -1,5 +1,5 @@
 import { Controller, useWatch } from "react-hook-form";
-import { MailIcon, PhoneIcon } from "lucide-react";
+import { MailIcon } from "lucide-react";
 
 import { FormCheckboxGroup } from "@etape/ui/components/form-checkbox-group";
 import { FormField } from "@etape/ui/components/form-field";
@@ -13,14 +13,12 @@ import { InputGroup, InputGroupAddon, InputGroupInput } from "@etape/ui/componen
 import { Separator } from "@etape/ui/components/separator";
 import { StatusRegion } from "@etape/ui/components/status-region";
 
-import { formatInputValue } from "@/lib/format-input";
 import { CharacterCountField } from "../components/character-count-field";
 import { DateField } from "../components/date-field";
 import { SectionCounter } from "../components/section-counter";
+import { TelephoneInput } from "../components/telephone-input";
 import { VoletErrorsAlert } from "../components/volet-errors-alert";
 import { VoletNotice } from "../components/volet-notice";
-import { formatTelephone } from "../domain/format-telephone";
-import { isDigit } from "../domain/is-digit";
 import { DocumentObligatoireField } from "../documents/components/document-obligatoire-field";
 import { LONGUEUR_MAX_TEXTE } from "../domain/longueur-max-texte";
 import type { VoletNoticeContent } from "../domain/volets";
@@ -184,19 +182,7 @@ export function FormationForm({ formId, notice, onSubmitValid }: FormationFormPr
               label={FORMATION_FIELD_LABEL.telephoneOrganismeFormation}
               required
               render={({ field, attributes }) => (
-                <InputGroup>
-                  <InputGroupAddon>
-                    <PhoneIcon aria-hidden="true" />
-                  </InputGroupAddon>
-                  <InputGroupInput
-                    {...field}
-                    {...attributes}
-                    type="tel"
-                    onChange={(e) =>
-                      field.onChange(formatInputValue(e, field.value, formatTelephone, isDigit))
-                    }
-                  />
-                </InputGroup>
+                <TelephoneInput field={field} attributes={attributes} autoComplete="off" />
               )}
             />
 
@@ -210,7 +196,7 @@ export function FormationForm({ formId, notice, onSubmitValid }: FormationFormPr
                   <InputGroupAddon>
                     <MailIcon aria-hidden="true" />
                   </InputGroupAddon>
-                  <InputGroupInput {...field} {...attributes} type="email" />
+                  <InputGroupInput {...field} {...attributes} type="email" autoComplete="off" />
                 </InputGroup>
               )}
             />
