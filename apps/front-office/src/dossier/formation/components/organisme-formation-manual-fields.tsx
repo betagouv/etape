@@ -6,6 +6,7 @@ import { FormField } from "@etape/ui/components/form-field";
 import { Input } from "@etape/ui/components/input";
 
 import { formatInputValue } from "@/lib/format-input";
+import { formatCode } from "../../domain/format-code";
 import { formatSiret, isSiretDigit } from "../../domain/format-siret";
 import { FORMATION_FIELD, FORMATION_FIELD_LABEL, type FormationFormData } from "../schema";
 
@@ -69,7 +70,16 @@ export function OrganismeFormationManualFields({
           control={control}
           label={FORMATION_FIELD_LABEL.numeroDeclarationActivite}
           description="Il figure sur le devis ou la convention, souvent en bas de page"
-          render={({ field, attributes }) => <Input {...field} {...attributes} />}
+          render={({ field, attributes }) => (
+            <Input
+              {...field}
+              {...attributes}
+              onBlur={() => {
+                field.onChange(formatCode(field.value));
+                field.onBlur();
+              }}
+            />
+          )}
         />
       </div>
 
