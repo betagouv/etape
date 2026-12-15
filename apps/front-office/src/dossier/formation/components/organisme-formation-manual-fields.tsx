@@ -7,7 +7,8 @@ import { Input } from "@etape/ui/components/input";
 
 import { formatInputValue } from "@/lib/format-input";
 import { formatCode } from "../../domain/format-code";
-import { formatSiret, isSiretDigit } from "../../domain/format-siret";
+import { formatSiret } from "../../domain/format-siret";
+import { isDigit } from "../../domain/is-digit";
 import { FORMATION_FIELD, FORMATION_FIELD_LABEL, type FormationFormData } from "../schema";
 
 /** Ce que reçoit `OrganismeFormationManualFields` : le contrôle du formulaire et le retour à la recherche. */
@@ -59,7 +60,7 @@ export function OrganismeFormationManualFields({
               {...attributes}
               inputMode="numeric"
               onChange={(e) =>
-                field.onChange(formatInputValue(e, field.value, formatSiret, isSiretDigit))
+                field.onChange(formatInputValue(e, field.value, formatSiret, isDigit))
               }
             />
           )}

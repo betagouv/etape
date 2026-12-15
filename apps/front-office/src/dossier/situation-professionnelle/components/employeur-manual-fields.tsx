@@ -6,7 +6,8 @@ import { FormField } from "@etape/ui/components/form-field";
 import { Input } from "@etape/ui/components/input";
 
 import { formatInputValue } from "@/lib/format-input";
-import { formatSiret, isSiretDigit } from "../../domain/format-siret";
+import { formatSiret } from "../../domain/format-siret";
+import { isDigit } from "../../domain/is-digit";
 import {
   SITUATION_PROFESSIONNELLE_FIELD,
   SITUATION_PROFESSIONNELLE_FIELD_LABEL,
@@ -54,7 +55,7 @@ export function EmployeurManualFields({
               {...attributes}
               inputMode="numeric"
               onChange={(e) =>
-                field.onChange(formatInputValue(e, field.value, formatSiret, isSiretDigit))
+                field.onChange(formatInputValue(e, field.value, formatSiret, isDigit))
               }
             />
           )}

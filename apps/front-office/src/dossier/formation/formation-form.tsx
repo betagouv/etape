@@ -19,7 +19,8 @@ import { DateField } from "../components/date-field";
 import { SectionCounter } from "../components/section-counter";
 import { VoletErrorsAlert } from "../components/volet-errors-alert";
 import { VoletNotice } from "../components/volet-notice";
-import { formatTelephone, isTelephoneDigit } from "../domain/format-telephone";
+import { formatTelephone } from "../domain/format-telephone";
+import { isDigit } from "../domain/is-digit";
 import { DocumentObligatoireField } from "../documents/components/document-obligatoire-field";
 import { LONGUEUR_MAX_TEXTE } from "../domain/longueur-max-texte";
 import type { VoletNoticeContent } from "../domain/volets";
@@ -192,9 +193,7 @@ export function FormationForm({ formId, notice, onSubmitValid }: FormationFormPr
                     {...attributes}
                     type="tel"
                     onChange={(e) =>
-                      field.onChange(
-                        formatInputValue(e, field.value, formatTelephone, isTelephoneDigit),
-                      )
+                      field.onChange(formatInputValue(e, field.value, formatTelephone, isDigit))
                     }
                   />
                 </InputGroup>

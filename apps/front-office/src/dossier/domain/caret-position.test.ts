@@ -1,10 +1,11 @@
 import { describe, expect, it } from "vitest";
 
 import { findCaretAfterFormat } from "./caret-position";
-import { formatSiret, isSiretDigit } from "./format-siret";
+import { formatSiret } from "./format-siret";
+import { isDigit } from "./is-digit";
 
 function caretAfterSiretFormat(raw: string, caret: number): number {
-  return findCaretAfterFormat(raw, caret, formatSiret(raw), isSiretDigit);
+  return findCaretAfterFormat(raw, caret, formatSiret(raw), isDigit);
 }
 
 describe("findCaretAfterFormat", () => {

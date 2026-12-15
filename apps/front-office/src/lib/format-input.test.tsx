@@ -3,8 +3,9 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { useState } from "react";
 import { afterEach, describe, expect, it } from "vitest";
 
-import { formatSiret, isSiretDigit } from "@/dossier/domain/format-siret";
-import { formatTelephone, isTelephoneDigit } from "@/dossier/domain/format-telephone";
+import { formatSiret } from "@/dossier/domain/format-siret";
+import { formatTelephone } from "@/dossier/domain/format-telephone";
+import { isDigit } from "@/dossier/domain/is-digit";
 import { formatInputValue } from "./format-input";
 
 afterEach(cleanup);
@@ -16,7 +17,7 @@ function SiretInput() {
     <input
       aria-label="SIRET"
       value={value}
-      onChange={(event) => setValue(formatInputValue(event, value, formatSiret, isSiretDigit))}
+      onChange={(event) => setValue(formatInputValue(event, value, formatSiret, isDigit))}
     />
   );
 }
@@ -28,9 +29,7 @@ function TelephoneInput() {
     <input
       aria-label="Téléphone"
       value={value}
-      onChange={(event) =>
-        setValue(formatInputValue(event, value, formatTelephone, isTelephoneDigit))
-      }
+      onChange={(event) => setValue(formatInputValue(event, value, formatTelephone, isDigit))}
     />
   );
 }

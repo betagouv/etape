@@ -23,7 +23,8 @@ import { computeDateNaissanceCalendar } from "./domain/date-naissance";
 import { NationaliteField } from "./components/nationalite-field";
 import { formatCleNir } from "./domain/format-cle-nir";
 import { formatNir } from "./domain/format-nir";
-import { formatTelephone, isTelephoneDigit } from "../domain/format-telephone";
+import { formatTelephone } from "../domain/format-telephone";
+import { isDigit } from "../domain/is-digit";
 import { SectionCounter } from "../components/section-counter";
 import { VoletErrorsAlert } from "../components/volet-errors-alert";
 import { useDossierVolets } from "../hooks/use-dossier-volets";
@@ -227,9 +228,7 @@ export function InformationsForm({ formId, notice, onSubmitValid }: Informations
                     type="tel"
                     autoComplete="tel-national"
                     onChange={(e) =>
-                      field.onChange(
-                        formatInputValue(e, field.value, formatTelephone, isTelephoneDigit),
-                      )
+                      field.onChange(formatInputValue(e, field.value, formatTelephone, isDigit))
                     }
                   />
                 </InputGroup>
