@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import { AdresseEtablissementSchema } from "../adresse/adresse.schemas.js";
+
 export const ETABLISSEMENT_SEARCH_MIN_LENGTH = 3;
 /** Au-delà, chaque mot ajouterait une clause à la requête envoyée à Sirene. */
 export const ETABLISSEMENT_SEARCH_MAX_LENGTH = 100;
@@ -20,7 +22,8 @@ export const EtablissementSchema = z.object({
   siret: z.string(),
   denomination: z.string(),
   enseigne: z.string().nullable(),
-  adresse: z.string(),
+  /** `null` quand Sirene ne donne ni commune ni pays. */
+  adresse: AdresseEtablissementSchema.nullable(),
   /** `null` sans code d'activité ou hors NAF rév. 2 (ancienne nomenclature). */
   secteurActivite: z.string().nullable(),
 });

@@ -30,11 +30,18 @@ const SIRENE_RESPONSE: SireneSearchResponse = {
         prenomUsuelUniteLegale: null,
       },
       adresseEtablissement: {
+        complementAdresseEtablissement: null,
         numeroVoieEtablissement: "1",
+        indiceRepetitionEtablissement: null,
+        dernierNumeroVoieEtablissement: null,
         typeVoieEtablissement: "RUE",
         libelleVoieEtablissement: "DE LA PAIX",
         codePostalEtablissement: "75002",
         libelleCommuneEtablissement: "PARIS",
+        libelleCommuneEtrangerEtablissement: null,
+        codeCommuneEtablissement: "75102",
+        codePaysEtrangerEtablissement: null,
+        libellePaysEtrangerEtablissement: null,
       },
       periodesEtablissement: [
         { enseigne1Etablissement: null, activitePrincipaleEtablissement: "10.71C" },

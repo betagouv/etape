@@ -53,11 +53,18 @@ describe("buildSireneSearchUrl", () => {
 
 describe("toSearchEtablissementsResponse", () => {
   const adresseEtablissement = {
+    complementAdresseEtablissement: null,
     numeroVoieEtablissement: "93",
+    indiceRepetitionEtablissement: null,
+    dernierNumeroVoieEtablissement: null,
     typeVoieEtablissement: "AVENUE",
     libelleVoieEtablissement: "DE PARIS",
     codePostalEtablissement: "91300",
     libelleCommuneEtablissement: "MASSY",
+    libelleCommuneEtrangerEtablissement: null,
+    codeCommuneEtablissement: "91377",
+    codePaysEtrangerEtablissement: null,
+    libellePaysEtrangerEtablissement: null,
   };
 
   it("reprend l'établissement et le libellé NAF de son activité", () => {
@@ -89,7 +96,19 @@ describe("toSearchEtablissementsResponse", () => {
           siret: "65201405100732",
           denomination: "CARREFOUR",
           enseigne: "ASSURANCES CARREFOUR - SERVICES FIN",
-          adresse: "93 AVENUE DE PARIS 91300 MASSY",
+          adresse: {
+            libelle: "93 AVENUE DE PARIS 91300 MASSY",
+            numeroVoie: "93",
+            voie: "AVENUE DE PARIS",
+            complement: null,
+            codePostal: "91300",
+            commune: "MASSY",
+            arrondissement: null,
+            codeCommune: "91377",
+            isEtranger: false,
+            pays: null,
+            codePays: null,
+          },
           secteurActivite: "Activités des sociétés holding",
         },
       ],
@@ -117,6 +136,34 @@ describe("toSearchEtablissementsResponse", () => {
 
     expect(etablissement.denomination).toBe("SEPHORA CABRION");
     expect(etablissement.secteurActivite).toBeNull();
+  });
+
+  it("laisse sans adresse l'établissement dont Sirene ne donne ni commune ni pays", () => {
+    const [etablissement] = toSearchEtablissementsResponse({
+      header: { total: 1 },
+      etablissements: [
+        {
+          siret: "31218442700010",
+          uniteLegale: {
+            denominationUniteLegale: "ACME",
+            nomUniteLegale: null,
+            prenomUsuelUniteLegale: null,
+          },
+          adresseEtablissement: {
+            ...adresseEtablissement,
+            numeroVoieEtablissement: null,
+            typeVoieEtablissement: null,
+            libelleVoieEtablissement: null,
+            codePostalEtablissement: null,
+            libelleCommuneEtablissement: null,
+            codeCommuneEtablissement: null,
+          },
+          periodesEtablissement: [],
+        },
+      ],
+    }).etablissements;
+
+    expect(etablissement.adresse).toBeNull();
   });
 });
 

@@ -10,6 +10,7 @@ import { z } from "zod";
 import { joinParts } from "../common/join-parts.js";
 import { LIBELLES_NAF } from "../secteur-activite/libelles-naf.js";
 import type { FoundAdressesEtablissement } from "./etablissement.types.js";
+import { SIRENE_ADRESSE_FIELD_NAMES, sireneAdresseSchema, toAdresse } from "./sirene-adresse.js";
 
 const SEARCH_RESULT_LIMIT = 20;
 
@@ -21,11 +22,7 @@ const SIRENE_FIELDS = [
   "nomUniteLegale",
   "prenomUsuelUniteLegale",
   "enseigne1Etablissement",
-  "numeroVoieEtablissement",
-  "typeVoieEtablissement",
-  "libelleVoieEtablissement",
-  "codePostalEtablissement",
-  "libelleCommuneEtablissement",
+  ...SIRENE_ADRESSE_FIELD_NAMES,
   "activitePrincipaleEtablissement",
 ].join(",");
 
@@ -36,13 +33,7 @@ const sireneEtablissementSchema = z.object({
     nomUniteLegale: z.string().nullable(),
     prenomUsuelUniteLegale: z.string().nullable(),
   }),
-  adresseEtablissement: z.object({
-    numeroVoieEtablissement: z.string().nullable(),
-    typeVoieEtablissement: z.string().nullable(),
-    libelleVoieEtablissement: z.string().nullable(),
-    codePostalEtablissement: z.string().nullable(),
-    libelleCommuneEtablissement: z.string().nullable(),
-  }),
+  adresseEtablissement: sireneAdresseSchema,
   /** La période en cours d'abord. */
   periodesEtablissement: z.array(
     z.object({
@@ -215,12 +206,7 @@ function toEtablissement({
       joinParts([uniteLegale.prenomUsuelUniteLegale, uniteLegale.nomUniteLegale]) ??
       "",
     enseigne: periode?.enseigne1Etablissement ?? null,
-    adresse:
-      joinParts([
-        formatVoie(adresse),
-        adresse.codePostalEtablissement,
-        adresse.libelleCommuneEtablissement,
-      ]) ?? "",
+    adresse: toAdresse(adresse),
     // Hors NAF rév. 2 (ancienne nomenclature) ou sans code : pas de libellé.
     secteurActivite: (codeNaf && LIBELLES_NAF[codeNaf]) ?? null,
   };
