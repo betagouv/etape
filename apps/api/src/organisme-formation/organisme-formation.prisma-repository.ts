@@ -4,6 +4,10 @@ import { z } from "zod";
 
 import { chunk } from "../common/chunk.js";
 import { PrismaService } from "../database/prisma.service.js";
+import {
+  buildAdresseEtablissement,
+  toAdresseEtablissementParts,
+} from "../etablissement/adresse-etablissement.js";
 import { Prisma } from "../generated/prisma/client.ts";
 import { OrganismeFormationRepository } from "./organisme-formation.repository.js";
 import type {
@@ -37,9 +41,15 @@ const organismeFormationRowsSchema = z.array(
     numeroDeclarationActivite: z.string(),
     siret: z.string(),
     denomination: z.string(),
-    adresse: z.string().nullable(),
+    numeroVoie: z.string().nullable(),
+    voie: z.string().nullable(),
+    complement: z.string().nullable(),
     codePostal: z.string().nullable(),
     commune: z.string().nullable(),
+    codeCommune: z.string().nullable(),
+    isEtranger: z.boolean(),
+    pays: z.string().nullable(),
+    codePays: z.string().nullable(),
     statutDiffusion: z.enum(STATUT_DIFFUSION).nullable(),
     isQualiopiActionFormation: z.boolean(),
     organismeFormationCount: z.int(),
@@ -89,7 +99,9 @@ export class PrismaOrganismeFormationRepository extends OrganismeFormationReposi
     // avant, il redeviendrait un joker.
     const result = await this.client.$queryRaw`
       select numero_declaration_activite as "numeroDeclarationActivite", siret, denomination,
-             adresse, code_postal as "codePostal", commune,
+             numero_voie as "numeroVoie", voie, complement_adresse as "complement",
+             code_postal as "codePostal", commune, code_commune as "codeCommune",
+             is_etranger as "isEtranger", pays, code_pays as "codePays",
              statut_diffusion::text as "statutDiffusion",
              is_qualiopi_action_formation as "isQualiopiActionFormation",
              count(*) over ()::int as "organismeFormationCount"
@@ -110,9 +122,7 @@ export class PrismaOrganismeFormationRepository extends OrganismeFormationReposi
         numeroDeclarationActivite: row.numeroDeclarationActivite,
         siret: row.siret,
         denomination: row.denomination,
-        adresse: row.adresse,
-        codePostal: row.codePostal,
-        commune: row.commune,
+        adresse: buildAdresseEtablissement(row),
         statutDiffusion: row.statutDiffusion,
         isQualiopiActionFormation: row.isQualiopiActionFormation,
       })),
@@ -123,21 +133,38 @@ export class PrismaOrganismeFormationRepository extends OrganismeFormationReposi
     return (await this.client.organismeFormation.findFirst({ select: { id: true } })) !== null;
   }
 
-  findOrganismesFormation(): Promise<StoredOrganismeFormation[]> {
-    return this.client.organismeFormation.findMany({
+  async findOrganismesFormation(): Promise<StoredOrganismeFormation[]> {
+    const rows = await this.client.organismeFormation.findMany({
       select: {
         id: true,
         numeroDeclarationActivite: true,
         siret: true,
-        adresse: true,
+        numeroVoie: true,
+        voie: true,
+        complementAdresse: true,
         codePostal: true,
         commune: true,
+        codeCommune: true,
+        isEtranger: true,
+        pays: true,
+        codePays: true,
         origineAdresse: true,
         statutDiffusion: true,
         sireneCheckedAt: true,
         isRetire: true,
       },
     });
+
+    return rows.map((row) => ({
+      id: row.id,
+      numeroDeclarationActivite: row.numeroDeclarationActivite,
+      siret: row.siret,
+      adresse: buildAdresseEtablissement({ ...row, complement: row.complementAdresse }),
+      origineAdresse: row.origineAdresse,
+      statutDiffusion: row.statutDiffusion,
+      sireneCheckedAt: row.sireneCheckedAt,
+      isRetire: row.isRetire,
+    }));
   }
 
   async renumberOrganismeFormation(id: string, numeroDeclarationActivite: string): Promise<void> {
@@ -149,24 +176,35 @@ export class PrismaOrganismeFormationRepository extends OrganismeFormationReposi
 
   async saveOrganismesFormation(organismesFormation: SavedOrganismeFormation[]): Promise<void> {
     for (const batch of chunk(organismesFormation, SAVE_BATCH_SIZE)) {
+      // Le libellé n'est pas gardé en base : il se recalcule à la lecture.
+      const rows = batch.map(({ adresse, ...organismeFormation }) => ({
+        ...organismeFormation,
+        ...toAdresseEtablissementParts(adresse),
+      }));
+
       // SQL brut : Prisma ne sait pas créer ou mettre à jour des lignes en masse. Le `where` final ne
       // touche que les lignes qui changent : `updated_at` date leur dernière modification réelle.
       await this.client.$executeRaw`
         insert into organisme_formation (
           numero_declaration_activite, previous_numeros_declaration_activite, denomination, siret,
-          adresse, code_postal, commune, origine_adresse, code_region, statut_diffusion,
+          numero_voie, voie, complement_adresse, code_postal, commune, code_commune, is_etranger,
+          pays, code_pays, origine_adresse, code_region, statut_diffusion,
           sirene_checked_at, is_qualiopi_action_formation, is_qualiopi_bilan_competences,
           is_qualiopi_vae, is_qualiopi_apprentissage, is_retire
         )
         select saved."numeroDeclarationActivite", saved."previousNumerosDeclarationActivite",
-               saved.denomination, saved.siret, saved.adresse, saved."codePostal", saved.commune,
+               saved.denomination, saved.siret, saved."numeroVoie", saved.voie, saved.complement,
+               saved."codePostal", saved.commune, saved."codeCommune", saved."isEtranger",
+               saved.pays, saved."codePays",
                saved."origineAdresse"::"OrigineAdresse", saved."codeRegion",
                saved."statutDiffusion"::"StatutDiffusion", saved."sireneCheckedAt",
                saved."isQualiopiActionFormation", saved."isQualiopiBilanCompetences",
                saved."isQualiopiVae", saved."isQualiopiApprentissage", saved."isRetire"
-        from jsonb_to_recordset(${JSON.stringify(batch)}::jsonb) as saved(
+        from jsonb_to_recordset(${JSON.stringify(rows)}::jsonb) as saved(
           "numeroDeclarationActivite" text, "previousNumerosDeclarationActivite" text[],
-          denomination text, siret text, adresse text, "codePostal" text, commune text,
+          denomination text, siret text, "numeroVoie" text, voie text, complement text,
+          "codePostal" text, commune text, "codeCommune" text, "isEtranger" boolean, pays text,
+          "codePays" text,
           "origineAdresse" text, "codeRegion" text, "statutDiffusion" text,
           "sireneCheckedAt" timestamptz(3), "isQualiopiActionFormation" boolean,
           "isQualiopiBilanCompetences" boolean, "isQualiopiVae" boolean,
@@ -176,9 +214,15 @@ export class PrismaOrganismeFormationRepository extends OrganismeFormationReposi
           previous_numeros_declaration_activite = excluded.previous_numeros_declaration_activite,
           denomination                  = excluded.denomination,
           siret                         = excluded.siret,
-          adresse                       = excluded.adresse,
+          numero_voie                   = excluded.numero_voie,
+          voie                          = excluded.voie,
+          complement_adresse            = excluded.complement_adresse,
           code_postal                   = excluded.code_postal,
           commune                       = excluded.commune,
+          code_commune                  = excluded.code_commune,
+          is_etranger                   = excluded.is_etranger,
+          pays                          = excluded.pays,
+          code_pays                     = excluded.code_pays,
           origine_adresse               = excluded.origine_adresse,
           code_region                   = excluded.code_region,
           statut_diffusion              = excluded.statut_diffusion,
@@ -191,8 +235,11 @@ export class PrismaOrganismeFormationRepository extends OrganismeFormationReposi
           updated_at                    = now()
         where (organisme_formation.previous_numeros_declaration_activite,
                organisme_formation.denomination, organisme_formation.siret,
-               organisme_formation.adresse, organisme_formation.code_postal,
-               organisme_formation.commune, organisme_formation.origine_adresse,
+               organisme_formation.numero_voie, organisme_formation.voie,
+               organisme_formation.complement_adresse, organisme_formation.code_postal,
+               organisme_formation.commune, organisme_formation.code_commune,
+               organisme_formation.is_etranger, organisme_formation.pays,
+               organisme_formation.code_pays, organisme_formation.origine_adresse,
                organisme_formation.code_region, organisme_formation.statut_diffusion,
                organisme_formation.sirene_checked_at,
                organisme_formation.is_qualiopi_action_formation,
@@ -201,7 +248,9 @@ export class PrismaOrganismeFormationRepository extends OrganismeFormationReposi
                organisme_formation.is_qualiopi_apprentissage, organisme_formation.is_retire)
               is distinct from
               (excluded.previous_numeros_declaration_activite, excluded.denomination,
-               excluded.siret, excluded.adresse, excluded.code_postal, excluded.commune,
+               excluded.siret, excluded.numero_voie, excluded.voie, excluded.complement_adresse,
+               excluded.code_postal, excluded.commune, excluded.code_commune,
+               excluded.is_etranger, excluded.pays, excluded.code_pays,
                excluded.origine_adresse, excluded.code_region, excluded.statut_diffusion,
                excluded.sirene_checked_at, excluded.is_qualiopi_action_formation,
                excluded.is_qualiopi_bilan_competences, excluded.is_qualiopi_vae,
@@ -211,29 +260,45 @@ export class PrismaOrganismeFormationRepository extends OrganismeFormationReposi
   }
 
   async saveCheckedOrganismesFormation(checked: CheckedOrganismeFormation[]): Promise<void> {
+    const rows = checked.map(({ adresse, ...organismeFormation }) => ({
+      ...organismeFormation,
+      ...toAdresseEtablissementParts(adresse),
+    }));
+
     // SQL brut : Prisma ne sait pas mettre à jour des lignes en masse avec une valeur par ligne.
     // `updated_at` ne bouge que si l'adresse ou le statut change, pas à chaque vérification.
     await this.client.$executeRaw`
       update organisme_formation
-      set adresse           = checked.adresse,
-          code_postal       = checked."codePostal",
-          commune           = checked.commune,
-          origine_adresse   = checked."origineAdresse"::"OrigineAdresse",
-          statut_diffusion  = checked."statutDiffusion"::"StatutDiffusion",
-          sirene_checked_at = checked."sireneCheckedAt",
-          updated_at        = case
-            when (organisme_formation.adresse, organisme_formation.code_postal,
-                  organisme_formation.commune, organisme_formation.origine_adresse::text,
+      set numero_voie        = checked."numeroVoie",
+          voie               = checked.voie,
+          complement_adresse = checked.complement,
+          code_postal        = checked."codePostal",
+          commune            = checked.commune,
+          code_commune       = checked."codeCommune",
+          is_etranger        = checked."isEtranger",
+          pays               = checked.pays,
+          code_pays          = checked."codePays",
+          origine_adresse    = checked."origineAdresse"::"OrigineAdresse",
+          statut_diffusion   = checked."statutDiffusion"::"StatutDiffusion",
+          sirene_checked_at  = checked."sireneCheckedAt",
+          updated_at         = case
+            when (organisme_formation.numero_voie, organisme_formation.voie,
+                  organisme_formation.complement_adresse, organisme_formation.code_postal,
+                  organisme_formation.commune, organisme_formation.code_commune,
+                  organisme_formation.is_etranger, organisme_formation.pays,
+                  organisme_formation.code_pays, organisme_formation.origine_adresse::text,
                   organisme_formation.statut_diffusion::text)
                  is distinct from
-                 (checked.adresse, checked."codePostal", checked.commune, checked."origineAdresse",
-                  checked."statutDiffusion")
+                 (checked."numeroVoie", checked.voie, checked.complement, checked."codePostal",
+                  checked.commune, checked."codeCommune", checked."isEtranger", checked.pays,
+                  checked."codePays", checked."origineAdresse", checked."statutDiffusion")
             then now()
             else organisme_formation.updated_at
           end
-      from jsonb_to_recordset(${JSON.stringify(checked)}::jsonb) as checked(
-        id uuid, adresse text, "codePostal" text, commune text, "origineAdresse" text,
-        "statutDiffusion" text, "sireneCheckedAt" timestamptz(3)
+      from jsonb_to_recordset(${JSON.stringify(rows)}::jsonb) as checked(
+        id uuid, "numeroVoie" text, voie text, complement text, "codePostal" text, commune text,
+        "codeCommune" text, "isEtranger" boolean, pays text, "codePays" text,
+        "origineAdresse" text, "statutDiffusion" text, "sireneCheckedAt" timestamptz(3)
       )
       where organisme_formation.id = checked.id
     `;

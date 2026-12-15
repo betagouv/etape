@@ -1,11 +1,8 @@
-import {
-  AdresseEtablissementSchema,
-  buildLibelleAdresse,
-  type AdresseEtablissement,
-} from "@etape/api-contract";
+import type { AdresseEtablissement } from "@etape/api-contract";
 import { z } from "zod";
 
 import { joinParts } from "../common/join-parts.js";
+import { buildAdresseEtablissement } from "./adresse-etablissement.js";
 
 // Ce que Sirene écrit à la place d'une donnée qu'il ne diffuse pas.
 const NOT_DIFFUSED = "[ND]";
@@ -55,9 +52,9 @@ export function toAdresse(sirene: SireneAdresse): AdresseEtablissement | null {
     voie: joinParts([sirene.typeVoieEtablissement, sirene.libelleVoieEtablissement]),
     complement: sirene.complementAdresseEtablissement,
     codePostal: sirene.codePostalEtablissement,
-    arrondissement: null,
   };
-  const adresse =
+
+  return buildAdresseEtablissement(
     codePays === null
       ? {
           ...parts,
@@ -74,13 +71,8 @@ export function toAdresse(sirene: SireneAdresse): AdresseEtablissement | null {
           isEtranger: true,
           pays: sirene.libellePaysEtrangerEtablissement,
           codePays,
-        };
-
-  const result = AdresseEtablissementSchema.safeParse({
-    ...adresse,
-    libelle: buildLibelleAdresse(adresse),
-  });
-  return result.success ? result.data : null;
+        },
+  );
 }
 
 /** « 20Bis », « 41-43 » : l'indice collé au numéro comme dans la Base adresse nationale, la plage en plus. */

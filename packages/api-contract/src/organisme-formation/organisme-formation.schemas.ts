@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { AdresseEtablissementSchema } from "../adresse/adresse.schemas.js";
 import { STATUT_DIFFUSION } from "../etablissement/etablissement.schemas.js";
 
 export const ORGANISME_FORMATION_SEARCH_MIN_LENGTH = 3;
@@ -22,8 +23,8 @@ export const OrganismeFormationSchema = z.object({
   numeroDeclarationActivite: z.string(),
   siret: z.string(),
   denomination: z.string(),
-  /** Voie, code postal et commune ; la commune seule en diffusion partielle ; `null` quand ni la liste ni Sirene n'en donnent. */
-  adresse: z.string().nullable(),
+  /** La commune seule en diffusion partielle ; `null` quand ni la liste ni Sirene n'en donnent. */
+  adresse: AdresseEtablissementSchema.nullable(),
   /** `null` quand l'adresse vient de la liste, ou que Sirene ne connaît pas le SIRET. */
   statutDiffusion: z.enum(STATUT_DIFFUSION).nullable(),
   /** Certifié Qualiopi pour ses actions de formation. */

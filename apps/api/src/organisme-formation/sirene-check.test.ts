@@ -1,7 +1,8 @@
 import { STATUT_DIFFUSION } from "@etape/api-contract";
 import { describe, expect, it } from "vitest";
 
-import type { AdresseEtablissement } from "../etablissement/etablissement.types.js";
+import { fakeAdresse } from "../etablissement/adresse-etablissement.fake.js";
+import type { FoundAdresseEtablissement } from "../etablissement/etablissement.types.js";
 import {
   ORIGINE_ADRESSE,
   TYPE_CHANGEMENT,
@@ -17,8 +18,6 @@ const NEVER_CHECKED: StoredOrganismeFormation = {
   numeroDeclarationActivite: "84691234569",
   siret: "91234567800011",
   adresse: null,
-  codePostal: null,
-  commune: null,
   origineAdresse: null,
   statutDiffusion: null,
   sireneCheckedAt: null,
@@ -29,9 +28,7 @@ function checkedOn(id: string, day: string): StoredOrganismeFormation {
   return {
     ...NEVER_CHECKED,
     id,
-    adresse: "12 RUE DE LA REPUBLIQUE",
-    codePostal: "69002",
-    commune: "LYON",
+    adresse: fakeAdresse({ voie: "12 RUE DE LA REPUBLIQUE", codePostal: "69002", commune: "LYON" }),
     origineAdresse: ORIGINE_ADRESSE.SIRENE,
     statutDiffusion: STATUT_DIFFUSION.DIFFUSIBLE,
     sireneCheckedAt: new Date(`2026-11-${day}T05:00:00.000Z`),
@@ -71,11 +68,9 @@ describe("selectOrganismesFormationToCheck", () => {
 });
 
 describe("buildSireneCheck", () => {
-  const LYON: AdresseEtablissement = {
+  const LYON: FoundAdresseEtablissement = {
     siret: NEVER_CHECKED.siret,
-    adresse: "12 RUE DE LA REPUBLIQUE",
-    codePostal: "69002",
-    commune: "LYON",
+    adresse: fakeAdresse({ voie: "12 RUE DE LA REPUBLIQUE", codePostal: "69002", commune: "LYON" }),
     statutDiffusion: STATUT_DIFFUSION.DIFFUSIBLE,
   };
 
@@ -86,9 +81,11 @@ describe("buildSireneCheck", () => {
       checked: [
         {
           id: "id-forma-lyon",
-          adresse: "12 RUE DE LA REPUBLIQUE",
-          codePostal: "69002",
-          commune: "LYON",
+          adresse: fakeAdresse({
+            voie: "12 RUE DE LA REPUBLIQUE",
+            codePostal: "69002",
+            commune: "LYON",
+          }),
           origineAdresse: ORIGINE_ADRESSE.SIRENE,
           statutDiffusion: STATUT_DIFFUSION.DIFFUSIBLE,
           sireneCheckedAt: CHECKED_AT,
@@ -107,7 +104,7 @@ describe("buildSireneCheck", () => {
       CHECKED_AT,
     );
 
-    expect(checked.map(({ id, commune }) => [id, commune])).toEqual([
+    expect(checked.map(({ id, adresse }) => [id, adresse?.commune])).toEqual([
       ["id-forma-lyon", "LYON"],
       ["id-jumeau", "LYON"],
     ]);
@@ -130,9 +127,7 @@ describe("buildSireneCheck", () => {
         adresses: [
           {
             ...LYON,
-            adresse: null,
-            codePostal: null,
-            commune: "VILLEURBANNE",
+            adresse: fakeAdresse({ commune: "VILLEURBANNE" }),
             statutDiffusion: STATUT_DIFFUSION.PARTIELLE,
           },
         ],
@@ -142,8 +137,7 @@ describe("buildSireneCheck", () => {
     );
 
     expect(checked[0]).toMatchObject({
-      adresse: null,
-      commune: "VILLEURBANNE",
+      adresse: expect.objectContaining({ voie: null, commune: "VILLEURBANNE" }),
       statutDiffusion: STATUT_DIFFUSION.PARTIELLE,
     });
     expect(changements).toEqual([
@@ -173,8 +167,6 @@ describe("buildSireneCheck", () => {
       {
         id: "id-ancien",
         adresse: null,
-        codePostal: null,
-        commune: null,
         origineAdresse: null,
         statutDiffusion: null,
         sireneCheckedAt: CHECKED_AT,
@@ -196,9 +188,11 @@ describe("buildSireneCheck", () => {
       checked: [
         {
           id: "id-ancien",
-          adresse: "12 RUE DE LA REPUBLIQUE",
-          codePostal: "69002",
-          commune: "LYON",
+          adresse: fakeAdresse({
+            voie: "12 RUE DE LA REPUBLIQUE",
+            codePostal: "69002",
+            commune: "LYON",
+          }),
           origineAdresse: ORIGINE_ADRESSE.SIRENE,
           statutDiffusion: STATUT_DIFFUSION.DIFFUSIBLE,
           sireneCheckedAt: CHECKED_AT,
@@ -222,9 +216,11 @@ describe("buildSireneCheck", () => {
     expect(checked).toEqual([
       {
         id: "id-demenage",
-        adresse: "12 RUE DE LA REPUBLIQUE",
-        codePostal: "69002",
-        commune: "LYON",
+        adresse: fakeAdresse({
+          voie: "12 RUE DE LA REPUBLIQUE",
+          codePostal: "69002",
+          commune: "LYON",
+        }),
         origineAdresse: ORIGINE_ADRESSE.SIRENE,
         statutDiffusion: STATUT_DIFFUSION.DIFFUSIBLE,
         sireneCheckedAt: null,

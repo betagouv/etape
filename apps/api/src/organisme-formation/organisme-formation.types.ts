@@ -1,4 +1,4 @@
-import type { StatutDiffusion } from "@etape/api-contract";
+import type { AdresseEtablissement, StatutDiffusion } from "@etape/api-contract";
 
 /** D'où vient l'adresse gardée : de la liste publique, ou de l'établissement du SIRET dans Sirene. */
 export const ORIGINE_ADRESSE = {
@@ -17,20 +17,15 @@ export const TYPE_CHANGEMENT = {
 
 export type TypeChangement = (typeof TYPE_CHANGEMENT)[keyof typeof TYPE_CHANGEMENT];
 
-/** La voie, le code postal et la commune : dans la liste, tous là ou tous absents. */
-export interface AdresseOrganismeFormation {
-  adresse: string | null;
-  codePostal: string | null;
-  commune: string | null;
-}
-
 /** Organisme de formation tel que la liste publique du ministère du Travail le publie. */
-export interface ImportedOrganismeFormation extends AdresseOrganismeFormation {
+export interface ImportedOrganismeFormation {
   numeroDeclarationActivite: string;
   /** Triés, sans le numéro courant. */
   previousNumerosDeclarationActivite: string[];
   denomination: string;
   siret: string;
+  /** `null` quand la liste n'en donne pas, ou en donne une que le contrat ne sait pas porter. */
+  adresse: AdresseEtablissement | null;
   codeRegion: string;
   isQualiopiActionFormation: boolean;
   isQualiopiBilanCompetences: boolean;
@@ -53,10 +48,11 @@ export interface AdresseTracking {
 }
 
 /** Ce que l'import relit de la base pour comparer la liste du jour à l'état connu. */
-export interface StoredOrganismeFormation extends AdresseOrganismeFormation, AdresseTracking {
+export interface StoredOrganismeFormation extends AdresseTracking {
   id: string;
   numeroDeclarationActivite: string;
   siret: string;
+  adresse: AdresseEtablissement | null;
   isRetire: boolean;
 }
 
@@ -74,8 +70,10 @@ export interface ChangementOrganismeFormation {
 }
 
 /** Ce que Sirene a répondu pour un organisme : l'adresse de son SIRET, ou rien s'il ne le connaît pas. */
-export type CheckedOrganismeFormation = AdresseOrganismeFormation &
-  AdresseTracking & { id: string };
+export type CheckedOrganismeFormation = AdresseTracking & {
+  id: string;
+  adresse: AdresseEtablissement | null;
+};
 
 /** Ce qu'une vérification dans Sirene doit écrire, et ce qu'elle n'a pas pu lire. */
 export interface SireneCheck {
@@ -102,10 +100,11 @@ export interface ImportPlan {
 }
 
 /** Organisme de la liste trouvé par une recherche. */
-export interface FoundOrganismeFormation extends AdresseOrganismeFormation {
+export interface FoundOrganismeFormation {
   numeroDeclarationActivite: string;
   siret: string;
   denomination: string;
+  adresse: AdresseEtablissement | null;
   statutDiffusion: StatutDiffusion | null;
   isQualiopiActionFormation: boolean;
 }

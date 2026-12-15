@@ -1,6 +1,5 @@
 import type { FoundAdressesEtablissement } from "../etablissement/etablissement.types.js";
 import { findChangement } from "./changement.js";
-import { formatAdresse } from "./format-adresse.js";
 import {
   ORIGINE_ADRESSE,
   TYPE_CHANGEMENT,
@@ -59,8 +58,6 @@ export function buildSireneCheck(
       check.checked.push({
         id: known.id,
         adresse: known.adresse,
-        codePostal: known.codePostal,
-        commune: known.commune,
         origineAdresse: known.origineAdresse,
         statutDiffusion: known.statutDiffusion,
         // Jamais vérifiée pour ce SIRET (nouveau, ou changé) : l'organisme reste à redemander.
@@ -75,8 +72,6 @@ export function buildSireneCheck(
     const checked: CheckedOrganismeFormation = {
       id: known.id,
       adresse: found?.adresse ?? null,
-      codePostal: found?.codePostal ?? null,
-      commune: found?.commune ?? null,
       origineAdresse: found ? ORIGINE_ADRESSE.SIRENE : null,
       statutDiffusion: found?.statutDiffusion ?? null,
       sireneCheckedAt: checkedAt,
@@ -93,7 +88,12 @@ function findChangements(
   checked: CheckedOrganismeFormation,
 ): ChangementOrganismeFormation[] {
   return [
-    findChangement(known.id, TYPE_CHANGEMENT.ADRESSE, formatAdresse(known), formatAdresse(checked)),
+    findChangement(
+      known.id,
+      TYPE_CHANGEMENT.ADRESSE,
+      known.adresse?.libelle ?? null,
+      checked.adresse?.libelle ?? null,
+    ),
     findChangement(
       known.id,
       TYPE_CHANGEMENT.STATUT_DIFFUSION,

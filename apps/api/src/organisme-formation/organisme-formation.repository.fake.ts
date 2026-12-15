@@ -31,21 +31,24 @@ export class FakeOrganismeFormationRepository implements OrganismeFormationRepos
     const found = [...this.organismesFormation.values()]
       .filter((organismeFormation) => organismeFormation.isRetire === isRetire)
       .map((organismeFormation) => {
-        const { numeroDeclarationActivite, siret, denomination, codePostal, commune } =
-          organismeFormation;
+        const { numeroDeclarationActivite, siret, denomination, adresse } = organismeFormation;
 
         return {
           sortKey: normalizeForSearch(denomination),
           searchKey: normalizeForSearch(
-            [denomination, commune, codePostal, siret, numeroDeclarationActivite].join(" "),
+            [
+              denomination,
+              adresse?.commune,
+              adresse?.codePostal,
+              siret,
+              numeroDeclarationActivite,
+            ].join(" "),
           ),
           organismeFormation: {
             numeroDeclarationActivite,
             siret,
             denomination,
-            adresse: organismeFormation.adresse,
-            codePostal,
-            commune,
+            adresse,
             statutDiffusion: organismeFormation.statutDiffusion,
             isQualiopiActionFormation: organismeFormation.isQualiopiActionFormation,
           },
@@ -56,7 +59,9 @@ export class FakeOrganismeFormationRepository implements OrganismeFormationRepos
         (a, b) =>
           Number(b.sortKey.startsWith(firstWord)) - Number(a.sortKey.startsWith(firstWord)) ||
           a.sortKey.localeCompare(b.sortKey) ||
-          (a.organismeFormation.commune ?? "").localeCompare(b.organismeFormation.commune ?? "") ||
+          (a.organismeFormation.adresse?.commune ?? "").localeCompare(
+            b.organismeFormation.adresse?.commune ?? "",
+          ) ||
           a.organismeFormation.numeroDeclarationActivite.localeCompare(
             b.organismeFormation.numeroDeclarationActivite,
           ),

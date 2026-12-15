@@ -6,7 +6,8 @@ import { ZodError } from "zod";
 
 import type { Env } from "../config/env.js";
 import { EtablissementService } from "./etablissement.service.js";
-import type { AdresseEtablissement } from "./etablissement.types.js";
+import { fakeAdresse } from "./adresse-etablissement.fake.js";
+import type { FoundAdresseEtablissement } from "./etablissement.types.js";
 import {
   buildSireneAdressesRequestBody,
   buildSireneSearchUrl,
@@ -122,22 +123,33 @@ describe("EtablissementService : adresses par SIRET", () => {
         siret: "65201405100732",
         statutDiffusionEtablissement: "O",
         adresseEtablissement: {
+          complementAdresseEtablissement: null,
           numeroVoieEtablissement: "93",
+          indiceRepetitionEtablissement: null,
+          dernierNumeroVoieEtablissement: null,
           typeVoieEtablissement: "AVENUE",
           libelleVoieEtablissement: "DE PARIS",
           codePostalEtablissement: "91300",
           libelleCommuneEtablissement: "MASSY",
+          libelleCommuneEtrangerEtablissement: null,
+          codeCommuneEtablissement: "91377",
+          codePaysEtrangerEtablissement: null,
+          libellePaysEtrangerEtablissement: null,
         },
       },
     ],
   };
 
-  const ADRESSES: AdresseEtablissement[] = [
+  const ADRESSES: FoundAdresseEtablissement[] = [
     {
       siret: "65201405100732",
-      adresse: "93 AVENUE DE PARIS",
-      codePostal: "91300",
-      commune: "MASSY",
+      adresse: fakeAdresse({
+        numeroVoie: "93",
+        voie: "AVENUE DE PARIS",
+        codePostal: "91300",
+        commune: "MASSY",
+        codeCommune: "91377",
+      }),
       statutDiffusion: STATUT_DIFFUSION.DIFFUSIBLE,
     },
   ];

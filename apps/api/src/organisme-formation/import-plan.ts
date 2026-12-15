@@ -1,5 +1,4 @@
 import { findChangement } from "./changement.js";
-import { formatAdresse } from "./format-adresse.js";
 import {
   ORIGINE_ADRESSE,
   TYPE_CHANGEMENT,
@@ -102,7 +101,7 @@ function trackAdresse(
   listed: ImportedOrganismeFormation,
   known: StoredOrganismeFormation | undefined,
 ): ImportedOrganismeFormation & AdresseTracking {
-  if (formatAdresse(listed) !== null) {
+  if (listed.adresse !== null) {
     return {
       ...listed,
       ...UNKNOWN_ADRESSE_TRACKING,
@@ -119,8 +118,6 @@ function trackAdresse(
   return {
     ...listed,
     adresse: known.adresse,
-    codePostal: known.codePostal,
-    commune: known.commune,
     origineAdresse: wasFromListe ? null : known.origineAdresse,
     statutDiffusion: known.statutDiffusion,
     sireneCheckedAt: isUpToDate ? known.sireneCheckedAt : null,
@@ -139,6 +136,11 @@ function findChangements(
       saved.numeroDeclarationActivite,
     ),
     findChangement(known.id, TYPE_CHANGEMENT.SIRET, known.siret, saved.siret),
-    findChangement(known.id, TYPE_CHANGEMENT.ADRESSE, formatAdresse(known), formatAdresse(saved)),
+    findChangement(
+      known.id,
+      TYPE_CHANGEMENT.ADRESSE,
+      known.adresse?.libelle ?? null,
+      saved.adresse?.libelle ?? null,
+    ),
   ].filter((changement) => changement !== null);
 }
