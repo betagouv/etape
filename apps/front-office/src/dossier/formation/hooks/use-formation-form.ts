@@ -46,6 +46,16 @@ export function useFormationForm(): UseFormationFormResult {
       dateFinFormation: "",
       modalitesFormation: [],
       contenuFormation: "",
+      organismeFormationEntryMode: ENTRY_MODE.SEARCH,
+      organismeFormation: null,
+      denominationOrganismeFormation: "",
+      adresseOrganismeFormation: "",
+      siretOrganismeFormation: "",
+      numeroDeclarationActivite: "",
+      domaineFormation: "",
+      telephoneOrganismeFormation: "",
+      emailOrganismeFormation: "",
+      lieuFormation: "",
     },
   });
 
@@ -64,6 +74,11 @@ export function useFormationForm(): UseFormationFormResult {
     [FORMATION_SECTION.FORMATION]: computeSectionProgress(
       requiredFields,
       FORMATION_SECTION.FORMATION,
+      errors,
+    ),
+    [FORMATION_SECTION.ORGANISME_FORMATION]: computeSectionProgress(
+      requiredFields,
+      FORMATION_SECTION.ORGANISME_FORMATION,
       errors,
     ),
   };

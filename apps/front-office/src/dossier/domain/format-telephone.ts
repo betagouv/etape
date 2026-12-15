@@ -1,4 +1,4 @@
-import { groupChars } from "../../domain/group-chars";
+import { groupChars } from "./group-chars";
 
 const TELEPHONE_MAX_DIGITS = 10;
 const TELEPHONE_GROUPS: readonly number[] = [2, 2, 2, 2, 2];

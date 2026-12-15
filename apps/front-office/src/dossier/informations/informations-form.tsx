@@ -1,6 +1,6 @@
 import { Controller } from "react-hook-form";
 import { Link } from "@tanstack/react-router";
-import { MailIcon, PhoneIcon, SearchIcon } from "lucide-react";
+import { MailIcon, SearchIcon } from "lucide-react";
 
 import { Field, FieldDescription, FieldLabel } from "@etape/ui/components/field";
 import { FormField } from "@etape/ui/components/form-field";
@@ -22,8 +22,8 @@ import { computeDateNaissanceCalendar } from "./domain/date-naissance";
 import { NationaliteField } from "./components/nationalite-field";
 import { formatCleNir } from "./domain/format-cle-nir";
 import { formatNir } from "./domain/format-nir";
-import { formatTelephone } from "./domain/format-telephone";
 import { SectionCounter } from "../components/section-counter";
+import { TelephoneInput } from "../components/telephone-input";
 import { VoletErrorsAlert } from "../components/volet-errors-alert";
 import { useDossierVolets } from "../hooks/use-dossier-volets";
 import { useErrorsAlert } from "../hooks/use-errors-alert";
@@ -216,18 +216,7 @@ export function InformationsForm({ formId, notice, onSubmitValid }: Informations
               label={INFORMATIONS_FIELD_LABEL.telephone}
               required
               render={({ field, attributes }) => (
-                <InputGroup>
-                  <InputGroupAddon>
-                    <PhoneIcon aria-hidden="true" />
-                  </InputGroupAddon>
-                  <InputGroupInput
-                    {...field}
-                    {...attributes}
-                    type="tel"
-                    autoComplete="tel-national"
-                    onChange={(e) => field.onChange(formatTelephone(e.target.value))}
-                  />
-                </InputGroup>
+                <TelephoneInput field={field} attributes={attributes} autoComplete="tel-national" />
               )}
             />
           </div>

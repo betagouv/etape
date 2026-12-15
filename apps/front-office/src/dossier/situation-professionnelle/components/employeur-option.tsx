@@ -2,7 +2,7 @@ import type { Etablissement } from "@etape/api-contract";
 
 import { ComboboxOptionDetail, ComboboxOptionTitle } from "@etape/ui/components/combobox";
 
-import { formatSiret } from "../domain/format-siret";
+import { formatSiret } from "../../domain/format-siret";
 
 /** Ce que reçoit `EmployeurOption` : l'établissement de la ligne. */
 export interface EmployeurOptionProps {
