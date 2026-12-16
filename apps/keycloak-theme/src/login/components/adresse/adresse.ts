@@ -1,5 +1,6 @@
 import { buildLibelleAdresse, type Adresse } from "@etape/api-contract";
 
+/** Adresse de résidence, à la forme commune du projet (glossaire, « Adresse »). */
 export type { Adresse };
 
 /** Attributs du profil Keycloak qui portent l'adresse, déclarés par `deploy/keycloak-registration.sh`. */
