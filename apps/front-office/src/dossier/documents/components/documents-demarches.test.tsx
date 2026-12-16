@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import type { ComponentProps, ReactNode } from "react";
-import { act, cleanup, renderHook, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, renderHook, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { Demarche } from "../../domain/demarche";
@@ -83,5 +83,23 @@ describe("DocumentsDemarches", () => {
     expect(screen.getByText(IMMERSION_TITLE)).not.toBeNull();
     expect(screen.queryByText(EMPTY_DEMARCHES_TEXT, { exact: false })).toBeNull();
     expect(screen.queryByRole("link", { name: COMPLETER_LABEL })).toBeNull();
+  });
+
+  it("écrit un fichier déposé dans la démarche de son volet", () => {
+    const result = renderDocumentsDemarches();
+    const { form } = result.current.futurMetier;
+    act(() => {
+      form.setValue(FUTUR_METIER_FIELD.DEMARCHE_DECOUVERTE, OUI_NON.OUI);
+      form.setValue(FUTUR_METIER_FIELD.DEMARCHES, [IMMERSION]);
+    });
+    const attestation = new File(["x"], "attestation.pdf");
+
+    // Le sélecteur natif est masqué : il n'a ni rôle ni nom.
+    const input = document.querySelector<HTMLInputElement>('input[type="file"]');
+    if (!input) throw new Error("Sélecteur de fichiers introuvable.");
+    fireEvent.change(input, { target: { files: [attestation] } });
+
+    const [demarche] = form.getValues(FUTUR_METIER_FIELD.DEMARCHES);
+    expect(demarche?.piecesJustificatives.map(({ fichier }) => fichier)).toEqual([attestation]);
   });
 });
