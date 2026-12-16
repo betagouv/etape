@@ -1,13 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { TYPE_DEMARCHE_AUTRE, type Demarche } from "../../domain/demarche";
-import { OUI_NON } from "../../domain/oui-non";
-import {
-  DEMARCHES_DISPLAY,
-  findDemarchesDisplay,
-  formatEmptyDemarchesHint,
-  listDocumentsDemarches,
-} from "./document-demarche";
+import { formatEmptyDemarchesHint, listDocumentsDemarches } from "./document-demarche";
 
 const TYPE = { SALON: "salon", AUTRE: TYPE_DEMARCHE_AUTRE } as const;
 
@@ -28,21 +22,6 @@ function createDemarche(
 ): Demarche<Type> {
   return { id, typeDemarche, precisionTypeDemarche, apportDemarche: "", piecesJustificatives: [] };
 }
-
-describe("findDemarchesDisplay", () => {
-  it("ne montre rien sans « oui » à la question du volet", () => {
-    expect(findDemarchesDisplay(undefined, 0)).toBe(DEMARCHES_DISPLAY.HIDDEN);
-    expect(findDemarchesDisplay(OUI_NON.NON, 0)).toBe(DEMARCHES_DISPLAY.HIDDEN);
-  });
-
-  it("montre le texte vide après un « oui » tant qu'aucune démarche n'est validée", () => {
-    expect(findDemarchesDisplay(OUI_NON.OUI, 0)).toBe(DEMARCHES_DISPLAY.EMPTY);
-  });
-
-  it("montre les documents dès la première démarche validée", () => {
-    expect(findDemarchesDisplay(OUI_NON.OUI, 1)).toBe(DEMARCHES_DISPLAY.DOCUMENTS);
-  });
-});
 
 describe("listDocumentsDemarches", () => {
   it("donne à chaque démarche le titre de sa carte et la description de son type, dans l'ordre", () => {

@@ -1,0 +1,76 @@
+// @vitest-environment jsdom
+import { act, cleanup, fireEvent, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+import type { Demarche } from "../../domain/demarche";
+import { OUI_NON } from "../../domain/oui-non";
+import { VOLET_ID } from "../../domain/volet-id";
+import { TYPE_DEMARCHE, type TypeDemarche } from "../../futur-metier/domain/type-demarche";
+import { FUTUR_METIER_FIELD } from "../../futur-metier/schema";
+import { PROJET_FIELD } from "../../projet/schema";
+import { renderUnderDossier } from "../../testing/render-under-dossier";
+import { DEMARCHES_VOLET_TITLE, EMPTY_DEMARCHES_TEXT } from "../domain/document-demarche";
+import { DocumentsDemarches } from "./documents-demarches";
+
+// Le vrai lien a besoin du routeur.
+vi.mock("../../components/volet-link", () => import("../../testing/volet-link"));
+
+afterEach(cleanup);
+
+const IMMERSION: Demarche<TypeDemarche> = {
+  id: "immersion",
+  typeDemarche: TYPE_DEMARCHE.IMMERSION,
+  precisionTypeDemarche: "",
+  apportDemarche: "J’ai découvert le métier.",
+  piecesJustificatives: [],
+};
+
+const IMMERSION_TITLE = "Immersion en entreprise (stage d’observation, PMSMP)";
+const COMPLETER_LABEL = "Compléter mes démarches";
+
+describe("DocumentsDemarches", () => {
+  it("montre le texte vide et le lien vers le volet qui a « oui » sans démarche validée", () => {
+    const result = renderUnderDossier(<DocumentsDemarches />);
+    expect(screen.queryByRole("heading")).toBeNull();
+
+    act(() => result.current.projet.form.setValue(PROJET_FIELD.DEMARCHE_CONSTRUCTION, OUI_NON.OUI));
+
+    expect(screen.getByRole("heading").textContent).toBe(DEMARCHES_VOLET_TITLE[VOLET_ID.PROJET]);
+    expect(screen.getByText(EMPTY_DEMARCHES_TEXT, { exact: false })).not.toBeNull();
+    expect(screen.getByRole("link", { name: COMPLETER_LABEL }).getAttribute("href")).toBe(
+      VOLET_ID.PROJET,
+    );
+  });
+
+  it("montre le document d'une démarche validée à la place du texte vide", () => {
+    const result = renderUnderDossier(<DocumentsDemarches />);
+
+    act(() => {
+      const { form } = result.current.futurMetier;
+      form.setValue(FUTUR_METIER_FIELD.DEMARCHE_DECOUVERTE, OUI_NON.OUI);
+      form.setValue(FUTUR_METIER_FIELD.DEMARCHES, [IMMERSION]);
+    });
+
+    expect(screen.getByText(IMMERSION_TITLE)).not.toBeNull();
+    expect(screen.queryByText(EMPTY_DEMARCHES_TEXT, { exact: false })).toBeNull();
+    expect(screen.queryByRole("link", { name: COMPLETER_LABEL })).toBeNull();
+  });
+
+  it("écrit un fichier déposé dans la démarche de son volet", () => {
+    const result = renderUnderDossier(<DocumentsDemarches />);
+    const { form } = result.current.futurMetier;
+    act(() => {
+      form.setValue(FUTUR_METIER_FIELD.DEMARCHE_DECOUVERTE, OUI_NON.OUI);
+      form.setValue(FUTUR_METIER_FIELD.DEMARCHES, [IMMERSION]);
+    });
+    const attestation = new File(["x"], "attestation.pdf");
+
+    // Le sélecteur natif est masqué : il n'a ni rôle ni nom.
+    const input = document.querySelector<HTMLInputElement>('input[type="file"]');
+    if (!input) throw new Error("Sélecteur de fichiers introuvable.");
+    fireEvent.change(input, { target: { files: [attestation] } });
+
+    const [demarche] = form.getValues(FUTUR_METIER_FIELD.DEMARCHES);
+    expect(demarche?.piecesJustificatives.map(({ fichier }) => fichier)).toEqual([attestation]);
+  });
+});

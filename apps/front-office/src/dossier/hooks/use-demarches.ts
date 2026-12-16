@@ -36,6 +36,7 @@ import { isOui, OUI_NON, type OuiNon } from "../domain/oui-non";
 import type { PieceJustificative } from "../domain/piece-justificative";
 import { useButtonRegistry } from "./use-button-registry";
 import { useFocusAfterRender } from "./use-focus-after-render";
+import { useIsAnswerOui } from "./use-is-answer-oui";
 import {
   useDemarcheRemoval,
   type DemarcheRemovalItem,
@@ -133,8 +134,8 @@ export function useDemarches<TFieldValues extends DemarchesValues<TType>, TType 
 ): UseDemarchesResult<TType> {
   const { control } = form;
   const { fields } = binding;
+  const isAnswerOui = useIsAnswerOui(control, binding.readAnswer);
   // Lues dans le formulaire entier : par leur nom, leur type ne se réduit pas sur un formulaire générique.
-  const answer = useWatch({ control, compute: binding.readAnswer });
   const demarches = useWatch({ control, compute: (values: TFieldValues) => values.demarches });
   const hasCurrentDemarche = useWatch({
     control,
@@ -309,7 +310,7 @@ export function useDemarches<TFieldValues extends DemarchesValues<TType>, TType 
   };
 
   return {
-    isAnswerOui: isOui(answer),
+    isAnswerOui,
     changeAnswer,
     announcement,
     currentDemarche: {

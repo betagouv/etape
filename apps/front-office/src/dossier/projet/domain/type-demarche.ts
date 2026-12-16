@@ -1,4 +1,8 @@
-import { PIECES_AUTRE_DESCRIPTION, TYPE_DEMARCHE_AUTRE } from "../../domain/demarche";
+import {
+  PIECES_AUTRE_DESCRIPTION,
+  TYPE_DEMARCHE_AUTRE,
+  type DemarchesTexts,
+} from "../../domain/demarche";
 
 /** Les types de démarche de construction du projet proposés, dans l'ordre de la liste (transmise le 2026-11-24). */
 export const TYPE_DEMARCHE = {
@@ -24,7 +28,7 @@ export const TYPE_DEMARCHE_LABEL: Record<TypeDemarche, string> = {
 };
 
 /** Ce qui justifie chaque type de démarche, sur sa carte dans « Mes documents » (ticket 216). */
-export const TYPE_DEMARCHE_PIECES_DESCRIPTION: Record<TypeDemarche, string> = {
+const TYPE_DEMARCHE_PIECES_DESCRIPTION: Record<TypeDemarche, string> = {
   [TYPE_DEMARCHE.BILAN_COMPETENCES]: "La synthèse du bilan remise par l’organisme.",
   [TYPE_DEMARCHE.BILAN_CARRIERE]: "Le compte rendu ou la synthèse du bilan.",
   [TYPE_DEMARCHE.VAE]: "La notification de recevabilité, ou l’attestation de la démarche en cours.",
@@ -32,4 +36,10 @@ export const TYPE_DEMARCHE_PIECES_DESCRIPTION: Record<TypeDemarche, string> = {
     "L’attestation de suivi, ou la synthèse remise par France Travail.",
   [TYPE_DEMARCHE.COACHING_RECONVERSION]: "L’attestation du coach, ou une synthèse des séances.",
   [TYPE_DEMARCHE.AUTRE]: PIECES_AUTRE_DESCRIPTION,
+};
+
+/** Les textes des démarches de construction du projet, pour leurs justificatifs dans « Mes documents ». */
+export const DEMARCHES_CONSTRUCTION_TEXTS: DemarchesTexts<TypeDemarche> = {
+  typeLabels: TYPE_DEMARCHE_LABEL,
+  pieceDescriptions: TYPE_DEMARCHE_PIECES_DESCRIPTION,
 };

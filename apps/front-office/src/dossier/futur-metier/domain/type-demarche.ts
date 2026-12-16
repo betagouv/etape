@@ -1,4 +1,8 @@
-import { PIECES_AUTRE_DESCRIPTION, TYPE_DEMARCHE_AUTRE } from "../../domain/demarche";
+import {
+  PIECES_AUTRE_DESCRIPTION,
+  TYPE_DEMARCHE_AUTRE,
+  type DemarchesTexts,
+} from "../../domain/demarche";
 
 /** Les types de démarche de découverte proposés, dans l'ordre de la liste (transmise le 2026-11-18). */
 export const TYPE_DEMARCHE = {
@@ -32,7 +36,7 @@ export const TYPE_DEMARCHE_LABEL: Record<TypeDemarche, string> = {
 };
 
 /** Ce qui justifie chaque type de démarche, sur sa carte dans « Mes documents » (ticket 216). */
-export const TYPE_DEMARCHE_PIECES_DESCRIPTION: Record<TypeDemarche, string> = {
+const TYPE_DEMARCHE_PIECES_DESCRIPTION: Record<TypeDemarche, string> = {
   [TYPE_DEMARCHE.IMMERSION]:
     "Une synthèse de votre expérience, la convention de stage ou de PMSMP, une attestation de l’entreprise d’accueil, etc.",
   [TYPE_DEMARCHE.RENCONTRE_PROFESSIONNEL]:
@@ -49,4 +53,10 @@ export const TYPE_DEMARCHE_PIECES_DESCRIPTION: Record<TypeDemarche, string> = {
   [TYPE_DEMARCHE.RECHERCHES_DOCUMENTAIRES]:
     "Une synthèse de vos recherches et des sources consultées.",
   [TYPE_DEMARCHE.AUTRE]: PIECES_AUTRE_DESCRIPTION,
+};
+
+/** Les textes des démarches de découverte, pour leurs justificatifs dans « Mes documents ». */
+export const DEMARCHES_DECOUVERTE_TEXTS: DemarchesTexts<TypeDemarche> = {
+  typeLabels: TYPE_DEMARCHE_LABEL,
+  pieceDescriptions: TYPE_DEMARCHE_PIECES_DESCRIPTION,
 };
