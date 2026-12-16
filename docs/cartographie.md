@@ -39,6 +39,7 @@ flowchart LR
   session --> client & ui
   fo & bo --> client
   api & fo & simulateur --> utils
+  theme --> contract
   contract -. prévu .-> api
   contract -. prévu .-> client
   site -- "fetch /api" --> api
@@ -65,7 +66,7 @@ Flèche pleine : dépendance ou appel réel. Pointillés : prévu, pas encore en
 | `packages/api-client`      | Couche HTTP des SPA : `createHttpClient`, `ApiError`, `createQueryClient` | FO, BO                         | Sources TS, axios + TanStack Query                         | —        | Socle, aucun hook métier                                                 |
 | `packages/session`         | Session commune des SPA : garde, inactivité, « Session expirée »          | FO, BO                         | Sources TS, TanStack Router + Query                        | —        | En place                                                                 |
 | `packages/analytics`       | Mesure d'audience Matomo : pages vues, clics, refus de la mesure          | Toutes les apps React          | Sources TS, sans dépendance                                | —        | En place                                                                 |
-| `packages/api-contract`    | Contrats de route partagés front/API (méthode, chemin, schémas zod)       | API, FO, BO                    | TS compilé (`dist/` pour Node), zod seul                   | —        | Session, établissement, NAF, ROME, certification, organisme de formation |
+| `packages/api-contract`    | Contrats de route partagés front/API (méthode, chemin, schémas zod)       | API, FO, BO, thème Keycloak    | TS compilé (`dist/` pour Node), zod seul                   | —        | Session, établissement, NAF, ROME, certification, organisme de formation |
 | `packages/utils`           | Fonctions pures partagées : normalisation de texte (`normalizeForSearch`) | API, FO, simulateur            | TS compilé (`dist/` pour Node), aucune dépendance          | —        | Une fonction                                                             |
 | `packages/eslint-config`   | Presets ESLint `base`, `next`, `react-internal`                           | Tous les workspaces            | JS                                                         | —        | Stable                                                                   |
 | `packages/prettier-config` | Configuration Prettier partagée                                           | Tout le dépôt                  | JS                                                         | —        | Stable                                                                   |
