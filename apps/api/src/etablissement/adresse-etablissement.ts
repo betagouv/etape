@@ -17,6 +17,9 @@ export interface AdresseEtablissementParts {
   codePays: string | null;
 }
 
+/** Un objet dont l'adresse est mise à plat, champ par champ : ce qu'une table en garde. */
+export type FlatAdresse<Item> = Omit<Item, "adresse"> & AdresseEtablissementParts;
+
 const NO_ADRESSE_PARTS: AdresseEtablissementParts = {
   numeroVoie: null,
   voie: null,
@@ -61,5 +64,49 @@ export function toAdresseEtablissementParts(
     isEtranger: adresse.isEtranger,
     pays: adresse.pays,
     codePays: adresse.codePays,
+  };
+}
+
+/** L'objet, son adresse remplacée par ses champs : la ligne qu'une table en garde. */
+export function flattenAdresse<Item extends { adresse: AdresseEtablissement | null }>(
+  item: Item,
+): FlatAdresse<Item> {
+  const { adresse, ...others } = item;
+  return { ...others, ...toAdresseEtablissementParts(adresse) };
+}
+
+/**
+ * L'inverse : les champs d'une ligne rassemblés en une adresse, `null` quand le contrat ne sait
+ * pas la porter. C'est ici qu'une adresse relue est écartée, pas dans le repository.
+ */
+export function nestAdresse<Row extends AdresseEtablissementParts>(
+  row: Row,
+): Omit<Row, keyof AdresseEtablissementParts> & { adresse: AdresseEtablissement | null } {
+  const {
+    numeroVoie,
+    voie,
+    complement,
+    codePostal,
+    commune,
+    codeCommune,
+    isEtranger,
+    pays,
+    codePays,
+    ...others
+  } = row;
+
+  return {
+    ...others,
+    adresse: buildAdresseEtablissement({
+      numeroVoie,
+      voie,
+      complement,
+      codePostal,
+      commune,
+      codeCommune,
+      isEtranger,
+      pays,
+      codePays,
+    }),
   };
 }

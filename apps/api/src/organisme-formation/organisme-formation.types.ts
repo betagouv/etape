@@ -110,7 +110,7 @@ export interface FoundOrganismeFormation {
 }
 
 /** `organismeFormationCount` compte tous les organismes trouvés, au-delà de ceux rendus. */
-export interface OrganismeFormationSearchResult {
+export interface OrganismeFormationSearchResult<Found = FoundOrganismeFormation> {
   organismeFormationCount: number;
-  organismesFormation: FoundOrganismeFormation[];
+  organismesFormation: Found[];
 }

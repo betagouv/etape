@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 
 import {
   buildAdresseEtablissement,
+  flattenAdresse,
+  nestAdresse,
   toAdresseEtablissementParts,
   type AdresseEtablissementParts,
 } from "./adresse-etablissement.js";
@@ -71,5 +73,28 @@ describe("toAdresseEtablissementParts", () => {
 
   it("rend des champs vides sans adresse", () => {
     expect(toAdresseEtablissementParts(null)).toEqual(NOTHING);
+  });
+});
+
+describe("flattenAdresse et nestAdresse", () => {
+  const SIRET = "33506030700097";
+
+  it("met l'adresse à plat à côté des autres champs, et la rassemble à l'identique", () => {
+    const organismeFormation = { siret: SIRET, adresse: buildAdresseEtablissement(GENNEVILLIERS) };
+    const row = flattenAdresse(organismeFormation);
+
+    expect(row).toEqual({ siret: SIRET, ...GENNEVILLIERS });
+    expect(nestAdresse(row)).toEqual(organismeFormation);
+  });
+
+  it("met à plat une adresse absente en champs vides", () => {
+    expect(flattenAdresse({ siret: SIRET, adresse: null })).toEqual({ siret: SIRET, ...NOTHING });
+    expect(nestAdresse({ siret: SIRET, ...NOTHING })).toEqual({ siret: SIRET, adresse: null });
+  });
+
+  it("écarte l'adresse d'une ligne que le contrat ne sait pas porter, sans perdre la ligne", () => {
+    const row = { siret: SIRET, ...GENNEVILLIERS, codePostal: "1320" };
+
+    expect(nestAdresse(row)).toEqual({ siret: SIRET, adresse: null });
   });
 });

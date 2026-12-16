@@ -4,15 +4,13 @@ import { z } from "zod";
 
 import { chunk } from "../common/chunk.js";
 import { PrismaService } from "../database/prisma.service.js";
-import {
-  buildAdresseEtablissement,
-  toAdresseEtablissementParts,
-} from "../etablissement/adresse-etablissement.js";
+import { flattenAdresse, type FlatAdresse } from "../etablissement/adresse-etablissement.js";
 import { Prisma } from "../generated/prisma/client.ts";
 import { OrganismeFormationRepository } from "./organisme-formation.repository.js";
 import type {
   ChangementOrganismeFormation,
   CheckedOrganismeFormation,
+  FoundOrganismeFormation,
   OrganismeFormationSearchResult,
   SavedOrganismeFormation,
   StoredOrganismeFormation,
@@ -81,7 +79,7 @@ export class PrismaOrganismeFormationRepository extends OrganismeFormationReposi
     words: string[],
     { isRetire }: { isRetire: boolean },
     limit: number,
-  ): Promise<OrganismeFormationSearchResult> {
+  ): Promise<OrganismeFormationSearchResult<FlatAdresse<FoundOrganismeFormation>>> {
     const [firstWord = ""] = words;
     const matchesEveryWord = Prisma.join(
       words.map(
@@ -122,7 +120,15 @@ export class PrismaOrganismeFormationRepository extends OrganismeFormationReposi
         numeroDeclarationActivite: row.numeroDeclarationActivite,
         siret: row.siret,
         denomination: row.denomination,
-        adresse: buildAdresseEtablissement(row),
+        numeroVoie: row.numeroVoie,
+        voie: row.voie,
+        complement: row.complement,
+        codePostal: row.codePostal,
+        commune: row.commune,
+        codeCommune: row.codeCommune,
+        isEtranger: row.isEtranger,
+        pays: row.pays,
+        codePays: row.codePays,
         statutDiffusion: row.statutDiffusion,
         isQualiopiActionFormation: row.isQualiopiActionFormation,
       })),
@@ -133,7 +139,7 @@ export class PrismaOrganismeFormationRepository extends OrganismeFormationReposi
     return (await this.client.organismeFormation.findFirst({ select: { id: true } })) !== null;
   }
 
-  async findOrganismesFormation(): Promise<StoredOrganismeFormation[]> {
+  async findOrganismesFormation(): Promise<FlatAdresse<StoredOrganismeFormation>[]> {
     const rows = await this.client.organismeFormation.findMany({
       select: {
         id: true,
@@ -155,16 +161,7 @@ export class PrismaOrganismeFormationRepository extends OrganismeFormationReposi
       },
     });
 
-    return rows.map((row) => ({
-      id: row.id,
-      numeroDeclarationActivite: row.numeroDeclarationActivite,
-      siret: row.siret,
-      adresse: buildAdresseEtablissement({ ...row, complement: row.complementAdresse }),
-      origineAdresse: row.origineAdresse,
-      statutDiffusion: row.statutDiffusion,
-      sireneCheckedAt: row.sireneCheckedAt,
-      isRetire: row.isRetire,
-    }));
+    return rows.map(({ complementAdresse, ...row }) => ({ ...row, complement: complementAdresse }));
   }
 
   async renumberOrganismeFormation(id: string, numeroDeclarationActivite: string): Promise<void> {
@@ -177,10 +174,7 @@ export class PrismaOrganismeFormationRepository extends OrganismeFormationReposi
   async saveOrganismesFormation(organismesFormation: SavedOrganismeFormation[]): Promise<void> {
     for (const batch of chunk(organismesFormation, SAVE_BATCH_SIZE)) {
       // Le libellé n'est pas gardé en base : il se recalcule à la lecture.
-      const rows = batch.map(({ adresse, ...organismeFormation }) => ({
-        ...organismeFormation,
-        ...toAdresseEtablissementParts(adresse),
-      }));
+      const rows = batch.map((organismeFormation) => flattenAdresse(organismeFormation));
 
       // SQL brut : Prisma ne sait pas créer ou mettre à jour des lignes en masse. Le `where` final ne
       // touche que les lignes qui changent : `updated_at` date leur dernière modification réelle.
@@ -264,10 +258,7 @@ export class PrismaOrganismeFormationRepository extends OrganismeFormationReposi
   }
 
   async saveCheckedOrganismesFormation(checked: CheckedOrganismeFormation[]): Promise<void> {
-    const rows = checked.map(({ adresse, ...organismeFormation }) => ({
-      ...organismeFormation,
-      ...toAdresseEtablissementParts(adresse),
-    }));
+    const rows = checked.map((organismeFormation) => flattenAdresse(organismeFormation));
 
     // SQL brut : Prisma ne sait pas mettre à jour des lignes en masse avec une valeur par ligne.
     // `updated_at` ne bouge que si l'adresse ou le statut change, pas à chaque vérification.

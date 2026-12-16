@@ -1,9 +1,11 @@
 import { normalizeForSearch } from "@etape/utils/text";
 
+import { flattenAdresse, type FlatAdresse } from "../etablissement/adresse-etablissement.js";
 import type { OrganismeFormationRepository } from "./organisme-formation.repository.js";
 import type {
   ChangementOrganismeFormation,
   CheckedOrganismeFormation,
+  FoundOrganismeFormation,
   OrganismeFormationSearchResult,
   SavedOrganismeFormation,
   StoredOrganismeFormation,
@@ -24,7 +26,7 @@ export class FakeOrganismeFormationRepository implements OrganismeFormationRepos
     words: string[],
     { isRetire }: { isRetire: boolean },
     limit: number,
-  ): Promise<OrganismeFormationSearchResult> {
+  ): Promise<OrganismeFormationSearchResult<FlatAdresse<FoundOrganismeFormation>>> {
     const searchedWords = words.map(normalizeForSearch);
     const [firstWord = ""] = searchedWords;
 
@@ -71,7 +73,7 @@ export class FakeOrganismeFormationRepository implements OrganismeFormationRepos
       organismeFormationCount: found.length,
       organismesFormation: found
         .slice(0, limit)
-        .map(({ organismeFormation }) => organismeFormation),
+        .map(({ organismeFormation }) => flattenAdresse(organismeFormation)),
     };
   }
 
@@ -79,8 +81,10 @@ export class FakeOrganismeFormationRepository implements OrganismeFormationRepos
     return this.organismesFormation.size > 0;
   }
 
-  async findOrganismesFormation(): Promise<StoredOrganismeFormation[]> {
-    return [...this.organismesFormation.values()];
+  async findOrganismesFormation(): Promise<FlatAdresse<StoredOrganismeFormation>[]> {
+    return [...this.organismesFormation.values()].map((organismeFormation) =>
+      flattenAdresse(organismeFormation),
+    );
   }
 
   async renumberOrganismeFormation(id: string, numeroDeclarationActivite: string): Promise<void> {

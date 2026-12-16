@@ -1,12 +1,18 @@
+import type { FlatAdresse } from "../etablissement/adresse-etablissement.js";
 import type {
   ChangementOrganismeFormation,
   CheckedOrganismeFormation,
+  FoundOrganismeFormation,
   OrganismeFormationSearchResult,
   SavedOrganismeFormation,
   StoredOrganismeFormation,
 } from "./organisme-formation.types.js";
 
-/** Copie locale de la liste publique des organismes de formation : le ministère fait foi, la base recopie. */
+/**
+ * Copie locale de la liste publique des organismes de formation : le ministère fait foi, la base
+ * recopie. Une lecture rend l'adresse champ par champ, telle que la table la garde : c'est le
+ * service qui en fait une adresse, ou l'écarte.
+ */
 export abstract class OrganismeFormationRepository {
   /**
    * Les organismes, retirés ou non selon `filter`, dont la dénomination, la commune, le code postal,
@@ -18,11 +24,11 @@ export abstract class OrganismeFormationRepository {
     words: string[],
     filter: { isRetire: boolean },
     limit: number,
-  ): Promise<OrganismeFormationSearchResult>;
+  ): Promise<OrganismeFormationSearchResult<FlatAdresse<FoundOrganismeFormation>>>;
   /** Au moins un organisme en base. */
   abstract hasOrganismeFormation(): Promise<boolean>;
   /** Tous les organismes, retirés compris. */
-  abstract findOrganismesFormation(): Promise<StoredOrganismeFormation[]>;
+  abstract findOrganismesFormation(): Promise<FlatAdresse<StoredOrganismeFormation>[]>;
   /** Donne son nouveau numéro de déclaration d'activité à un organisme connu. */
   abstract renumberOrganismeFormation(id: string, numeroDeclarationActivite: string): Promise<void>;
   /** Crée ou met à jour chaque organisme par son numéro, marque de retrait comprise. */

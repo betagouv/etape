@@ -479,6 +479,11 @@ Lors du passage à cette forme (migration du 2026-12-15), les adresses venues de
 Sirene ont été vidées plutôt que découpées : l'import suivant les a redemandées,
 sans rien écrire au journal des changements.
 
+Le repository rend les champs tels que la table les garde, et c'est le service
+qui en fait une adresse. Une ligne que la forme commune ne sait pas porter (les
+deux codes postaux mal formés hérités d'avant la migration) sort donc sans
+adresse, et l'import suivant la réécrit vide.
+
 L'ancienne colonne `adresse` (numéro et voie collés) est encore dans la table :
 elle n'est plus lue, mais reste écrite pour que le code d'avant puisse tourner
 pendant un déploiement ou après un retour arrière (`architecture-api.md`,
