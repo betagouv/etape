@@ -3,9 +3,9 @@ import { useWatch, type UseFormReturn } from "react-hook-form";
 import { replaceById } from "@/lib/list-by-id";
 
 import type { DemarchesTexts, DemarchesValues } from "../../domain/demarche";
-import { isOui } from "../../domain/oui-non";
 import { applyPiecesChange, type PieceJustificative } from "../../domain/piece-justificative";
 import type { DemarchesBinding } from "../../hooks/use-demarches";
+import { useIsAnswerOui } from "../../hooks/use-is-answer-oui";
 import { listDocumentsDemarches, type DocumentDemarche } from "../domain/document-demarche";
 
 /** Ce que renvoie `useDocumentsDemarches` : ce que « Mes documents » montre des démarches d'un volet, et l'écriture de leurs pièces. */
@@ -31,7 +31,7 @@ export function useDocumentsDemarches<
   binding: DemarchesBinding<TFieldValues, TType>,
   texts: DemarchesTexts<TType>,
 ): UseDocumentsDemarchesResult {
-  const answer = useWatch({ control: form.control, compute: binding.readAnswer });
+  const isAnswerOui = useIsAnswerOui(form.control, binding.readAnswer);
   const demarches = useWatch({
     control: form.control,
     compute: (values: TFieldValues) => values.demarches,
@@ -62,7 +62,7 @@ export function useDocumentsDemarches<
   };
 
   return {
-    isAnswerOui: isOui(answer),
+    isAnswerOui,
     documents: listDocumentsDemarches(demarches, texts),
     changePieces,
   };

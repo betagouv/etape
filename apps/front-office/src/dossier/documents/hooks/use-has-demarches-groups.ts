@@ -1,7 +1,7 @@
-import { useWatch } from "react-hook-form";
-
-import { isOui } from "../../domain/oui-non";
+import { createDemarchesDecouverteBinding } from "../../futur-metier/hooks/use-demarches-decouverte";
 import { useDossierVolets } from "../../hooks/use-dossier-volets";
+import { useIsAnswerOui } from "../../hooks/use-is-answer-oui";
+import { createDemarchesConstructionBinding } from "../../projet/hooks/use-demarches-construction";
 
 /**
  * Vrai dès qu'un volet a « oui » à ses démarches. Le formulaire ne lit que cela : abonné aux
@@ -9,13 +9,13 @@ import { useDossierVolets } from "../../hooks/use-dossier-volets";
  */
 export function useHasDemarchesGroups(): boolean {
   const { futurMetier, projet } = useDossierVolets();
-  const hasDecouverte = useWatch({
-    control: futurMetier.form.control,
-    compute: (values) => isOui(values.demarcheDecouverte),
-  });
-  const hasConstruction = useWatch({
-    control: projet.form.control,
-    compute: (values) => isOui(values.demarcheConstruction),
-  });
+  const hasDecouverte = useIsAnswerOui(
+    futurMetier.form.control,
+    createDemarchesDecouverteBinding(futurMetier.form).readAnswer,
+  );
+  const hasConstruction = useIsAnswerOui(
+    projet.form.control,
+    createDemarchesConstructionBinding(projet.form).readAnswer,
+  );
   return hasDecouverte || hasConstruction;
 }
