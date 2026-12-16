@@ -80,6 +80,20 @@ describe("toAdresse", () => {
     expect(toAdresse(sirene)?.numeroVoie).toBe("62");
   });
 
+  it("retire les espaces qui entourent une valeur de Sirene", () => {
+    const sirene = sireneAdresseSchema.parse({
+      ...PARIS,
+      complementAdresseEtablissement: "   ",
+      codePostalEtablissement: " 75011 ",
+    });
+
+    expect(toAdresse(sirene)).toMatchObject({
+      libelle: "62 AVENUE PARMENTIER 75011 PARIS",
+      complement: null,
+      codePostal: "75011",
+    });
+  });
+
   it("reprend le complément d'un lieu-dit sans voie", () => {
     const adresse = toAdresse({
       ...NOTHING,

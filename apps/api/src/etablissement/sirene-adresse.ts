@@ -12,7 +12,11 @@ const EMPTY = "";
 const sireneTextSchema = z
   .string()
   .nullable()
-  .transform((value) => (value === NOT_DIFFUSED || value === EMPTY ? null : value));
+  .transform((value) => {
+    // Sirene entoure parfois une valeur d'espaces (un code postal « ␠85670␠ » le 2026-12-15).
+    const text = value?.trim() ?? EMPTY;
+    return text === NOT_DIFFUSED || text === EMPTY ? null : text;
+  });
 
 /** Ce que l'API lit de `adresseEtablissement` dans une réponse de Sirene. */
 export const sireneAdresseSchema = z.object({
