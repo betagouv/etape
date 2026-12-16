@@ -28,6 +28,9 @@ const CONTACT_ORGANISME_FORMATION_FIELDS: readonly FormationFieldName[] = [
   "lieuFormation",
 ];
 
+/** Exigés dans « Votre choix », dans l'ordre de la page. */
+const CHOIX_FIELDS: readonly FormationFieldName[] = ["motivationChoixFormation", "apportFormation"];
+
 /** Ce qui décide des champs des sections : les modes de saisie du diplôme et de l'organisme. */
 export interface SectionFieldsAnswers {
   certificationViseeEntryMode: EntryMode;
@@ -38,6 +41,7 @@ export interface SectionFieldsAnswers {
  * « La formation » : l'intitulé, un champ pour le diplôme, en recherche comme en saisie manuelle,
  * puis le reste de la section (maquettes 01, 07 et 09 : 8 champs). « L'organisme de formation » :
  * l'organisme choisi (maquette 01 : 4 champs) ou sa dénomination, son adresse et son SIRET (6 champs).
+ * « Votre choix » : deux zones de texte (maquette 01 : 2 champs).
  */
 export function findSectionFields({
   certificationViseeEntryMode,
@@ -53,6 +57,7 @@ export function findSectionFields({
       ...REQUIRED_ORGANISME_FORMATION_FIELDS[organismeFormationEntryMode],
       ...CONTACT_ORGANISME_FORMATION_FIELDS,
     ],
+    [FORMATION_SECTION.CHOIX]: CHOIX_FIELDS,
   };
 }
 
@@ -71,5 +76,6 @@ export function findSectionValidatedFields({
       ...ORGANISME_FORMATION_FIELDS[organismeFormationEntryMode],
       ...CONTACT_ORGANISME_FORMATION_FIELDS,
     ],
+    [FORMATION_SECTION.CHOIX]: CHOIX_FIELDS,
   };
 }

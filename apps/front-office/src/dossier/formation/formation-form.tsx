@@ -20,6 +20,7 @@ import { TelephoneInput } from "../components/telephone-input";
 import { VoletErrorsAlert } from "../components/volet-errors-alert";
 import { VoletNotice } from "../components/volet-notice";
 import { DocumentObligatoireField } from "../documents/components/document-obligatoire-field";
+import { DATE_DESCRIPTION } from "../domain/field-date";
 import { LONGUEUR_MAX_TEXTE } from "../domain/longueur-max-texte";
 import type { VoletNoticeContent } from "../domain/volets";
 import { useDossierVolets } from "../hooks/use-dossier-volets";
@@ -34,13 +35,12 @@ import {
 import { DOCUMENTS_FORMATION } from "./domain/documents-formation";
 import { MODALITE_FORMATION_LABEL } from "./domain/modalite-formation";
 import {
+  APPORT_FORMATION_DESCRIPTION,
   FORMATION_FIELD,
   FORMATION_FIELD_LABEL,
   FORMATION_SECTION,
   type FormationFormData,
 } from "./schema";
-
-const DATE_DESCRIPTION = "Format : JJ/MM/AAAA";
 
 /** Ce que reçoit `FormationForm` : l'`id` du formulaire, l'encart du volet et la suite d'un envoi valide. */
 export interface FormationFormProps {
@@ -49,7 +49,7 @@ export interface FormationFormProps {
   onSubmitValid: (data: FormationFormData) => void;
 }
 
-/** Le volet « Ma formation » : la formation elle-même, puis l'organisme qui la dispense (maquette 01). */
+/** Le volet « Ma formation » : la formation elle-même, l'organisme qui la dispense, puis ce qui a guidé ce choix (maquette 01). */
 export function FormationForm({ formId, notice, onSubmitValid }: FormationFormProps) {
   const { form, sections, voletErrors, errorAnnouncement } = useDossierVolets().formation;
   const { submitCount } = form.formState;
@@ -209,6 +209,33 @@ export function FormationForm({ formId, notice, onSubmitValid }: FormationFormPr
             required
             description="Ville, ou « à distance » si toute la formation se suit à distance."
             render={({ field, attributes }) => <Input {...field} {...attributes} />}
+          />
+        </FormSection>
+
+        <Separator />
+
+        <FormSection>
+          <FormSectionHeader>
+            <FormSectionTitle>Votre choix</FormSectionTitle>
+            <SectionCounter progress={sections[FORMATION_SECTION.CHOIX]} />
+          </FormSectionHeader>
+
+          <CharacterCountField
+            name={FORMATION_FIELD.MOTIVATION_CHOIX_FORMATION}
+            control={form.control}
+            label={FORMATION_FIELD_LABEL.motivationChoixFormation}
+            required
+            description="Les autres formations ou organismes comparés, et ce qui a fait la différence."
+            maxLength={LONGUEUR_MAX_TEXTE}
+          />
+
+          <CharacterCountField
+            name={FORMATION_FIELD.APPORT_FORMATION}
+            control={form.control}
+            label={FORMATION_FIELD_LABEL.apportFormation}
+            required
+            description={APPORT_FORMATION_DESCRIPTION}
+            maxLength={LONGUEUR_MAX_TEXTE}
           />
         </FormSection>
       </form>

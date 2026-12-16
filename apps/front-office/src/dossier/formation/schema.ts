@@ -107,6 +107,16 @@ const baseFormationSchema = z.object({
     .min(1, "Veuillez saisir l’adresse e-mail de l’organisme.")
     .pipe(z.email("Saisissez une adresse e-mail valide, par exemple contact@organisme.fr.")),
   lieuFormation: z.string().trim().min(1, "Veuillez indiquer le lieu de la formation."),
+  motivationChoixFormation: z
+    .string()
+    .trim()
+    .min(1, "Veuillez indiquer pourquoi vous avez choisi cette formation plutôt qu’une autre.")
+    .max(LONGUEUR_MAX_TEXTE, LONGUEUR_MAX_TEXTE_MESSAGE),
+  apportFormation: z
+    .string()
+    .trim()
+    .min(1, "Veuillez indiquer en quoi cette formation vous prépare à votre futur métier.")
+    .max(LONGUEUR_MAX_TEXTE, LONGUEUR_MAX_TEXTE_MESSAGE),
 });
 
 /** Les champs que lit le contrôle d'ensemble : il ne s'exécute que s'ils ont le bon type. */
@@ -223,6 +233,8 @@ export const FORMATION_FIELD = {
   TELEPHONE_ORGANISME_FORMATION: "telephoneOrganismeFormation",
   EMAIL_ORGANISME_FORMATION: "emailOrganismeFormation",
   LIEU_FORMATION: "lieuFormation",
+  MOTIVATION_CHOIX_FORMATION: "motivationChoixFormation",
+  APPORT_FORMATION: "apportFormation",
 } as const satisfies Record<string, FormationFieldName>;
 
 /** Libellés des champs saisis, partagés par le formulaire et l'annonce de leurs erreurs. */
@@ -250,12 +262,19 @@ export const FORMATION_FIELD_LABEL: Record<
   telephoneOrganismeFormation: "Téléphone de l’organisme",
   emailOrganismeFormation: "Adresse e-mail de l’organisme",
   lieuFormation: "Lieu de la formation",
+  motivationChoixFormation: "Pourquoi avez-vous choisi cette formation plutôt qu’une autre ?",
+  apportFormation: "En quoi cette formation vous prépare-t-elle à votre futur métier ?",
 };
+
+/** L'aide de « En quoi cette formation vous prépare-t-elle à votre futur métier ? », en deux lignes (maquette 01). */
+export const APPORT_FORMATION_DESCRIPTION =
+  "Ce qu’elle vous apporte par rapport aux compétences à acquérir, et les prérequis que vous remplissez.\nVous pourrez déposer dans « Mes documents » le bilan de positionnement et les justificatifs de prérequis demandés par l’organisme.";
 
 /** Les sections du volet qui portent un compteur ; les suivantes viendront avec leur ticket. */
 export const FORMATION_SECTION = {
   FORMATION: "formation",
   ORGANISME_FORMATION: "organismeFormation",
+  CHOIX: "choix",
 } as const;
 
 /** Une section du volet, parmi celles de `FORMATION_SECTION`. */

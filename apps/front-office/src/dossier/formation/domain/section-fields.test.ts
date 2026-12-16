@@ -20,6 +20,9 @@ const FORMATION_FIELDS = [
 /** Les champs exigés après l'organisme, dans l'ordre de la page. */
 const CONTACT_FIELDS = ["telephoneOrganismeFormation", "emailOrganismeFormation", "lieuFormation"];
 
+/** Les champs exigés dans « Votre choix », dans l'ordre de la page. */
+const CHOIX_FIELDS = ["motivationChoixFormation", "apportFormation"];
+
 const SEARCH: SectionFieldsAnswers = {
   certificationViseeEntryMode: ENTRY_MODE.SEARCH,
   organismeFormationEntryMode: ENTRY_MODE.SEARCH,
@@ -63,6 +66,11 @@ describe("findSectionFields", () => {
     ]);
   });
 
+  it("exige les deux zones de texte du choix, quel que soit le mode de saisie", () => {
+    expect(findSectionFields(SEARCH).choix).toEqual(CHOIX_FIELDS);
+    expect(findSectionFields(MANUAL).choix).toEqual(CHOIX_FIELDS);
+  });
+
   it("ne lie pas le mode de saisie de l'organisme à celui du diplôme", () => {
     const fields = findSectionFields({ ...SEARCH, organismeFormationEntryMode: ENTRY_MODE.MANUAL });
 
@@ -89,6 +97,10 @@ describe("findSectionValidatedFields", () => {
       "numeroDeclarationActivite",
       ...CONTACT_FIELDS,
     ]);
+  });
+
+  it("contrôle les deux zones de texte du choix", () => {
+    expect(findSectionValidatedFields(MANUAL).choix).toEqual(CHOIX_FIELDS);
   });
 
   it("se confond avec les champs exigés en recherche", () => {

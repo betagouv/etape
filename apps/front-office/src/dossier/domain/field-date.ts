@@ -4,6 +4,9 @@ import { format, parse } from "date-fns";
 const FIELD_DATE_FORMAT = "dd/MM/yyyy";
 const REFERENCE_DATE = new Date(0);
 
+/** L'aide des champs de date, comme sur les maquettes. */
+export const DATE_DESCRIPTION = "Format : JJ/MM/AAAA";
+
 /** Les bornes du calendrier, pour qu'il ne propose aucune date que le schéma refuserait. */
 export interface DateFieldCalendar {
   defaultMonth: Date;
