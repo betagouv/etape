@@ -184,16 +184,19 @@ export class PrismaOrganismeFormationRepository extends OrganismeFormationReposi
 
       // SQL brut : Prisma ne sait pas créer ou mettre à jour des lignes en masse. Le `where` final ne
       // touche que les lignes qui changent : `updated_at` date leur dernière modification réelle.
+      // L'ancienne colonne `adresse` (numéro et voie collés) n'est plus lue : elle reste écrite tant
+      // que l'ancien code peut encore tourner (architecture-api.md, décision 10).
       await this.client.$executeRaw`
         insert into organisme_formation (
           numero_declaration_activite, previous_numeros_declaration_activite, denomination, siret,
-          numero_voie, voie, complement_adresse, code_postal, commune, code_commune, is_etranger,
-          pays, code_pays, origine_adresse, code_region, statut_diffusion,
+          numero_voie, voie, adresse, complement_adresse, code_postal, commune, code_commune,
+          is_etranger, pays, code_pays, origine_adresse, code_region, statut_diffusion,
           sirene_checked_at, is_qualiopi_action_formation, is_qualiopi_bilan_competences,
           is_qualiopi_vae, is_qualiopi_apprentissage, is_retire
         )
         select saved."numeroDeclarationActivite", saved."previousNumerosDeclarationActivite",
-               saved.denomination, saved.siret, saved."numeroVoie", saved.voie, saved.complement,
+               saved.denomination, saved.siret, saved."numeroVoie", saved.voie,
+               nullif(concat_ws(' ', saved."numeroVoie", saved.voie), ''), saved.complement,
                saved."codePostal", saved.commune, saved."codeCommune", saved."isEtranger",
                saved.pays, saved."codePays",
                saved."origineAdresse"::"OrigineAdresse", saved."codeRegion",
@@ -216,6 +219,7 @@ export class PrismaOrganismeFormationRepository extends OrganismeFormationReposi
           siret                         = excluded.siret,
           numero_voie                   = excluded.numero_voie,
           voie                          = excluded.voie,
+          adresse                       = excluded.adresse,
           complement_adresse            = excluded.complement_adresse,
           code_postal                   = excluded.code_postal,
           commune                       = excluded.commune,
@@ -267,10 +271,12 @@ export class PrismaOrganismeFormationRepository extends OrganismeFormationReposi
 
     // SQL brut : Prisma ne sait pas mettre à jour des lignes en masse avec une valeur par ligne.
     // `updated_at` ne bouge que si l'adresse ou le statut change, pas à chaque vérification.
+    // L'ancienne colonne `adresse` reste écrite, comme dans `saveOrganismesFormation`.
     await this.client.$executeRaw`
       update organisme_formation
       set numero_voie        = checked."numeroVoie",
           voie               = checked.voie,
+          adresse            = nullif(concat_ws(' ', checked."numeroVoie", checked.voie), ''),
           complement_adresse = checked.complement,
           code_postal        = checked."codePostal",
           commune            = checked.commune,

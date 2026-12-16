@@ -192,6 +192,9 @@ model OrganismeFormation {
   // La liste écrit la voie d'un seul tenant, numéro compris, et ne donne pas le code commune.
   numeroVoie        String?         @map("numero_voie")
   voie              String?
+  // Numéro et voie collés, comme avant le découpage : écrite pour que l'ancien code tourne encore
+  // pendant un déploiement ou après un retour arrière. À supprimer dans la PR suivante.
+  adresse           String?
   complementAdresse String?         @map("complement_adresse")
   codePostal        String?         @map("code_postal")
   commune           String?

@@ -479,6 +479,11 @@ Lors du passage à cette forme (migration du 2026-12-15), les adresses venues de
 Sirene ont été vidées plutôt que découpées : l'import suivant les a redemandées,
 sans rien écrire au journal des changements.
 
+L'ancienne colonne `adresse` (numéro et voie collés) est encore dans la table :
+elle n'est plus lue, mais reste écrite pour que le code d'avant puisse tourner
+pendant un déploiement ou après un retour arrière (`architecture-api.md`,
+décision 10). Une migration suivante la supprimera.
+
 ### Le journal des changements
 
 Chaque import ajoute une ligne par changement de NDA, de SIRET, d'adresse ou de
