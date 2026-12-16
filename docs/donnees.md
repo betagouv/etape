@@ -491,6 +491,21 @@ elle n'est plus lue, mais reste écrite pour que le code d'avant puisse tourner
 pendant un déploiement ou après un retour arrière (`architecture-api.md`,
 décision 10). Une migration suivante la supprimera.
 
+Le code d'avant, lui, n'écrit pas les nouvelles colonnes. Si un import a tourné
+après un retour arrière, passer cette requête au moment de redéployer : comme la
+migration, elle vide les adresses venues de Sirene, que l'import suivant
+redemande.
+
+```sql
+update organisme_formation
+set numero_voie = null, voie = null, adresse = null, complement_adresse = null,
+    code_postal = null, commune = null, code_commune = null, is_etranger = false,
+    pays = null, code_pays = null, origine_adresse = null, sirene_checked_at = null
+where origine_adresse = 'SIRENE' and not is_retire;
+
+update organisme_formation set voie = adresse where origine_adresse = 'LISTE_PUBLIQUE';
+```
+
 ### Le journal des changements
 
 Chaque import ajoute une ligne par changement de NDA, de SIRET, d'adresse ou de
