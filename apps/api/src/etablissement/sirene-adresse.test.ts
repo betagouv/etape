@@ -54,6 +54,26 @@ describe("toAdresse", () => {
     );
   });
 
+  // SIRET 18000701502056, lu dans Sirene le 2026-12-16 : collé, l'indice ferait le numéro « 57 ».
+  it("sépare du numéro un indice de répétition chiffré", () => {
+    const adresse = toAdresse({
+      ...NOTHING,
+      complementAdresseEtablissement: "IMMEUBLE ESPACE EUROPE 1- 1ER ETAGE",
+      numeroVoieEtablissement: "5",
+      indiceRepetitionEtablissement: "7",
+      typeVoieEtablissement: "RUE",
+      libelleVoieEtablissement: "FRANCOIS TRUFFAUT",
+      codePostalEtablissement: "91080",
+      libelleCommuneEtablissement: "EVRY-COURCOURONNES",
+      codeCommuneEtablissement: "91228",
+    });
+
+    expect(adresse?.numeroVoie).toBe("5 7");
+    expect(adresse?.libelle).toBe(
+      "5 7 RUE FRANCOIS TRUFFAUT IMMEUBLE ESPACE EUROPE 1- 1ER ETAGE 91080 EVRY-COURCOURONNES",
+    );
+  });
+
   it("garde la plage de numéros", () => {
     const adresse = toAdresse({
       ...NOTHING,

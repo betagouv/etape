@@ -466,7 +466,9 @@ La table en garde les champs, pas le libellé, que l'API assemble à la lecture 
   est écartée, et Sirene interrogé à sa place.
 - **Sirene** donne chaque champ à part. Le numéro est écrit comme dans la Base
   adresse nationale : l'indice de répétition collé (`B` devient « Bis », `T`
-  « Ter », toute autre valeur est recopiée), la plage gardée (« 41-43 »). Le
+  « Ter », toute autre lettre est recopiée ; un chiffre reste séparé du numéro
+  par une espace, « 5 7 », pour ne pas en faire un autre), la plage gardée
+  (« 41-43 »). Le
   code commune est celui de l'arrondissement à Paris, Lyon et Marseille ; le
   nom de la commune y est recopié tel quel (« PARIS », parfois « PARIS 11 »),
   et l'arrondissement n'est pas renseigné.

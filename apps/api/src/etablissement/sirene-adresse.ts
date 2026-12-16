@@ -79,7 +79,10 @@ export function toAdresse(sirene: SireneAdresse): AdresseEtablissement | null {
   );
 }
 
-/** « 20Bis », « 41-43 » : l'indice collé au numéro comme dans la Base adresse nationale, la plage en plus. */
+/**
+ * « 20Bis », « 41-43 » : l'indice collé au numéro comme dans la Base adresse nationale, la plage en
+ * plus. Un indice chiffré en reste séparé (« 5 7 ») : collé, il ferait un autre numéro.
+ */
 function formatNumeroVoie({
   numeroVoieEtablissement: numero,
   indiceRepetitionEtablissement: indice,
@@ -87,6 +90,7 @@ function formatNumeroVoie({
 }: SireneAdresse): string | null {
   if (numero === null) return null;
 
-  const first = indice === null ? numero : `${numero}${INDICES_REPETITION[indice] ?? indice}`;
+  const suffix = indice === null ? "" : (INDICES_REPETITION[indice] ?? indice);
+  const first = /^\d/.test(suffix) ? `${numero} ${suffix}` : `${numero}${suffix}`;
   return dernierNumero === null ? first : `${first}${PLAGE_SEPARATOR}${dernierNumero}`;
 }
