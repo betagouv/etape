@@ -1,3 +1,4 @@
+import { formatVoie } from "@etape/api-contract";
 import { Button } from "@etape/ui/components/button";
 import { InputGroupButton } from "@etape/ui/components/input-group";
 import {
@@ -20,7 +21,7 @@ import { ADRESSE_SEARCH_INPUT_ID, type UseAdresseFieldResult } from "../../hooks
 import type { I18n } from "../../i18n";
 import { Alert, MESSAGE_TYPE } from "../alert";
 import { Field, FieldError, fieldHintId, TextInput } from "../form";
-import { ADRESSE_ATTRIBUTE, formatVoie } from "./adresse";
+import { ADRESSE_ATTRIBUTE } from "./adresse";
 import { ManualAdresseLoader } from "./manual-adresse-loader";
 import { type RegionCode, REGIONS, TRANSITIONS_PRO_CONTACTS_URL } from "./region";
 

@@ -1,4 +1,4 @@
-import { findChangement } from "./changement.js";
+import { findChangement, findChangementAdresse } from "./changement.js";
 import {
   ORIGINE_ADRESSE,
   TYPE_CHANGEMENT,
@@ -136,11 +136,6 @@ function findChangements(
       saved.numeroDeclarationActivite,
     ),
     findChangement(known.id, TYPE_CHANGEMENT.SIRET, known.siret, saved.siret),
-    findChangement(
-      known.id,
-      TYPE_CHANGEMENT.ADRESSE,
-      known.adresse?.libelle ?? null,
-      saved.adresse?.libelle ?? null,
-    ),
+    findChangementAdresse(known, saved),
   ].filter((changement) => changement !== null);
 }

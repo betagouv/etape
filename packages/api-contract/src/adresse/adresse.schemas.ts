@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-const CODE_POSTAL_PATTERN = /^\d{5}$/;
+import { CODE_POSTAL_PATTERN } from "./code-postal.js";
 
 const codePostalSchema = z.string().regex(CODE_POSTAL_PATTERN);
 

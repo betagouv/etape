@@ -1,5 +1,5 @@
 import type { FoundAdressesEtablissement } from "../etablissement/etablissement.types.js";
-import { findChangement } from "./changement.js";
+import { findChangement, findChangementAdresse } from "./changement.js";
 import {
   ORIGINE_ADRESSE,
   TYPE_CHANGEMENT,
@@ -88,12 +88,7 @@ function findChangements(
   checked: CheckedOrganismeFormation,
 ): ChangementOrganismeFormation[] {
   return [
-    findChangement(
-      known.id,
-      TYPE_CHANGEMENT.ADRESSE,
-      known.adresse?.libelle ?? null,
-      checked.adresse?.libelle ?? null,
-    ),
+    findChangementAdresse(known, checked),
     findChangement(
       known.id,
       TYPE_CHANGEMENT.STATUT_DIFFUSION,

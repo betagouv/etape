@@ -2,7 +2,10 @@ import type { Options } from "csv-parse";
 import { z } from "zod";
 
 import { collapseWhitespace } from "../common/collapse-whitespace.js";
-import { buildAdresseEtablissement } from "../etablissement/adresse-etablissement.js";
+import {
+  buildAdresseEtablissement,
+  NO_ADRESSE_PARTS,
+} from "../etablissement/adresse-etablissement.js";
 import type { ImportedOrganismeFormation, ListePublique } from "./organisme-formation.types.js";
 
 export const LISTE_PUBLIQUE_CSV_OPTIONS = {
@@ -88,15 +91,10 @@ function toImportedOrganismeFormation(row: unknown): ImportedOrganismeFormation 
     // La liste écrit la voie d'un seul tenant, numéro compris, et ne donne pas le code commune. Une
     // adresse au code postal mal formé (« 1320 ») est écartée : Sirene sera interrogé à sa place.
     adresse: buildAdresseEtablissement({
-      numeroVoie: null,
+      ...NO_ADRESSE_PARTS,
       voie: data["adressePhysiqueOrganismeFormation.voie"],
-      complement: null,
       codePostal: data["adressePhysiqueOrganismeFormation.codePostal"],
       commune: data["adressePhysiqueOrganismeFormation.ville"],
-      codeCommune: null,
-      isEtranger: false,
-      pays: null,
-      codePays: null,
     }),
     codeRegion: data["adressePhysiqueOrganismeFormation.codeRegion"],
     isQualiopiActionFormation: data["certifications.actionsDeFormation"],

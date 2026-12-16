@@ -9,6 +9,14 @@ export interface LibelleAdresseParts {
   pays?: string | null;
 }
 
+/** « 10 Rue Nationale » : le numéro et la voie, la voie seule sans numéro. */
+export function formatVoie({
+  numeroVoie,
+  voie,
+}: Pick<LibelleAdresseParts, "numeroVoie" | "voie">): string {
+  return [numeroVoie, voie].filter(Boolean).join(" ");
+}
+
 /**
  * L'adresse en une ligne : numéro, voie, complément, code postal, puis l'arrondissement s'il
  * existe, sinon la commune, et le pays à l'étranger.
@@ -23,7 +31,7 @@ export function buildLibelleAdresse({
   arrondissement,
   pays,
 }: LibelleAdresseParts): string {
-  return [numeroVoie, voie, complement, codePostal, arrondissement ?? commune, pays]
+  return [formatVoie({ numeroVoie, voie }), complement, codePostal, arrondissement ?? commune, pays]
     .filter(Boolean)
     .join(" ");
 }

@@ -1,12 +1,7 @@
+import { AdresseSchema } from "@etape/api-contract";
 import { describe, expect, it } from "vitest";
 
-import {
-  buildAdresse,
-  buildManualAdresse,
-  formatVoie,
-  isCodePostalComplete,
-  toCodePostal,
-} from "./adresse";
+import { buildAdresse, buildManualAdresse, isCodePostalComplete, toCodePostal } from "./adresse";
 import { parseAdresses, parseCommunes } from "./adresse-api";
 
 const FIELDS = {
@@ -56,6 +51,10 @@ describe("buildAdresse", () => {
       arrondissement: null,
       codeCommune: "33002",
     });
+  });
+
+  it("rend une adresse que le schéma commun accepte", () => {
+    expect(AdresseSchema.safeParse(buildAdresse(COMPLETE)).success).toBe(true);
   });
 
   it("met l'arrondissement à la place de la commune dans le libellé", () => {
@@ -118,16 +117,6 @@ describe("buildManualAdresse", () => {
     expect(buildManualAdresse({ ...FIELDS, complement: " Bât. B " }, AILLAS)?.complement).toBe(
       "Bât. B",
     );
-  });
-});
-
-describe("formatVoie", () => {
-  it("met le numéro devant la voie, et la voie seule sans numéro", () => {
-    const adresse = buildManualAdresse(FIELDS, AILLAS);
-    const lieuDit = buildManualAdresse({ ...FIELDS, numeroVoie: "" }, AILLAS);
-
-    expect(adresse && formatVoie(adresse)).toBe("15 Rue Victor Hugo");
-    expect(lieuDit && formatVoie(lieuDit)).toBe("Rue Victor Hugo");
   });
 });
 

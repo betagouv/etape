@@ -27,6 +27,20 @@ const MASSY = {
   libellePaysEtrangerEtablissement: null,
 };
 
+const MASSY_ADRESSE = {
+  libelle: "93 AVENUE DE PARIS 91300 MASSY",
+  numeroVoie: "93",
+  voie: "AVENUE DE PARIS",
+  complement: null,
+  codePostal: "91300",
+  commune: "MASSY",
+  arrondissement: null,
+  codeCommune: "91377",
+  isEtranger: false,
+  pays: null,
+  codePays: null,
+};
+
 const query = (search: string): string | null | undefined =>
   buildSireneSearchUrl(BASE_URL, search)?.searchParams.get("q");
 
@@ -98,19 +112,7 @@ describe("toSearchEtablissementsResponse", () => {
           siret: "65201405100732",
           denomination: "CARREFOUR",
           enseigne: "ASSURANCES CARREFOUR - SERVICES FIN",
-          adresse: {
-            libelle: "93 AVENUE DE PARIS 91300 MASSY",
-            numeroVoie: "93",
-            voie: "AVENUE DE PARIS",
-            complement: null,
-            codePostal: "91300",
-            commune: "MASSY",
-            arrondissement: null,
-            codeCommune: "91377",
-            isEtranger: false,
-            pays: null,
-            codePays: null,
-          },
+          adresse: MASSY_ADRESSE,
           secteurActivite: "Activités des sociétés holding",
         },
       ],
@@ -215,19 +217,7 @@ describe("toAdressesEtablissement", () => {
       adresses: [
         {
           siret: "65201405100732",
-          adresse: {
-            libelle: "93 AVENUE DE PARIS 91300 MASSY",
-            numeroVoie: "93",
-            voie: "AVENUE DE PARIS",
-            complement: null,
-            codePostal: "91300",
-            commune: "MASSY",
-            arrondissement: null,
-            codeCommune: "91377",
-            isEtranger: false,
-            pays: null,
-            codePays: null,
-          },
+          adresse: MASSY_ADRESSE,
           statutDiffusion: STATUT_DIFFUSION.DIFFUSIBLE,
         },
       ],

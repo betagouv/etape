@@ -5,22 +5,13 @@ import {
 } from "@etape/api-contract";
 
 /** Les champs d'une adresse d'établissement, sans son libellé ni l'arrondissement qu'aucune source ne donne. */
-export interface AdresseEtablissementParts {
-  numeroVoie: string | null;
-  voie: string | null;
-  complement: string | null;
-  codePostal: string | null;
-  commune: string | null;
-  codeCommune: string | null;
-  isEtranger: boolean;
-  pays: string | null;
-  codePays: string | null;
-}
+export type AdresseEtablissementParts = Omit<AdresseEtablissement, "libelle" | "arrondissement">;
 
 /** Un objet dont l'adresse est mise à plat, champ par champ : ce qu'une table en garde. */
 export type FlatAdresse<Item> = Omit<Item, "adresse"> & AdresseEtablissementParts;
 
-const NO_ADRESSE_PARTS: AdresseEtablissementParts = {
+/** Les champs d'un établissement ou d'un organisme sans adresse. */
+export const NO_ADRESSE_PARTS: AdresseEtablissementParts = {
   numeroVoie: null,
   voie: null,
   complement: null,

@@ -1,4 +1,4 @@
-import { buildLibelleAdresse, type Adresse } from "@etape/api-contract";
+import { buildLibelleAdresse, CODE_POSTAL_PATTERN, type Adresse } from "@etape/api-contract";
 
 /** Adresse de résidence, à la forme commune du projet (glossaire, « Adresse »). */
 export type { Adresse };
@@ -16,15 +16,7 @@ export const ADRESSE_ATTRIBUTE = {
 } as const;
 
 /** Les champs d'une adresse tels qu'une source ou le profil les donne : du texte, vide quand il manque. */
-export interface AdresseFields {
-  numeroVoie: string;
-  voie: string;
-  complement: string;
-  codePostal: string;
-  commune: string;
-  arrondissement: string;
-  codeCommune: string;
-}
+export type AdresseFields = Record<Exclude<keyof Adresse, "libelle">, string>;
 
 /** Commune proposée pour un code postal : nom et code INSEE. */
 export interface Commune {
@@ -41,7 +33,6 @@ export interface ManualAdresseFields {
   codePostal: string;
 }
 
-const CODE_POSTAL_PATTERN = /^[0-9]{5}$/;
 const CODE_POSTAL_LENGTH = 5;
 const NON_DIGITS = /[^0-9]/g;
 
@@ -81,11 +72,6 @@ export function buildAdresse(fields: AdresseFields): Adresse | null {
     codeCommune: fields.codeCommune,
   };
   return { ...adresse, libelle: buildLibelleAdresse(adresse) };
-}
-
-/** « 10 Rue Nationale » : le numéro et la voie, première ligne d'une suggestion. */
-export function formatVoie(adresse: Adresse): string {
-  return [adresse.numeroVoie, adresse.voie].filter((part) => part !== null).join(" ");
 }
 
 /** Assemble la saisie manuelle, ou `null` tant qu'il manque la voie, le code postal ou la commune. */

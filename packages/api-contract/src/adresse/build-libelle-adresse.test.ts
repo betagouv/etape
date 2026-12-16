@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { buildLibelleAdresse } from "./build-libelle-adresse.js";
+import { buildLibelleAdresse, formatVoie } from "./build-libelle-adresse.js";
 
 const ADRESSE = {
   numeroVoie: "10",
@@ -10,6 +10,13 @@ const ADRESSE = {
   commune: "Paris",
   arrondissement: null,
 };
+
+describe("formatVoie", () => {
+  it("met le numéro devant la voie, et la voie seule sans numéro", () => {
+    expect(formatVoie(ADRESSE)).toBe("10 Rue Nationale");
+    expect(formatVoie({ ...ADRESSE, numeroVoie: null })).toBe("Rue Nationale");
+  });
+});
 
 describe("buildLibelleAdresse", () => {
   it("assemble le numéro, la voie, le code postal et la commune", () => {
