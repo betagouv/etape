@@ -38,6 +38,10 @@ describe("AdresseSchema", () => {
     expect(AdresseSchema.safeParse({ ...ADRESSE, codePostal: "1320" }).success).toBe(false);
   });
 
+  it("refuse un libellé vide", () => {
+    expect(AdresseSchema.safeParse({ ...ADRESSE, libelle: "" }).success).toBe(false);
+  });
+
   it("refuse une adresse sans voie", () => {
     expect(AdresseSchema.safeParse({ ...ADRESSE, voie: null }).success).toBe(false);
   });
@@ -79,6 +83,12 @@ describe("AdresseEtablissementSchema", () => {
     const adresse = { ...ADRESSE_ETRANGER, commune: null, pays: null };
 
     expect(AdresseEtablissementSchema.safeParse(adresse).success).toBe(true);
+  });
+
+  it("refuse à l'étranger un libellé vide", () => {
+    const adresse = { ...ADRESSE_ETRANGER, libelle: "" };
+
+    expect(AdresseEtablissementSchema.safeParse(adresse).success).toBe(false);
   });
 
   it("refuse à l'étranger une adresse sans code de pays", () => {

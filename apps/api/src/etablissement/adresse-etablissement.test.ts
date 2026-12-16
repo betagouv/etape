@@ -55,6 +55,10 @@ describe("buildAdresseEtablissement", () => {
       parts: { ...GENNEVILLIERS, codePostal: "1320" },
     },
     { label: "pas de code de pays à l'étranger", parts: { ...WAVRE, codePays: null } },
+    {
+      label: "le seul code du pays à l'étranger",
+      parts: { ...NOTHING, isEtranger: true, codePays: "99131" },
+    },
   ])("ne rend rien avec $label", ({ parts }) => {
     expect(buildAdresseEtablissement(parts)).toBeNull();
   });

@@ -167,7 +167,7 @@ describe("toAdresse", () => {
     });
   });
 
-  it("garde une adresse à l'étranger dont Sirene ne donne que le code du pays", () => {
+  it("garde une adresse à l'étranger dont Sirene ne nomme pas le pays", () => {
     const adresse = toAdresse({
       ...NOTHING,
       numeroVoieEtablissement: "49",
@@ -184,6 +184,10 @@ describe("toAdresse", () => {
       pays: null,
       codePays: "99138",
     });
+  });
+
+  it("ne rend rien quand Sirene ne donne que le code du pays", () => {
+    expect(toAdresse({ ...NOTHING, codePaysEtrangerEtablissement: "99138" })).toBeNull();
   });
 
   it("ne rend rien quand Sirene ne donne ni commune ni pays", () => {

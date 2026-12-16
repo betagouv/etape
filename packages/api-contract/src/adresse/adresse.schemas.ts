@@ -7,7 +7,7 @@ const codePostalSchema = z.string().regex(CODE_POSTAL_PATTERN);
 /** Adresse à la forme commune (glossaire, « Adresse »), calquée sur la Base adresse nationale. */
 export const AdresseSchema = z.object({
   /** L'adresse en une ligne, assemblée à partir des autres champs : c'est elle qu'on affiche. */
-  libelle: z.string(),
+  libelle: z.string().min(1),
   /** `null` pour un lieu-dit ou une voie sans numéro. */
   numeroVoie: z.string().nullable(),
   voie: z.string(),

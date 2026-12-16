@@ -32,7 +32,7 @@ const NO_ADRESSE_PARTS: AdresseEtablissementParts = {
 /**
  * L'adresse à la forme commune, complétée de son libellé. `null` quand le contrat ne sait pas la
  * porter : pas de commune en France, un code postal français qui n'a pas cinq chiffres, pas de code
- * de pays à l'étranger.
+ * de pays à l'étranger, ou rien dont faire un libellé.
  */
 export function buildAdresseEtablissement(
   parts: AdresseEtablissementParts,
