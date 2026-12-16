@@ -11,13 +11,14 @@ ADD COLUMN     "code_pays" TEXT;
 
 -- Une adresse venue de Sirene tenait en trois colonnes, numéro et voie collés, sans complément ni
 -- code commune. Elle est vidée plutôt que découpée : l'import suivant la redemande à Sirene, et ce
--- premier renseignement n'entre pas au journal des changements.
+-- premier renseignement n'entre pas au journal des changements. Un organisme retiré garde la
+-- sienne : l'import ne le redemande plus.
 UPDATE "organisme_formation"
 SET "adresse" = NULL,
     "code_postal" = NULL,
     "commune" = NULL,
     "origine_adresse" = NULL,
     "sirene_checked_at" = NULL
-WHERE "origine_adresse" = 'SIRENE';
+WHERE "origine_adresse" = 'SIRENE' AND NOT "is_retire";
 
 UPDATE "organisme_formation" SET "voie" = "adresse" WHERE "adresse" IS NOT NULL;

@@ -477,7 +477,9 @@ La table en garde les champs, pas le libellé, que l'API assemble à la lecture 
 
 Lors du passage à cette forme (migration du 2026-12-15), les adresses venues de
 Sirene ont été vidées plutôt que découpées : l'import suivant les a redemandées,
-sans rien écrire au journal des changements.
+sans rien écrire au journal des changements. Un organisme retiré a gardé la
+sienne, numéro et voie d'un seul tenant dans `voie` : l'import ne le redemande
+pas.
 
 Le repository rend les champs tels que la table les garde, et c'est le service
 qui en fait une adresse. Une ligne que la forme commune ne sait pas porter (les
