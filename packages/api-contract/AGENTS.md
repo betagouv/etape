@@ -4,11 +4,11 @@ Vue d'ensemble du dépôt : [`docs/cartographie.md`](../../docs/cartographie.md)
 
 ## Rôle
 
-La seule chose que le front et l'API partagent : le **contrat de chaque route** (méthode, chemin, schémas zod des paramètres, du corps et de la réponse). Un même fichier sert à valider côté API et à typer côté front.
+La seule chose que le front et l'API partagent : le **contrat de chaque route** (méthode, chemin, schémas zod des paramètres, du corps et de la réponse). Un même fichier sert à valider côté API et à typer côté front. S'y ajoutent des fonctions pures sans dépendance qui dérivent une valeur du contrat (`buildRoutePath`, `buildLibelleAdresse`) : rien d'autre (`architecture-api.md`, décision 3, principe 2).
 
 ## Ici / ailleurs
 
-- Ici : les définitions de route et leurs schémas zod, rangés par domaine métier (`src/dossier/dossier.routes.ts`, `dossier.schema.ts`…).
+- Ici : les définitions de route et leurs schémas zod, rangés par domaine métier (`src/dossier/dossier.routes.ts`, `dossier.schema.ts`…), et les fonctions pures qui dérivent une valeur de ces schémas.
 - Ailleurs : l'implémentation de la route → `apps/api` ; son appel → l'app front, avec TanStack Query sur `packages/api-client`.
 
 ## Lancer et vérifier
