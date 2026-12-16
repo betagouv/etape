@@ -358,10 +358,10 @@ Ces données sont publiques, mais pas anodines : la dénomination d'un
 entrepreneur individuel est le nom d'une personne. Elle n'est jamais écrite dans
 les journaux, qui ne reçoivent que des compteurs.
 
-| Table                            | Rôle                                                                                                                    |
-| -------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| `organisme_formation`            | Un organisme par numéro de déclaration d'activité (NDA) : dénomination, SIRET, adresse et son origine, Qualiopi         |
-| `changement_organisme_formation` | Le journal : ce qu'un import a vu changer (NDA, SIRET, adresse, statut de diffusion), avec la valeur d'avant et d'après |
+| Table                            | Rôle                                                                                                                     |
+| -------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `organisme_formation`            | Un organisme par numéro de déclaration d'activité (NDA) : dénomination, SIRET, adresse découpée et son origine, Qualiopi |
+| `changement_organisme_formation` | Le journal : ce qu'un import a vu changer (NDA, SIRET, adresse, statut de diffusion), avec la valeur d'avant et d'après  |
 
 Le code est dans
 [`apps/api/src/organisme-formation/`](../apps/api/src/organisme-formation/).
@@ -437,14 +437,76 @@ mais validé d'un bloc, un seul établissement arrêtait le contrôle chaque nui
 au même paquet.
 
 Pour un établissement en **diffusion partielle** (`statut_diffusion =
-PARTIELLE`), Sirene ne diffuse que la commune : ni voie ni code postal.
+PARTIELLE`), Sirene ne diffuse que la commune et son code : ni voie ni code
+postal.
 
-| Origine de l'adresse le 2026-11-30 | Organismes | Ce qu'on a                 |
-| ---------------------------------- | ---------- | -------------------------- |
-| Liste publique                     | 67 235     | voie, code postal, commune |
-| Sirene, diffusible                 | 66 861     | voie, code postal, commune |
-| Sirene, diffusion partielle        | 23 020     | commune seule              |
-| Aucune (SIRET inconnu de Sirene)   | 34         | rien                       |
+| Origine de l'adresse le 2026-12-15 | Organismes | Ce qu'on a                                             |
+| ---------------------------------- | ---------- | ------------------------------------------------------ |
+| Liste publique                     | 67 220     | voie (numéro compris), code postal, commune            |
+| Sirene, diffusible, en France      | 68 126     | numéro, voie, complément, code postal, commune et code |
+| Sirene, diffusion partielle        | 23 731     | commune et son code                                    |
+| Sirene, à l'étranger               | 7          | voie, commune étrangère, pays et son code              |
+| Aucune (SIRET inconnu de Sirene)   | 34         | rien                                                   |
+
+### La forme de l'adresse
+
+L'adresse suit la forme commune du projet (glossaire, « Adresse » ;
+`packages/api-contract/src/adresse/`), calquée sur la Base adresse nationale.
+La table en garde les champs, pas le libellé, que l'API assemble à la lecture :
+
+| Origine        | `numero_voie` | `voie`           | `complement_adresse` | `code_postal` | `commune`        | `code_commune` | Libellé rendu par l'API               |
+| -------------- | ------------- | ---------------- | -------------------- | ------------- | ---------------- | -------------- | ------------------------------------- |
+| Liste publique |               | 4 ALLEE DU CARRE |                      | 92230         | GENNEVILLIERS    |                | 4 ALLEE DU CARRE 92230 GENNEVILLIERS  |
+| Sirene         | 259           | RUE SAINT-HONORE | SHFD                 | 75001         | PARIS            | 75101          | 259 RUE SAINT-HONORE SHFD 75001 PARIS |
+| Sirene (P)     |               |                  |                      |               | VILLETTE-SUR-AIN | 01449          | VILLETTE-SUR-AIN                      |
+
+- **La liste publique** écrit la voie d'un seul tenant, numéro compris, et ne
+  donne ni complément ni code commune. Une adresse dont le code postal n'a pas
+  cinq chiffres (« 1320 », le zéro de tête perdu : 2 organismes le 2026-12-15)
+  est écartée, et Sirene interrogé à sa place.
+- **Sirene** donne chaque champ à part. Le numéro est écrit comme dans la Base
+  adresse nationale : l'indice de répétition collé (`B` devient « Bis », `T`
+  « Ter », toute autre lettre est recopiée ; un chiffre reste séparé du numéro
+  par une espace, « 5 7 », pour ne pas en faire un autre), la plage gardée
+  (« 41-43 »). Le
+  code commune est celui de l'arrondissement à Paris, Lyon et Marseille ; le
+  nom de la commune y est recopié tel quel (« PARIS », parfois « PARIS 11 »),
+  et l'arrondissement n'est pas renseigné.
+- **À l'étranger** (`is_etranger`), `commune` est la commune étrangère, parfois
+  absente, le code postal n'a pas de format imposé, et `pays` et `code_pays`
+  viennent de Sirene ; le pays termine le libellé (« ZEIL 2 60313 FRANKFURT AM
+  MAIN ALLEMAGNE »).
+
+Lors du passage à cette forme (migration du 2026-12-15), les adresses venues de
+Sirene ont été vidées plutôt que découpées : l'import suivant les a redemandées,
+sans rien écrire au journal des changements. Un organisme retiré a gardé la
+sienne, numéro et voie d'un seul tenant dans `voie` : l'import ne le redemande
+pas.
+
+Le repository rend les champs tels que la table les garde, et c'est le service
+qui en fait une adresse. Une ligne que la forme commune ne sait pas porter (les
+deux codes postaux mal formés hérités d'avant la migration) sort donc sans
+adresse, et l'import suivant la réécrit vide.
+
+L'ancienne colonne `adresse` (numéro et voie collés) est encore dans la table :
+elle n'est plus lue, mais reste écrite pour que le code d'avant puisse tourner
+pendant un déploiement ou après un retour arrière (`architecture-api.md`,
+décision 10). Une migration suivante la supprimera.
+
+Le code d'avant, lui, n'écrit pas les nouvelles colonnes. Si un import a tourné
+après un retour arrière, passer cette requête au moment de redéployer : comme la
+migration, elle vide les adresses venues de Sirene, que l'import suivant
+redemande.
+
+```sql
+update organisme_formation
+set numero_voie = null, voie = null, adresse = null, complement_adresse = null,
+    code_postal = null, commune = null, code_commune = null, is_etranger = false,
+    pays = null, code_pays = null, origine_adresse = null, sirene_checked_at = null
+where origine_adresse = 'SIRENE' and not is_retire;
+
+update organisme_formation set voie = adresse where origine_adresse = 'LISTE_PUBLIQUE';
+```
 
 ### Le journal des changements
 
@@ -460,8 +522,9 @@ lignes.
 `GET /api/organisme-formation?search=…` rend les organismes de la liste, retirés
 exclus, 20 au plus avec leur total. Chaque mot doit figurer, sans accents ni
 casse, dans la dénomination, la commune, le code postal, le SIRET ou le NDA.
-Tous sont rendus, avec `isQualiopiActionFormation` et `statutDiffusion` : le
-front décide de ce qu'il en montre.
+Tous sont rendus, avec `isQualiopiActionFormation`, `statutDiffusion` et leur
+`adresse` à la forme commune (`null` quand il n'y en a pas) : le front décide de
+ce qu'il en montre.
 
 La saisie est découpée par `toSearchWords` :
 

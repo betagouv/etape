@@ -1,12 +1,16 @@
 import { Injectable, Logger } from "@nestjs/common";
 
 import { chunk } from "../common/chunk.js";
+import { nestAdresse } from "../etablissement/adresse-etablissement.js";
 import { EtablissementService } from "../etablissement/etablissement.service.js";
 import { SIRENE_MAX_SIRETS_PER_REQUEST } from "../etablissement/sirene.js";
 import { buildImportPlan } from "./import-plan.js";
 import { ListePubliqueClient } from "./liste-publique.client.js";
 import { OrganismeFormationRepository } from "./organisme-formation.repository.js";
-import type { OrganismeFormationSearchResult } from "./organisme-formation.types.js";
+import type {
+  OrganismeFormationSearchResult,
+  StoredOrganismeFormation,
+} from "./organisme-formation.types.js";
 import { toSearchWords } from "./search-words.js";
 import { buildSireneCheck, selectOrganismesFormationToCheck } from "./sirene-check.js";
 
@@ -43,11 +47,16 @@ export class OrganismeFormationService {
     const words = toSearchWords(search);
     if (words.length === 0) return NO_ORGANISME_FORMATION;
 
-    return this.organismeFormationRepository.searchOrganismesFormation(
-      words,
-      { isRetire: false },
-      SEARCH_RESULT_LIMIT,
-    );
+    const { organismeFormationCount, organismesFormation } =
+      await this.organismeFormationRepository.searchOrganismesFormation(
+        words,
+        { isRetire: false },
+        SEARCH_RESULT_LIMIT,
+      );
+    return {
+      organismeFormationCount,
+      organismesFormation: organismesFormation.map((found) => nestAdresse(found)),
+    };
   }
 
   /** Premier remplissage : ne télécharge rien dès qu'un organisme est en base. */
@@ -55,6 +64,15 @@ export class OrganismeFormationService {
     if (await this.organismeFormationRepository.hasOrganismeFormation()) return;
 
     await this.syncOrganismesFormation();
+  }
+
+  /**
+   * Une adresse gardée que la forme commune ne sait pas porter (un code postal « 1320 ») est
+   * écartée ici : l'import la réécrit vide et Sirene est interrogé à sa place.
+   */
+  private async findOrganismesFormation(): Promise<StoredOrganismeFormation[]> {
+    const stored = await this.organismeFormationRepository.findOrganismesFormation();
+    return stored.map((organismeFormation) => nestAdresse(organismeFormation));
   }
 
   /** La liste d'abord, écrite même si Sirene échoue ensuite : ce qu'il n'a pas rendu attend le passage suivant. */
@@ -70,7 +88,7 @@ export class OrganismeFormationService {
   private async importListePublique(): Promise<void> {
     const { organismesFormation, invalidRowCount } =
       await this.listePubliqueClient.fetchListePublique();
-    const stored = await this.organismeFormationRepository.findOrganismesFormation();
+    const stored = await this.findOrganismesFormation();
 
     const listedCount = stored.filter(({ isRetire }) => !isRetire).length;
     if (
@@ -106,7 +124,7 @@ export class OrganismeFormationService {
    */
   private async checkAdresses(): Promise<void> {
     const toCheck = selectOrganismesFormationToCheck(
-      await this.organismeFormationRepository.findOrganismesFormation(),
+      await this.findOrganismesFormation(),
       SIRENE_RECHECK_LIMIT,
     );
 

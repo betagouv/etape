@@ -1,9 +1,11 @@
 import { normalizeForSearch } from "@etape/utils/text";
 
+import { flattenAdresse, type FlatAdresse } from "../etablissement/adresse-etablissement.js";
 import type { OrganismeFormationRepository } from "./organisme-formation.repository.js";
 import type {
   ChangementOrganismeFormation,
   CheckedOrganismeFormation,
+  FoundOrganismeFormation,
   OrganismeFormationSearchResult,
   SavedOrganismeFormation,
   StoredOrganismeFormation,
@@ -24,28 +26,31 @@ export class FakeOrganismeFormationRepository implements OrganismeFormationRepos
     words: string[],
     { isRetire }: { isRetire: boolean },
     limit: number,
-  ): Promise<OrganismeFormationSearchResult> {
+  ): Promise<OrganismeFormationSearchResult<FlatAdresse<FoundOrganismeFormation>>> {
     const searchedWords = words.map(normalizeForSearch);
     const [firstWord = ""] = searchedWords;
 
     const found = [...this.organismesFormation.values()]
       .filter((organismeFormation) => organismeFormation.isRetire === isRetire)
       .map((organismeFormation) => {
-        const { numeroDeclarationActivite, siret, denomination, codePostal, commune } =
-          organismeFormation;
+        const { numeroDeclarationActivite, siret, denomination, adresse } = organismeFormation;
 
         return {
           sortKey: normalizeForSearch(denomination),
           searchKey: normalizeForSearch(
-            [denomination, commune, codePostal, siret, numeroDeclarationActivite].join(" "),
+            [
+              denomination,
+              adresse?.commune,
+              adresse?.codePostal,
+              siret,
+              numeroDeclarationActivite,
+            ].join(" "),
           ),
           organismeFormation: {
             numeroDeclarationActivite,
             siret,
             denomination,
-            adresse: organismeFormation.adresse,
-            codePostal,
-            commune,
+            adresse,
             statutDiffusion: organismeFormation.statutDiffusion,
             isQualiopiActionFormation: organismeFormation.isQualiopiActionFormation,
           },
@@ -56,7 +61,9 @@ export class FakeOrganismeFormationRepository implements OrganismeFormationRepos
         (a, b) =>
           Number(b.sortKey.startsWith(firstWord)) - Number(a.sortKey.startsWith(firstWord)) ||
           a.sortKey.localeCompare(b.sortKey) ||
-          (a.organismeFormation.commune ?? "").localeCompare(b.organismeFormation.commune ?? "") ||
+          (a.organismeFormation.adresse?.commune ?? "").localeCompare(
+            b.organismeFormation.adresse?.commune ?? "",
+          ) ||
           a.organismeFormation.numeroDeclarationActivite.localeCompare(
             b.organismeFormation.numeroDeclarationActivite,
           ),
@@ -66,7 +73,7 @@ export class FakeOrganismeFormationRepository implements OrganismeFormationRepos
       organismeFormationCount: found.length,
       organismesFormation: found
         .slice(0, limit)
-        .map(({ organismeFormation }) => organismeFormation),
+        .map(({ organismeFormation }) => flattenAdresse(organismeFormation)),
     };
   }
 
@@ -74,8 +81,10 @@ export class FakeOrganismeFormationRepository implements OrganismeFormationRepos
     return this.organismesFormation.size > 0;
   }
 
-  async findOrganismesFormation(): Promise<StoredOrganismeFormation[]> {
-    return [...this.organismesFormation.values()];
+  async findOrganismesFormation(): Promise<FlatAdresse<StoredOrganismeFormation>[]> {
+    return [...this.organismesFormation.values()].map((organismeFormation) =>
+      flattenAdresse(organismeFormation),
+    );
   }
 
   async renumberOrganismeFormation(id: string, numeroDeclarationActivite: string): Promise<void> {

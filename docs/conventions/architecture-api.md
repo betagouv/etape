@@ -430,7 +430,7 @@ on conflict (keycloak_sub) do update set
 ### Les principes
 
 1. **Le contrat est la source, pas un reflet** : on modifie le schéma, les deux côtés cessent de compiler.
-2. **Le contrat ne contient que des schémas et des types** : aucune dépendance à NestJS ni à React, sinon il ne peut plus être partagé.
+2. **Le contrat ne contient que des schémas, des types et des fonctions pures sans dépendance qui dérivent une valeur du contrat** (`buildRoutePath`, `buildLibelleAdresse`) : aucune dépendance à NestJS ni à React, sinon il ne peut plus être partagé. Les fonctions y sont admises depuis le 16 décembre 2026 (PR #157).
 3. **La réponse est validée à la frontière du front**, pas supposée.
 4. **Un type de réponse n'est jamais un type Prisma** (principe 1 de la décision 1).
 

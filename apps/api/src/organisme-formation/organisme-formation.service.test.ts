@@ -5,7 +5,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { Env } from "../config/env.js";
 import { EtablissementService } from "../etablissement/etablissement.service.js";
-import type { AdresseEtablissement } from "../etablissement/etablissement.types.js";
+import { fakeAdresse } from "../etablissement/adresse-etablissement.fake.js";
+import type { FoundAdresseEtablissement } from "../etablissement/etablissement.types.js";
 import { ListePubliqueClient } from "./liste-publique.client.js";
 import { FakeOrganismeFormationRepository } from "./organisme-formation.repository.fake.js";
 import { OrganismeFormationService } from "./organisme-formation.service.js";
@@ -20,9 +21,7 @@ const CONTROLE: ImportedOrganismeFormation = {
   previousNumerosDeclarationActivite: [],
   denomination: "01 CONTROLE",
   siret: "33506030700097",
-  adresse: "4 ALLEE DU CARRE",
-  codePostal: "92230",
-  commune: "GENNEVILLIERS",
+  adresse: fakeAdresse({ voie: "4 ALLEE DU CARRE", codePostal: "92230", commune: "GENNEVILLIERS" }),
   codeRegion: "11",
   isQualiopiActionFormation: true,
   isQualiopiBilanCompetences: false,
@@ -36,8 +35,6 @@ const FORMA_LYON: ImportedOrganismeFormation = {
   denomination: "FORMA LYON",
   siret: "91234567800011",
   adresse: null,
-  codePostal: null,
-  commune: null,
   codeRegion: "84",
 };
 
@@ -49,11 +46,9 @@ const GRETA: ImportedOrganismeFormation = {
   codeRegion: "27",
 };
 
-const LYON: AdresseEtablissement = {
+const LYON: FoundAdresseEtablissement = {
   siret: FORMA_LYON.siret,
-  adresse: "12 RUE DE LA REPUBLIQUE",
-  codePostal: "69002",
-  commune: "LYON",
+  adresse: fakeAdresse({ voie: "12 RUE DE LA REPUBLIQUE", codePostal: "69002", commune: "LYON" }),
   statutDiffusion: STATUT_DIFFUSION.DIFFUSIBLE,
 };
 
@@ -208,9 +203,11 @@ describe("OrganismeFormationService : adresses de Sirene", () => {
 
     expect(context.findAdressesBySiret).toHaveBeenCalledExactlyOnceWith([FORMA_LYON.siret]);
     expect(context.repository.findByNumero("84691234569")).toMatchObject({
-      adresse: "12 RUE DE LA REPUBLIQUE",
-      codePostal: "69002",
-      commune: "LYON",
+      adresse: fakeAdresse({
+        voie: "12 RUE DE LA REPUBLIQUE",
+        codePostal: "69002",
+        commune: "LYON",
+      }),
       origineAdresse: ORIGINE_ADRESSE.SIRENE,
       statutDiffusion: STATUT_DIFFUSION.DIFFUSIBLE,
       sireneCheckedAt: CHECKED_AT,
@@ -233,7 +230,16 @@ describe("OrganismeFormationService : adresses de Sirene", () => {
     const id = context.repository.findByNumero("84691234569")?.id;
 
     context.findAdressesBySiret.mockResolvedValueOnce({
-      adresses: [{ ...LYON, adresse: "3 QUAI CLAUDE BERNARD", codePostal: "69007" }],
+      adresses: [
+        {
+          ...LYON,
+          adresse: fakeAdresse({
+            voie: "3 QUAI CLAUDE BERNARD",
+            codePostal: "69007",
+            commune: "LYON",
+          }),
+        },
+      ],
       invalidSirets: [],
     });
     await importListe(context, [FORMA_LYON]);
@@ -261,17 +267,15 @@ describe("OrganismeFormationService : adresses de Sirene", () => {
     context.findAdressesBySiret.mockResolvedValueOnce({ adresses: [LYON], invalidSirets: [] });
     await importListe(context, [CONTROLE, FORMA_LYON]);
 
-    expect(context.repository.findByNumero("84691234569")?.commune).toBe("LYON");
+    expect(context.repository.findByNumero("84691234569")?.adresse?.commune).toBe("LYON");
   });
 
   it("redemande dès la nuit suivante l'organisme qui a changé de SIRET et dont Sirene rend l'établissement illisible", async () => {
     const MOVED = { ...FORMA_LYON, siret: "91234567800029" };
-    const MARSEILLE: AdresseEtablissement = {
+    const MARSEILLE: FoundAdresseEtablissement = {
       ...LYON,
       siret: MOVED.siret,
-      adresse: "3 QUAI DU PORT",
-      codePostal: "13002",
-      commune: "MARSEILLE",
+      adresse: fakeAdresse({ voie: "3 QUAI DU PORT", codePostal: "13002", commune: "MARSEILLE" }),
     };
     const context = setup();
     context.findAdressesBySiret.mockResolvedValueOnce({ adresses: [LYON], invalidSirets: [] });
@@ -285,7 +289,7 @@ describe("OrganismeFormationService : adresses de Sirene", () => {
 
     expect(context.repository.findByNumero("84691234569")).toMatchObject({
       siret: MOVED.siret,
-      commune: "LYON",
+      adresse: expect.objectContaining({ commune: "LYON" }),
       sireneCheckedAt: null,
     });
 
@@ -294,19 +298,17 @@ describe("OrganismeFormationService : adresses de Sirene", () => {
 
     expect(context.findAdressesBySiret).toHaveBeenLastCalledWith([MOVED.siret]);
     expect(context.repository.findByNumero("84691234569")).toMatchObject({
-      commune: "MARSEILLE",
+      adresse: expect.objectContaining({ commune: "MARSEILLE" }),
       origineAdresse: ORIGINE_ADRESSE.SIRENE,
     });
   });
 
   it("garde son adresse à l'organisme dont Sirene rend l'établissement illisible, et vérifie les autres", async () => {
     const NEXT_CHECKED_AT = new Date("2026-12-01T05:00:00.000Z");
-    const DIJON: AdresseEtablissement = {
+    const DIJON: FoundAdresseEtablissement = {
       ...LYON,
       siret: GRETA.siret,
-      adresse: "15 RUE DE LA LIBERTE",
-      codePostal: "21000",
-      commune: "DIJON",
+      adresse: fakeAdresse({ voie: "15 RUE DE LA LIBERTE", codePostal: "21000", commune: "DIJON" }),
     };
     const context = setup();
     context.findAdressesBySiret.mockResolvedValueOnce({ adresses: [LYON], invalidSirets: [] });
@@ -320,13 +322,12 @@ describe("OrganismeFormationService : adresses de Sirene", () => {
     await importListe(context, [FORMA_LYON, GRETA]);
 
     expect(context.repository.findByNumero("84691234569")).toMatchObject({
-      adresse: "12 RUE DE LA REPUBLIQUE",
-      commune: "LYON",
+      adresse: expect.objectContaining({ voie: "12 RUE DE LA REPUBLIQUE", commune: "LYON" }),
       origineAdresse: ORIGINE_ADRESSE.SIRENE,
       sireneCheckedAt: NEXT_CHECKED_AT,
     });
     expect(context.repository.findByNumero("26210000021")).toMatchObject({
-      commune: "DIJON",
+      adresse: expect.objectContaining({ commune: "DIJON" }),
       sireneCheckedAt: NEXT_CHECKED_AT,
     });
     expect(context.repository.changements).toEqual([]);
@@ -374,17 +375,17 @@ describe("OrganismeFormationService : recherche d'un organisme", () => {
     numeroDeclarationActivite: "11930000093",
     denomination: "AFPA ACCÈS À L'EMPLOI",
     siret: "82422814200108",
-    adresse: "3 RUE FRANKLIN",
-    codePostal: "93100",
-    commune: "MONTREUIL",
+    adresse: fakeAdresse({ voie: "3 RUE FRANKLIN", codePostal: "93100", commune: "MONTREUIL" }),
   };
   const AFPA_RENNES: ImportedOrganismeFormation = {
     ...AFPA_MONTREUIL,
     numeroDeclarationActivite: "53350000035",
     siret: "82422814200207",
-    adresse: "6 AVENUE DU HAUT SANCE",
-    codePostal: "35000",
-    commune: "RENNES",
+    adresse: fakeAdresse({
+      voie: "6 AVENUE DU HAUT SANCE",
+      codePostal: "35000",
+      commune: "RENNES",
+    }),
     codeRegion: "53",
   };
   const CENTRE_AFPA: ImportedOrganismeFormation = {
@@ -423,9 +424,11 @@ describe("OrganismeFormationService : recherche d'un organisme", () => {
           numeroDeclarationActivite: "11930000093",
           siret: "82422814200108",
           denomination: "AFPA ACCÈS À L'EMPLOI",
-          adresse: "3 RUE FRANKLIN",
-          codePostal: "93100",
-          commune: "MONTREUIL",
+          adresse: fakeAdresse({
+            voie: "3 RUE FRANKLIN",
+            codePostal: "93100",
+            commune: "MONTREUIL",
+          }),
           statutDiffusion: null,
           isQualiopiActionFormation: true,
         },
@@ -459,12 +462,22 @@ describe("OrganismeFormationService : recherche d'un organisme", () => {
     const fromListe = {
       ...AFPA_RENNES,
       numeroDeclarationActivite: "84420000042",
-      commune: "ST ETIENNE",
+      adresse: fakeAdresse({
+        voie: "1 RUE DE LA GARE",
+        codePostal: "42000",
+        commune: "ST ETIENNE",
+      }),
     };
     const fromSirene = {
       ...AFPA_RENNES,
       numeroDeclarationActivite: "84420000059",
-      commune: "SAINT-ETIENNE",
+      adresse: fakeAdresse({
+        numeroVoie: "1",
+        voie: "RUE DE LA GARE",
+        codePostal: "42000",
+        commune: "SAINT-ETIENNE",
+        codeCommune: "42218",
+      }),
     };
     const { service } = await setupWith([fromListe, fromSirene, AFPA_MONTREUIL]);
 

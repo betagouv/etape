@@ -17,7 +17,9 @@ export function EmployeurOption({ etablissement }: EmployeurOptionProps) {
       {etablissement.enseigne && (
         <ComboboxOptionDetail label="Enseigne">{etablissement.enseigne}</ComboboxOptionDetail>
       )}
-      <ComboboxOptionDetail label="Adresse">{etablissement.adresse}</ComboboxOptionDetail>
+      {etablissement.adresse && (
+        <ComboboxOptionDetail label="Adresse">{etablissement.adresse.libelle}</ComboboxOptionDetail>
+      )}
       <ComboboxOptionDetail label="SIRET">{formatSiret(etablissement.siret)}</ComboboxOptionDetail>
     </>
   );

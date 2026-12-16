@@ -1,6 +1,5 @@
 import type { SearchOrganismesFormationResponse } from "@etape/api-contract";
 
-import { formatAdresse } from "./format-adresse.js";
 import type { OrganismeFormationSearchResult } from "./organisme-formation.types.js";
 
 export function toSearchOrganismesFormationResponse(
@@ -12,7 +11,7 @@ export function toSearchOrganismesFormationResponse(
       numeroDeclarationActivite: organismeFormation.numeroDeclarationActivite,
       siret: organismeFormation.siret,
       denomination: organismeFormation.denomination,
-      adresse: formatAdresse(organismeFormation),
+      adresse: organismeFormation.adresse,
       statutDiffusion: organismeFormation.statutDiffusion,
       isQualiopiActionFormation: organismeFormation.isQualiopiActionFormation,
     })),

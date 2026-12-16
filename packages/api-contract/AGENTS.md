@@ -4,11 +4,11 @@ Vue d'ensemble du dépôt : [`docs/cartographie.md`](../../docs/cartographie.md)
 
 ## Rôle
 
-La seule chose que le front et l'API partagent : le **contrat de chaque route** (méthode, chemin, schémas zod des paramètres, du corps et de la réponse). Un même fichier sert à valider côté API et à typer côté front.
+La seule chose que le front et l'API partagent : le **contrat de chaque route** (méthode, chemin, schémas zod des paramètres, du corps et de la réponse). Un même fichier sert à valider côté API et à typer côté front. S'y ajoutent des fonctions pures sans dépendance qui dérivent une valeur du contrat (`buildRoutePath`, `buildLibelleAdresse`) : rien d'autre (`architecture-api.md`, décision 3, principe 2).
 
 ## Ici / ailleurs
 
-- Ici : les définitions de route et leurs schémas zod, rangés par domaine métier (`src/dossier/dossier.routes.ts`, `dossier.schema.ts`…).
+- Ici : les définitions de route et leurs schémas zod, rangés par domaine métier (`src/dossier/dossier.routes.ts`, `dossier.schema.ts`…), et les fonctions pures qui dérivent une valeur de ces schémas.
 - Ailleurs : l'implémentation de la route → `apps/api` ; son appel → l'app front, avec TanStack Query sur `packages/api-client`.
 
 ## Lancer et vérifier
@@ -18,6 +18,7 @@ La seule chose que le front et l'API partagent : le **contrat de chaque route** 
 ```bash
 pnpm --filter @etape/api-contract run build
 pnpm --filter @etape/api-contract run lint
+pnpm --filter @etape/api-contract run test
 pnpm --filter @etape/api-contract run typecheck
 ```
 
@@ -25,11 +26,13 @@ pnpm --filter @etape/api-contract run typecheck
 
 - `src/route-definition.ts` — `HTTP_METHODS`, `RouteDefinition` et les types `RouteParams`, `RouteQuery`, `RouteBody`, `RouteResponse`.
 - `src/build-route-path.ts` — `buildRoutePath`.
+- `src/adresse/` — la forme commune d'une adresse (glossaire, « Adresse »), à reprendre par tout contrat qui en porte une : `AdresseSchema`, sa variante `AdresseEtablissementSchema`, dont la voie, le code postal et le code commune peuvent manquer et qui admet une adresse à l'étranger (`isEtranger`, `pays`, `codePays`), `buildLibelleAdresse`, qui assemble le libellé, `formatVoie` (numéro et voie) et `CODE_POSTAL_PATTERN`, dans un module sans zod (tests à côté, les seuls du package).
 
 ## Conventions
 
 - `docs/conventions/architecture-api.md`, décision 3, et `stack-front.md`, décision 5 (exemples de contrat).
 - Noms des routes et des schémas : skill `convention-nommage` (route métier en français, grammaire en anglais).
+- Le paquet est déclaré `"sideEffects": false` : un module n’y fait que déclarer et exporter. C’est ce qui permet au thème Keycloak d’importer `buildLibelleAdresse`, `formatVoie` et `CODE_POSTAL_PATTERN` sans embarquer zod (+26 Ko compressés sur l’écran d’inscription sinon, mesuré le 2026-12-15).
 
 ## État
 

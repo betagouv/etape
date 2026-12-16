@@ -189,11 +189,23 @@ model OrganismeFormation {
   siret        String
 
   // De la liste, sinon de Sirene ; seule la commune pour un établissement en diffusion partielle.
-  adresse        String?
-  codePostal     String?         @map("code_postal")
-  commune        String?
-  origineAdresse OrigineAdresse? @map("origine_adresse")
-  codeRegion     String          @map("code_region")
+  // La liste écrit la voie d'un seul tenant, numéro compris, et ne donne pas le code commune.
+  numeroVoie        String?         @map("numero_voie")
+  voie              String?
+  // Numéro et voie collés, comme avant le découpage : écrite pour que l'ancien code tourne encore
+  // pendant un déploiement ou après un retour arrière. Cesser de l'écrire, puis la supprimer dans
+  // une PR d'après.
+  adresse           String?
+  complementAdresse String?         @map("complement_adresse")
+  codePostal        String?         @map("code_postal")
+  commune           String?
+  codeCommune       String?         @map("code_commune")
+  // À l'étranger : la commune est la commune étrangère, le code postal n'a pas de format imposé.
+  isEtranger        Boolean         @default(false) @map("is_etranger")
+  pays              String?
+  codePays          String?         @map("code_pays")
+  origineAdresse    OrigineAdresse? @map("origine_adresse")
+  codeRegion        String          @map("code_region")
 
   // Vides tant que Sirene n'a pas été interrogé pour ce SIRET.
   statutDiffusion StatutDiffusion? @map("statut_diffusion")

@@ -40,4 +40,5 @@ C'est `keycloak-providers` qui recopie le JAR dans le volume d'extensions : un s
 ## État et pièges
 
 - Pas de script `typecheck` : `tsc` ne tourne que dans `build:bundle`.
+- `packages/api-contract` est lu compilé (`dist/`) par Vitest : sans son `run build`, les quatre fichiers de test de l'adresse échouent hors de turbo (`Failed to resolve import "@etape/api-contract"`).
 - Pas de port fixé : `pnpm run dev` prend 5173, comme `apps/front-office`.

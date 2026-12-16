@@ -1,6 +1,7 @@
 import { parse } from "csv-parse/sync";
 import { describe, expect, it } from "vitest";
 
+import { fakeAdresse } from "../etablissement/adresse-etablissement.fake.js";
 import { LISTE_PUBLIQUE_CSV_OPTIONS, readListePublique } from "./liste-publique.js";
 import type { ImportedOrganismeFormation, ListePublique } from "./organisme-formation.types.js";
 
@@ -19,9 +20,7 @@ const CONTROLE: ImportedOrganismeFormation = {
   previousNumerosDeclarationActivite: [],
   denomination: "01 CONTROLE",
   siret: "33506030700097",
-  adresse: "4 ALLEE DU CARRE",
-  codePostal: "92230",
-  commune: "GENNEVILLIERS",
+  adresse: fakeAdresse({ voie: "4 ALLEE DU CARRE", codePostal: "92230", commune: "GENNEVILLIERS" }),
   codeRegion: "11",
   isQualiopiActionFormation: true,
   isQualiopiBilanCompetences: false,
@@ -57,12 +56,39 @@ describe("readListePublique", () => {
         denomination: "FORMA LYON",
         siret: "91234567800011",
         adresse: null,
-        codePostal: null,
-        commune: null,
         codeRegion: "84",
         isQualiopiActionFormation: false,
       },
     ]);
+  });
+
+  it("garde la voie d'un seul tenant, sans numéro ni code commune", async () => {
+    const {
+      organismesFormation: [organismeFormation],
+    } = await read(CONTROLE_ROW);
+
+    expect(organismeFormation?.adresse).toEqual({
+      libelle: "4 ALLEE DU CARRE 92230 GENNEVILLIERS",
+      numeroVoie: null,
+      voie: "4 ALLEE DU CARRE",
+      complement: null,
+      codePostal: "92230",
+      commune: "GENNEVILLIERS",
+      arrondissement: null,
+      codeCommune: null,
+      isEtranger: false,
+      pays: null,
+      codePays: null,
+    });
+  });
+
+  it("écarte l'adresse dont le code postal n'a pas cinq chiffres, et garde l'organisme", async () => {
+    const { organismesFormation, invalidRowCount } = await read(
+      CONTROLE_ROW.replace('"92230"', '"1320"'),
+    );
+
+    expect(organismesFormation).toEqual([{ ...CONTROLE, adresse: null }]);
+    expect(invalidRowCount).toBe(0);
   });
 
   it("retire les espaces en trop de la dénomination et l'espace finale du SIRET", async () => {

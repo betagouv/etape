@@ -1,6 +1,7 @@
 import { STATUT_DIFFUSION } from "@etape/api-contract";
 import { describe, expect, it } from "vitest";
 
+import { fakeAdresse } from "../etablissement/adresse-etablissement.fake.js";
 import { buildImportPlan } from "./import-plan.js";
 import {
   ORIGINE_ADRESSE,
@@ -17,9 +18,7 @@ const CONTROLE: ImportedOrganismeFormation = {
   previousNumerosDeclarationActivite: [],
   denomination: "01 CONTROLE",
   siret: "33506030700097",
-  adresse: "4 ALLEE DU CARRE",
-  codePostal: "92230",
-  commune: "GENNEVILLIERS",
+  adresse: fakeAdresse({ voie: "4 ALLEE DU CARRE", codePostal: "92230", commune: "GENNEVILLIERS" }),
   codeRegion: "11",
   isQualiopiActionFormation: true,
   isQualiopiBilanCompetences: false,
@@ -34,8 +33,6 @@ const FORMA_LYON: ImportedOrganismeFormation = {
   denomination: "FORMA LYON",
   siret: "91234567800011",
   adresse: null,
-  codePostal: null,
-  commune: null,
   codeRegion: "84",
 };
 
@@ -44,8 +41,6 @@ const STORED_CONTROLE: StoredOrganismeFormation = {
   numeroDeclarationActivite: CONTROLE.numeroDeclarationActivite,
   siret: CONTROLE.siret,
   adresse: CONTROLE.adresse,
-  codePostal: CONTROLE.codePostal,
-  commune: CONTROLE.commune,
   origineAdresse: ORIGINE_ADRESSE.LISTE_PUBLIQUE,
   statutDiffusion: null,
   sireneCheckedAt: null,
@@ -57,9 +52,7 @@ const STORED_FORMA_LYON: StoredOrganismeFormation = {
   id: "id-forma-lyon",
   numeroDeclarationActivite: FORMA_LYON.numeroDeclarationActivite,
   siret: FORMA_LYON.siret,
-  adresse: "12 RUE DE LA REPUBLIQUE",
-  codePostal: "69002",
-  commune: "LYON",
+  adresse: fakeAdresse({ voie: "12 RUE DE LA REPUBLIQUE", codePostal: "69002", commune: "LYON" }),
   origineAdresse: ORIGINE_ADRESSE.SIRENE,
   statutDiffusion: STATUT_DIFFUSION.DIFFUSIBLE,
   sireneCheckedAt: SIRENE_CHECKED_AT,
@@ -97,9 +90,11 @@ describe("buildImportPlan : écriture", () => {
     expect(organismesFormation).toEqual([
       {
         ...FORMA_LYON,
-        adresse: "12 RUE DE LA REPUBLIQUE",
-        codePostal: "69002",
-        commune: "LYON",
+        adresse: fakeAdresse({
+          voie: "12 RUE DE LA REPUBLIQUE",
+          codePostal: "69002",
+          commune: "LYON",
+        }),
         origineAdresse: ORIGINE_ADRESSE.SIRENE,
         statutDiffusion: STATUT_DIFFUSION.DIFFUSIBLE,
         sireneCheckedAt: SIRENE_CHECKED_AT,
@@ -113,8 +108,6 @@ describe("buildImportPlan : écriture", () => {
     const unknownToSirene = {
       ...STORED_FORMA_LYON,
       adresse: null,
-      codePostal: null,
-      commune: null,
       origineAdresse: null,
       statutDiffusion: null,
     };
@@ -135,7 +128,7 @@ describe("buildImportPlan : écriture", () => {
 
     expect(organismesFormation[0]).toMatchObject({
       siret: "91234567800029",
-      commune: "LYON",
+      adresse: STORED_FORMA_LYON.adresse,
       origineAdresse: ORIGINE_ADRESSE.SIRENE,
       sireneCheckedAt: null,
     });
@@ -155,15 +148,17 @@ describe("buildImportPlan : écriture", () => {
       [
         {
           ...FORMA_LYON,
-          adresse: "3 QUAI CLAUDE BERNARD",
-          codePostal: "69007",
-          commune: "LYON 07",
+          adresse: fakeAdresse({
+            voie: "3 QUAI CLAUDE BERNARD",
+            codePostal: "69007",
+            commune: "LYON 07",
+          }),
         },
       ],
     );
 
     expect(organismesFormation[0]).toMatchObject({
-      adresse: "3 QUAI CLAUDE BERNARD",
+      adresse: expect.objectContaining({ voie: "3 QUAI CLAUDE BERNARD" }),
       origineAdresse: ORIGINE_ADRESSE.LISTE_PUBLIQUE,
       statutDiffusion: null,
       sireneCheckedAt: null,
@@ -184,8 +179,6 @@ describe("buildImportPlan : écriture", () => {
         {
           ...STORED_CONTROLE,
           adresse: null,
-          codePostal: null,
-          commune: null,
           origineAdresse: null,
         },
       ],
@@ -198,12 +191,11 @@ describe("buildImportPlan : écriture", () => {
   it("redemande Sirene quand la liste ne donne plus l'adresse qu'elle donnait", () => {
     const { organismesFormation, changements } = buildImportPlan(
       [STORED_CONTROLE],
-      [{ ...CONTROLE, adresse: null, codePostal: null, commune: null }],
+      [{ ...CONTROLE, adresse: null }],
     );
 
     expect(organismesFormation[0]).toMatchObject({
-      adresse: "4 ALLEE DU CARRE",
-      commune: "GENNEVILLIERS",
+      adresse: expect.objectContaining({ voie: "4 ALLEE DU CARRE", commune: "GENNEVILLIERS" }),
       origineAdresse: null,
       sireneCheckedAt: null,
     });
@@ -261,7 +253,7 @@ describe("buildImportPlan : changement de numéro", () => {
     expect(plan.retireIds).toEqual([]);
     expect(plan.organismesFormation[0]).toMatchObject({
       numeroDeclarationActivite: NEW_NUMERO,
-      commune: "LYON",
+      adresse: STORED_FORMA_LYON.adresse,
       origineAdresse: ORIGINE_ADRESSE.SIRENE,
     });
     expect(plan.changements).toEqual([

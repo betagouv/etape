@@ -2,6 +2,7 @@ import { Logger } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { fakeAdresse } from "../etablissement/adresse-etablissement.fake.js";
 import type { Env } from "../config/env.js";
 import { EtablissementService } from "../etablissement/etablissement.service.js";
 import { ListePubliqueClient } from "./liste-publique.client.js";
@@ -15,9 +16,7 @@ const CONTROLE: ImportedOrganismeFormation = {
   previousNumerosDeclarationActivite: [],
   denomination: "01 CONTROLE",
   siret: "33506030700097",
-  adresse: "4 ALLEE DU CARRE",
-  codePostal: "92230",
-  commune: "GENNEVILLIERS",
+  adresse: fakeAdresse({ voie: "4 ALLEE DU CARRE", codePostal: "92230", commune: "GENNEVILLIERS" }),
   codeRegion: "11",
   isQualiopiActionFormation: true,
   isQualiopiBilanCompetences: false,

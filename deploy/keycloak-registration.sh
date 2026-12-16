@@ -90,8 +90,15 @@ $KCADM update users/profile -r "$REALM" -n -f - <<'JSON'
       "multivalued": false
     },
     {
-      "name": "adresse",
-      "displayName": "Adresse",
+      "name": "numero_voie",
+      "displayName": "Numéro dans la voie",
+      "validations": { "length": { "max": 255 } },
+      "permissions": { "view": ["admin", "user"], "edit": ["admin", "user"] },
+      "multivalued": false
+    },
+    {
+      "name": "voie",
+      "displayName": "Voie",
       "validations": { "length": { "max": 255 } },
       "permissions": { "view": ["admin", "user"], "edit": ["admin", "user"] },
       "multivalued": false
@@ -113,6 +120,13 @@ $KCADM update users/profile -r "$REALM" -n -f - <<'JSON'
     {
       "name": "commune",
       "displayName": "Commune",
+      "validations": { "length": { "max": 255 } },
+      "permissions": { "view": ["admin", "user"], "edit": ["admin", "user"] },
+      "multivalued": false
+    },
+    {
+      "name": "arrondissement",
+      "displayName": "Arrondissement",
       "validations": { "length": { "max": 255 } },
       "permissions": { "view": ["admin", "user"], "edit": ["admin", "user"] },
       "multivalued": false

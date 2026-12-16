@@ -1,3 +1,15 @@
+export {
+  AdresseEtablissementSchema,
+  AdresseSchema,
+  type Adresse,
+  type AdresseEtablissement,
+} from "./adresse/adresse.schemas.js";
+export {
+  buildLibelleAdresse,
+  formatVoie,
+  type LibelleAdresseParts,
+} from "./adresse/build-libelle-adresse.js";
+export { CODE_POSTAL_PATTERN } from "./adresse/code-postal.js";
 export { getSession, refreshSession } from "./auth/auth.routes.js";
 export {
   PublicSessionSchema,

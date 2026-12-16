@@ -231,8 +231,13 @@ manuelle et le contrôle de la région.
   ce chargement échoue, un encart propose de réessayer sans perdre l'étape en cours.
   Son bouton reste affiché sous le champ dès qu'il y a des suggestions : l'API propose
   parfois d'autres rues sans dire qu'elle n'a pas trouvé la bonne.
-- **Ce que Keycloak enregistre** : `adresse`, `complement_adresse`, `code_postal`,
-  `commune`, `code_commune`, `region`. Ils ne sont pas `required` dans le profil, sinon
+- **Ce que Keycloak enregistre** : les champs de la forme commune d'une adresse
+  (`packages/api-contract/src/adresse/`), sans son libellé : `numero_voie`, `voie`,
+  `complement_adresse`, `code_postal`, `commune`, `arrondissement`, `code_commune`,
+  plus `region`. La Base adresse nationale donne le numéro à part et l'arrondissement
+  de Paris, Lyon et Marseille ; un lieu-dit n'y a pas de voie, son nom en tient lieu.
+  La saisie manuelle laisse l'arrondissement vide et garde le code de la commune
+  entière (« 75056 »). Ils ne sont pas `required` dans le profil, sinon
   Keycloak les redemanderait aux comptes existants et aux arrivées par FranceConnect.
   Seul l'écran les exige : un envoi forgé peut créer un compte sans adresse.
 

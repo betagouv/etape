@@ -12,6 +12,35 @@ import {
 
 const BASE_URL = "https://api.insee.fr/api-sirene/3.11";
 
+const MASSY = {
+  complementAdresseEtablissement: null,
+  numeroVoieEtablissement: "93",
+  indiceRepetitionEtablissement: null,
+  dernierNumeroVoieEtablissement: null,
+  typeVoieEtablissement: "AVENUE",
+  libelleVoieEtablissement: "DE PARIS",
+  codePostalEtablissement: "91300",
+  libelleCommuneEtablissement: "MASSY",
+  libelleCommuneEtrangerEtablissement: null,
+  codeCommuneEtablissement: "91377",
+  codePaysEtrangerEtablissement: null,
+  libellePaysEtrangerEtablissement: null,
+};
+
+const MASSY_ADRESSE = {
+  libelle: "93 AVENUE DE PARIS 91300 MASSY",
+  numeroVoie: "93",
+  voie: "AVENUE DE PARIS",
+  complement: null,
+  codePostal: "91300",
+  commune: "MASSY",
+  arrondissement: null,
+  codeCommune: "91377",
+  isEtranger: false,
+  pays: null,
+  codePays: null,
+};
+
 const query = (search: string): string | null | undefined =>
   buildSireneSearchUrl(BASE_URL, search)?.searchParams.get("q");
 
@@ -52,13 +81,7 @@ describe("buildSireneSearchUrl", () => {
 });
 
 describe("toSearchEtablissementsResponse", () => {
-  const adresseEtablissement = {
-    numeroVoieEtablissement: "93",
-    typeVoieEtablissement: "AVENUE",
-    libelleVoieEtablissement: "DE PARIS",
-    codePostalEtablissement: "91300",
-    libelleCommuneEtablissement: "MASSY",
-  };
+  const adresseEtablissement = MASSY;
 
   it("reprend l'établissement et le libellé NAF de son activité", () => {
     const response = toSearchEtablissementsResponse({
@@ -89,7 +112,7 @@ describe("toSearchEtablissementsResponse", () => {
           siret: "65201405100732",
           denomination: "CARREFOUR",
           enseigne: "ASSURANCES CARREFOUR - SERVICES FIN",
-          adresse: "93 AVENUE DE PARIS 91300 MASSY",
+          adresse: MASSY_ADRESSE,
           secteurActivite: "Activités des sociétés holding",
         },
       ],
@@ -118,6 +141,34 @@ describe("toSearchEtablissementsResponse", () => {
     expect(etablissement.denomination).toBe("SEPHORA CABRION");
     expect(etablissement.secteurActivite).toBeNull();
   });
+
+  it("laisse sans adresse l'établissement dont Sirene ne donne ni commune ni pays", () => {
+    const [etablissement] = toSearchEtablissementsResponse({
+      header: { total: 1 },
+      etablissements: [
+        {
+          siret: "31218442700010",
+          uniteLegale: {
+            denominationUniteLegale: "ACME",
+            nomUniteLegale: null,
+            prenomUsuelUniteLegale: null,
+          },
+          adresseEtablissement: {
+            ...adresseEtablissement,
+            numeroVoieEtablissement: null,
+            typeVoieEtablissement: null,
+            libelleVoieEtablissement: null,
+            codePostalEtablissement: null,
+            libelleCommuneEtablissement: null,
+            codeCommuneEtablissement: null,
+          },
+          periodesEtablissement: [],
+        },
+      ],
+    }).etablissements;
+
+    expect(etablissement.adresse).toBeNull();
+  });
 });
 
 describe("buildSireneAdressesRequestBody", () => {
@@ -128,8 +179,11 @@ describe("buildSireneAdressesRequestBody", () => {
       q: "siret:50393256800010 OR siret:65201405100732",
       nombre: "2",
       champs:
-        "siret,statutDiffusionEtablissement,numeroVoieEtablissement,typeVoieEtablissement," +
-        "libelleVoieEtablissement,codePostalEtablissement,libelleCommuneEtablissement",
+        "siret,statutDiffusionEtablissement,complementAdresseEtablissement," +
+        "numeroVoieEtablissement,indiceRepetitionEtablissement,dernierNumeroVoieEtablissement," +
+        "typeVoieEtablissement,libelleVoieEtablissement,codePostalEtablissement," +
+        "libelleCommuneEtablissement,libelleCommuneEtrangerEtablissement," +
+        "codeCommuneEtablissement,codePaysEtrangerEtablissement,libellePaysEtrangerEtablissement",
     });
   });
 
@@ -152,20 +206,10 @@ describe("buildSireneAdressesRequestBody", () => {
 });
 
 describe("toAdressesEtablissement", () => {
-  it("rend la voie, le code postal et la commune d'un établissement diffusible", () => {
+  it("rend l'adresse à la forme commune d'un établissement diffusible", () => {
     const response = sireneAdressesResponseSchema.parse({
       etablissements: [
-        {
-          siret: "65201405100732",
-          statutDiffusionEtablissement: "O",
-          adresseEtablissement: {
-            numeroVoieEtablissement: "93",
-            typeVoieEtablissement: "AVENUE",
-            libelleVoieEtablissement: "DE PARIS",
-            codePostalEtablissement: "91300",
-            libelleCommuneEtablissement: "MASSY",
-          },
-        },
+        { siret: "65201405100732", statutDiffusionEtablissement: "O", adresseEtablissement: MASSY },
       ],
     });
 
@@ -173,9 +217,7 @@ describe("toAdressesEtablissement", () => {
       adresses: [
         {
           siret: "65201405100732",
-          adresse: "93 AVENUE DE PARIS",
-          codePostal: "91300",
-          commune: "MASSY",
+          adresse: MASSY_ADRESSE,
           statutDiffusion: STATUT_DIFFUSION.DIFFUSIBLE,
         },
       ],
@@ -190,33 +232,40 @@ describe("toAdressesEtablissement", () => {
           siret: "79123456700018",
           statutDiffusionEtablissement: "P",
           adresseEtablissement: {
+            ...MASSY,
             numeroVoieEtablissement: "[ND]",
             typeVoieEtablissement: "[ND]",
             libelleVoieEtablissement: "[ND]",
             codePostalEtablissement: "[ND]",
             libelleCommuneEtablissement: "CALUIRE-ET-CUIRE",
+            codeCommuneEtablissement: "69034",
           },
         },
       ],
     });
 
-    expect(toAdressesEtablissement(response)).toEqual({
-      adresses: [
-        {
-          siret: "79123456700018",
-          adresse: null,
-          codePostal: null,
-          commune: "CALUIRE-ET-CUIRE",
-          statutDiffusion: STATUT_DIFFUSION.PARTIELLE,
-        },
-      ],
-      invalidSirets: [],
+    const {
+      adresses: [found],
+      invalidSirets,
+    } = toAdressesEtablissement(response);
+
+    expect(found).toMatchObject({
+      siret: "79123456700018",
+      adresse: {
+        libelle: "CALUIRE-ET-CUIRE",
+        voie: null,
+        codePostal: null,
+        commune: "CALUIRE-ET-CUIRE",
+        codeCommune: "69034",
+      },
+      statutDiffusion: STATUT_DIFFUSION.PARTIELLE,
     });
+    expect(invalidSirets).toEqual([]);
   });
 
-  it("rend une voie sans numéro, pour un lieu-dit", () => {
+  it("rend sans adresse l'établissement dont Sirene ne donne ni commune ni pays", () => {
     const {
-      adresses: [adresse],
+      adresses: [found],
     } = toAdressesEtablissement(
       sireneAdressesResponseSchema.parse({
         etablissements: [
@@ -224,39 +273,30 @@ describe("toAdressesEtablissement", () => {
             siret: "31497181300022",
             statutDiffusionEtablissement: "O",
             adresseEtablissement: {
-              numeroVoieEtablissement: null,
-              typeVoieEtablissement: null,
-              libelleVoieEtablissement: "LE BOURG",
-              codePostalEtablissement: "17700",
-              libelleCommuneEtablissement: "SURGERES",
+              ...MASSY,
+              libelleCommuneEtablissement: null,
+              codeCommuneEtablissement: null,
             },
           },
         ],
       }),
     );
 
-    expect(adresse?.adresse).toBe("LE BOURG");
+    expect(found).toEqual({
+      siret: "31497181300022",
+      adresse: null,
+      statutDiffusion: STATUT_DIFFUSION.DIFFUSIBLE,
+    });
   });
 
   describe("établissement illisible", () => {
-    const ADRESSE = {
-      numeroVoieEtablissement: null,
-      typeVoieEtablissement: null,
-      libelleVoieEtablissement: "LE BOURG",
-      codePostalEtablissement: "17700",
-      libelleCommuneEtablissement: "SURGERES",
-    };
+    const ADRESSE = MASSY;
     const READABLE = {
       siret: "31497181300022",
       statutDiffusionEtablissement: "O",
       adresseEtablissement: ADRESSE,
     };
-    const ADRESSE_WITHOUT_VOIE = {
-      numeroVoieEtablissement: null,
-      typeVoieEtablissement: null,
-      codePostalEtablissement: "17700",
-      libelleCommuneEtablissement: "SURGERES",
-    };
+    const ADRESSE_WITHOUT_VOIE = { ...MASSY, libelleVoieEtablissement: undefined };
 
     it.each([
       {

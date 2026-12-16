@@ -1,6 +1,7 @@
 import { STATUT_DIFFUSION } from "@etape/api-contract";
 import { describe, expect, it } from "vitest";
 
+import { fakeAdresse } from "../etablissement/adresse-etablissement.fake.js";
 import { toSearchOrganismesFormationResponse } from "./organisme-formation.mapper.js";
 import type { FoundOrganismeFormation } from "./organisme-formation.types.js";
 
@@ -8,15 +9,13 @@ const CONTROLE: FoundOrganismeFormation = {
   numeroDeclarationActivite: "11756782875",
   siret: "33506030700097",
   denomination: "01 CONTROLE",
-  adresse: "4 ALLEE DU CARRE",
-  codePostal: "92230",
-  commune: "GENNEVILLIERS",
+  adresse: fakeAdresse({ voie: "4 ALLEE DU CARRE", codePostal: "92230", commune: "GENNEVILLIERS" }),
   statutDiffusion: null,
   isQualiopiActionFormation: true,
 };
 
 describe("toSearchOrganismesFormationResponse", () => {
-  it("met l'adresse en une ligne et ne laisse sortir que les champs du contrat", () => {
+  it("rend l'adresse à la forme commune et ne laisse sortir que les champs du contrat", () => {
     const withExtraField = { ...CONTROLE, isRetire: false };
 
     expect(
@@ -31,7 +30,19 @@ describe("toSearchOrganismesFormationResponse", () => {
           numeroDeclarationActivite: "11756782875",
           siret: "33506030700097",
           denomination: "01 CONTROLE",
-          adresse: "4 ALLEE DU CARRE 92230 GENNEVILLIERS",
+          adresse: {
+            libelle: "4 ALLEE DU CARRE 92230 GENNEVILLIERS",
+            numeroVoie: null,
+            voie: "4 ALLEE DU CARRE",
+            complement: null,
+            codePostal: "92230",
+            commune: "GENNEVILLIERS",
+            arrondissement: null,
+            codeCommune: null,
+            isEtranger: false,
+            pays: null,
+            codePays: null,
+          },
           statutDiffusion: null,
           isQualiopiActionFormation: true,
         },
@@ -45,17 +56,18 @@ describe("toSearchOrganismesFormationResponse", () => {
       organismesFormation: [
         {
           ...CONTROLE,
-          adresse: null,
-          codePostal: null,
-          commune: "CALUIRE-ET-CUIRE",
+          adresse: fakeAdresse({ commune: "CALUIRE-ET-CUIRE" }),
           statutDiffusion: STATUT_DIFFUSION.PARTIELLE,
         },
-        { ...CONTROLE, adresse: null, codePostal: null, commune: null },
+        { ...CONTROLE, adresse: null },
       ],
     });
 
     expect(
-      organismesFormation.map(({ adresse, statutDiffusion }) => [adresse, statutDiffusion]),
+      organismesFormation.map(({ adresse, statutDiffusion }) => [
+        adresse?.libelle ?? null,
+        statutDiffusion,
+      ]),
     ).toEqual([
       ["CALUIRE-ET-CUIRE", STATUT_DIFFUSION.PARTIELLE],
       [null, null],

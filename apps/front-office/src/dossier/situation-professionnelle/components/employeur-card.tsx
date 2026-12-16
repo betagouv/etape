@@ -18,10 +18,10 @@ export function EmployeurCard({ etablissement, isFocusRequested, onChange }: Emp
   return (
     <SelectionCard
       title={etablissement.denomination}
-      // Sirene ne donne pas toujours l'enseigne ni un secteur de la NAF rév. 2 : `null`, sans ligne.
+      // Sirene ne donne pas toujours l'enseigne, l'adresse ni un secteur de la NAF rév. 2 : `null`, sans ligne.
       details={[
         { Icon: SignpostIcon, label: "Enseigne", value: etablissement.enseigne },
-        { Icon: MapPinnedIcon, label: "Adresse", value: etablissement.adresse },
+        { Icon: MapPinnedIcon, label: "Adresse", value: etablissement.adresse?.libelle ?? null },
         { Icon: FileDigitIcon, label: "SIRET", value: formatSiret(etablissement.siret) },
         {
           Icon: BriefcaseBusinessIcon,

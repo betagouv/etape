@@ -10,6 +10,7 @@ import { z } from "zod";
 import { joinParts } from "../common/join-parts.js";
 import { LIBELLES_NAF } from "../secteur-activite/libelles-naf.js";
 import type { FoundAdressesEtablissement } from "./etablissement.types.js";
+import { SIRENE_ADRESSE_FIELD_NAMES, sireneAdresseSchema, toAdresse } from "./sirene-adresse.js";
 
 const SEARCH_RESULT_LIMIT = 20;
 
@@ -21,11 +22,7 @@ const SIRENE_FIELDS = [
   "nomUniteLegale",
   "prenomUsuelUniteLegale",
   "enseigne1Etablissement",
-  "numeroVoieEtablissement",
-  "typeVoieEtablissement",
-  "libelleVoieEtablissement",
-  "codePostalEtablissement",
-  "libelleCommuneEtablissement",
+  ...SIRENE_ADRESSE_FIELD_NAMES,
   "activitePrincipaleEtablissement",
 ].join(",");
 
@@ -36,13 +33,7 @@ const sireneEtablissementSchema = z.object({
     nomUniteLegale: z.string().nullable(),
     prenomUsuelUniteLegale: z.string().nullable(),
   }),
-  adresseEtablissement: z.object({
-    numeroVoieEtablissement: z.string().nullable(),
-    typeVoieEtablissement: z.string().nullable(),
-    libelleVoieEtablissement: z.string().nullable(),
-    codePostalEtablissement: z.string().nullable(),
-    libelleCommuneEtablissement: z.string().nullable(),
-  }),
+  adresseEtablissement: sireneAdresseSchema,
   /** La période en cours d'abord. */
   periodesEtablissement: z.array(
     z.object({
@@ -60,15 +51,8 @@ export const SIRENE_MAX_SIRETS_PER_REQUEST = 1_000;
 const SIRENE_ADRESSE_FIELDS = [
   "siret",
   "statutDiffusionEtablissement",
-  "numeroVoieEtablissement",
-  "typeVoieEtablissement",
-  "libelleVoieEtablissement",
-  "codePostalEtablissement",
-  "libelleCommuneEtablissement",
+  ...SIRENE_ADRESSE_FIELD_NAMES,
 ].join(",");
-
-// Ce que Sirene écrit à la place d'une donnée qu'il ne diffuse pas.
-const NOT_DIFFUSED = "[ND]";
 
 const SIRENE_STATUT_DIFFUSION = { O: "O", P: "P" } as const;
 
@@ -79,21 +63,10 @@ const STATUTS_DIFFUSION: Record<SireneStatutDiffusion, StatutDiffusion> = {
   [SIRENE_STATUT_DIFFUSION.P]: STATUT_DIFFUSION.PARTIELLE,
 };
 
-const diffusedTextSchema = z
-  .string()
-  .nullable()
-  .transform((value) => (value === NOT_DIFFUSED ? null : value));
-
 const sireneAdresseEtablissementSchema = z.object({
   siret: z.string(),
   statutDiffusionEtablissement: z.enum(SIRENE_STATUT_DIFFUSION),
-  adresseEtablissement: z.object({
-    numeroVoieEtablissement: diffusedTextSchema,
-    typeVoieEtablissement: diffusedTextSchema,
-    libelleVoieEtablissement: diffusedTextSchema,
-    codePostalEtablissement: diffusedTextSchema,
-    libelleCommuneEtablissement: diffusedTextSchema,
-  }),
+  adresseEtablissement: sireneAdresseSchema,
 });
 
 /**
@@ -106,11 +79,6 @@ export const sireneAdressesResponseSchema = z.object({
 });
 
 export type SireneAdressesResponse = z.infer<typeof sireneAdressesResponseSchema>;
-
-type SireneVoie = Pick<
-  SireneEtablissement["adresseEtablissement"],
-  "numeroVoieEtablissement" | "typeVoieEtablissement" | "libelleVoieEtablissement"
->;
 
 /** Réponse de `GET /siret` restreinte à `SIRENE_FIELDS`. */
 export const sireneSearchResponseSchema = z.object({
@@ -181,9 +149,7 @@ export function toAdressesEtablissement(
     const { siret, statutDiffusionEtablissement, adresseEtablissement } = result.data;
     found.adresses.push({
       siret,
-      adresse: formatVoie(adresseEtablissement),
-      codePostal: adresseEtablissement.codePostalEtablissement,
-      commune: adresseEtablissement.libelleCommuneEtablissement,
+      adresse: toAdresse(adresseEtablissement),
       statutDiffusion: STATUTS_DIFFUSION[statutDiffusionEtablissement],
     });
   }
@@ -215,22 +181,8 @@ function toEtablissement({
       joinParts([uniteLegale.prenomUsuelUniteLegale, uniteLegale.nomUniteLegale]) ??
       "",
     enseigne: periode?.enseigne1Etablissement ?? null,
-    adresse:
-      joinParts([
-        formatVoie(adresse),
-        adresse.codePostalEtablissement,
-        adresse.libelleCommuneEtablissement,
-      ]) ?? "",
+    adresse: toAdresse(adresse),
     // Hors NAF rév. 2 (ancienne nomenclature) ou sans code : pas de libellé.
     secteurActivite: (codeNaf && LIBELLES_NAF[codeNaf]) ?? null,
   };
-}
-
-/** « 93 AVENUE DE PARIS » ; `null` sans aucune partie. */
-function formatVoie(voie: SireneVoie): string | null {
-  return joinParts([
-    voie.numeroVoieEtablissement,
-    voie.typeVoieEtablissement,
-    voie.libelleVoieEtablissement,
-  ]);
 }
