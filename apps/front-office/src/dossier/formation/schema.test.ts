@@ -223,12 +223,7 @@ describe("formationSchema", () => {
     ]);
   });
 
-  it("refuse un contenu de plus de 1000 caractères", () => {
-    const data = { ...VALID_FORM, contenuFormation: "a".repeat(LONGUEUR_MAX_TEXTE + 1) };
-    expect(findMessages(data, "contenuFormation")).toHaveLength(1);
-  });
-
-  it.each(["motivationChoixFormation", "apportFormation"])(
+  it.each(["contenuFormation", "motivationChoixFormation", "apportFormation"])(
     "refuse plus de 1000 caractères dans %s",
     (fieldName) => {
       const data = { ...VALID_FORM, [fieldName]: "a".repeat(LONGUEUR_MAX_TEXTE + 1) };

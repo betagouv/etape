@@ -139,6 +139,22 @@ describe("useFormationForm", () => {
     });
   });
 
+  it("ne laisse qu'un champ dans « Votre choix », puis plus rien une fois les deux remplis", () => {
+    const result = renderForm();
+
+    setValues(result.current.form, { motivationChoixFormation: "Deux organismes comparés." });
+    expect(result.current.sections[FORMATION_SECTION.CHOIX]).toEqual({
+      remainingFieldCount: 1,
+      errorCount: 0,
+    });
+
+    setValues(result.current.form, { apportFormation: "La pratique en fournil." });
+    expect(result.current.sections[FORMATION_SECTION.CHOIX]).toEqual({
+      remainingFieldCount: 0,
+      errorCount: 0,
+    });
+  });
+
   it("en saisie manuelle de l'organisme, compte six champs, sans le NDA ni le domaine", () => {
     const result = renderForm();
 
