@@ -28,6 +28,7 @@ import { VoletErrorsAlert } from "../components/volet-errors-alert";
 import { useDossierVolets } from "../hooks/use-dossier-volets";
 import { useErrorsAlert } from "../hooks/use-errors-alert";
 import { VoletNotice } from "../components/volet-notice";
+import { DATE_DESCRIPTION } from "../domain/field-date";
 import type { VoletNoticeContent } from "../domain/volets";
 import {
   CIVILITE_LABEL,
@@ -105,7 +106,7 @@ export function InformationsForm({ formId, notice, onSubmitValid }: Informations
                 <DateField
                   id="dateNaissance"
                   label={INFORMATIONS_FIELD_LABEL.dateNaissance}
-                  description="Format : JJ/MM/AAAA"
+                  description={DATE_DESCRIPTION}
                   getCalendar={computeDateNaissanceCalendar}
                   field={field}
                   error={fieldState.error}

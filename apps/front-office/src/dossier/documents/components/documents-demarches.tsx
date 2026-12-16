@@ -28,9 +28,7 @@ export function DocumentsDemarches() {
         {documents.length === 0 ? (
           <div className="flex flex-col items-start gap-1">
             <FieldDescription>
-              {EMPTY_DEMARCHES_TEXT}
-              <br />
-              {formatEmptyDemarchesHint(voletLabel)}
+              {`${EMPTY_DEMARCHES_TEXT}\n${formatEmptyDemarchesHint(voletLabel)}`}
             </FieldDescription>
             <Button asChild variant="link" size="sm">
               <VoletLink voletId={voletId}>Compléter mes démarches</VoletLink>

@@ -15,6 +15,7 @@ import { SectionCounter } from "../components/section-counter";
 import { VoletErrorsAlert } from "../components/volet-errors-alert";
 import { DateField } from "../components/date-field";
 import { useDossierVolets } from "../hooks/use-dossier-volets";
+import { DATE_DESCRIPTION } from "../domain/field-date";
 import { isOui, OUI_NON_LABEL } from "../domain/oui-non";
 import { useErrorsAlert } from "../hooks/use-errors-alert";
 import { EmployeurField } from "./components/employeur-field";
@@ -104,7 +105,7 @@ export function SituationProfessionnelleForm({
                   <DateField
                     id={SITUATION_PROFESSIONNELLE_FIELD.DATE_DEMISSION}
                     label={SITUATION_PROFESSIONNELLE_FIELD_LABEL.dateDemission}
-                    description="Date de l’accusé de réception ou de la remise en main propre contre décharge. Format : JJ/MM/AAAA"
+                    description={`Date de l’accusé de réception ou de la remise en main propre contre décharge. ${DATE_DESCRIPTION}`}
                     getCalendar={computeDateDemissionCalendar}
                     field={field}
                     error={fieldState.error}

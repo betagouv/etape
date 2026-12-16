@@ -74,6 +74,8 @@ const EMPTY_FORM = {
   telephoneOrganismeFormation: "",
   emailOrganismeFormation: "",
   lieuFormation: "",
+  motivationChoixFormation: "",
+  apportFormation: "",
 };
 
 /** Tout est rempli, diplôme choisi dans les répertoires et organisme choisi dans la liste. */
@@ -91,6 +93,8 @@ const VALID_FORM = {
   telephoneOrganismeFormation: "01 23 45 67 89",
   emailOrganismeFormation: "contact@organisme.fr",
   lieuFormation: "Gennevilliers",
+  motivationChoixFormation: "Deux organismes comparés ; celui-ci propose l’alternance.",
+  apportFormation: "Elle couvre la pratique en fournil qui me manque.",
 };
 
 /** L'organisme saisi à la main, le diplôme restant choisi dans les répertoires. */
@@ -134,6 +138,8 @@ describe("formationSchema", () => {
         "telephoneOrganismeFormation",
         "emailOrganismeFormation",
         "lieuFormation",
+        "motivationChoixFormation",
+        "apportFormation",
       ]),
     );
     expect(findMessages(EMPTY_FORM, "dureeFormation")[0]).toBe(
@@ -217,10 +223,13 @@ describe("formationSchema", () => {
     ]);
   });
 
-  it("refuse un contenu de plus de 1000 caractères", () => {
-    const data = { ...VALID_FORM, contenuFormation: "a".repeat(LONGUEUR_MAX_TEXTE + 1) };
-    expect(findMessages(data, "contenuFormation")).toHaveLength(1);
-  });
+  it.each(["contenuFormation", "motivationChoixFormation", "apportFormation"])(
+    "refuse plus de 1000 caractères dans %s",
+    (fieldName) => {
+      const data = { ...VALID_FORM, [fieldName]: "a".repeat(LONGUEUR_MAX_TEXTE + 1) };
+      expect(findMessages(data, fieldName)).toHaveLength(1);
+    },
+  );
 
   it("exige l'organisme choisi en recherche", () => {
     const data = { ...VALID_FORM, organismeFormation: null };

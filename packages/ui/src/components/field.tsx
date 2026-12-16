@@ -184,6 +184,8 @@ function FieldDescription({ className, ...props }: React.ComponentProps<"p">) {
         "text-muted-foreground text-sm leading-5 font-normal group-has-[[data-orientation=horizontal]]/field:text-balance",
         // Sans le `nth-last-2:-mt-1` de la source shadcn : dans le kit, l'aide reste à 8 px, où qu'elle soit placée.
         "last:mt-0 [[data-variant=legend]+&]:-mt-1.5",
+        // Une aide en deux phrases s'écrit en une chaîne : son `\n` passe à la ligne.
+        "whitespace-pre-line",
         "[&>a:hover]:text-primary [&>a]:underline [&>a]:underline-offset-4",
         className,
       )}

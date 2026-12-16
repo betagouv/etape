@@ -19,6 +19,7 @@ import { findFieldsAfterOui, OUI_NON } from "../domain/oui-non";
 import { requireFilled } from "../domain/require-filled";
 import { LONGUEUR_MAX_TEXTE, LONGUEUR_MAX_TEXTE_MESSAGE } from "../domain/longueur-max-texte";
 import { formatCode } from "../domain/format-code";
+import { texteObligatoireSchema } from "../texte-obligatoire-schema";
 import { TYPE_DEMARCHE } from "./domain/type-demarche";
 
 const CODE_ROME_PATTERN = /^[A-Z]\d{4}$/;
@@ -50,21 +51,13 @@ const baseFuturMetierSchema = z.object({
   // Le champ n'est mis en forme qu'à sa sortie : un envoi par Entrée arrive avec la saisie brute.
   codeRome: z.string().transform(formatCode),
   specialisation: z.string().trim(),
-  quotidienMetier: z
-    .string()
-    .trim()
-    .min(1, "Veuillez décrire le quotidien de ce métier.")
-    .max(LONGUEUR_MAX_TEXTE, LONGUEUR_MAX_TEXTE_MESSAGE),
-  conditionsEmploi: z
-    .string()
-    .trim()
-    .min(1, "Veuillez indiquer les conditions habituelles d’emploi dans le métier visé.")
-    .max(LONGUEUR_MAX_TEXTE, LONGUEUR_MAX_TEXTE_MESSAGE),
-  debouches: z
-    .string()
-    .trim()
-    .min(1, "Veuillez indiquer ce que vous savez des débouchés dans ce métier.")
-    .max(LONGUEUR_MAX_TEXTE, LONGUEUR_MAX_TEXTE_MESSAGE),
+  quotidienMetier: texteObligatoireSchema("Veuillez décrire le quotidien de ce métier."),
+  conditionsEmploi: texteObligatoireSchema(
+    "Veuillez indiquer les conditions habituelles d’emploi dans le métier visé.",
+  ),
+  debouches: texteObligatoireSchema(
+    "Veuillez indiquer ce que vous savez des débouchés dans ce métier.",
+  ),
   demarcheDecouverte: z.enum(
     OUI_NON,
     "Veuillez indiquer si vous avez entrepris des démarches pour découvrir ce métier.",

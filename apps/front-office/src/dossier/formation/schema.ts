@@ -4,9 +4,9 @@ import { z } from "zod";
 import { ENTRY_MODE, type EntryMode } from "../domain/entry-mode";
 import { formatCode } from "../domain/format-code";
 import { requireFilled } from "../domain/require-filled";
-import { LONGUEUR_MAX_TEXTE, LONGUEUR_MAX_TEXTE_MESSAGE } from "../domain/longueur-max-texte";
 import { isSiretComplete, SIRET_MESSAGE } from "../domain/validate-siret";
 import { TELEPHONE_MESSAGE, TELEPHONE_PATTERN } from "../domain/validate-telephone";
+import { texteObligatoireSchema } from "../texte-obligatoire-schema";
 import { dateFormationSchema } from "./date-formation-schema";
 import {
   HORIZON_DATE_DEBUT_FORMATION_ANNEES,
@@ -83,11 +83,7 @@ const baseFormationSchema = z.object({
   modalitesFormation: z
     .array(z.enum(MODALITE_FORMATION))
     .min(1, "Veuillez indiquer comment se déroule la formation."),
-  contenuFormation: z
-    .string()
-    .trim()
-    .min(1, "Veuillez décrire le contenu de la formation.")
-    .max(LONGUEUR_MAX_TEXTE, LONGUEUR_MAX_TEXTE_MESSAGE),
+  contenuFormation: texteObligatoireSchema("Veuillez décrire le contenu de la formation."),
   organismeFormationEntryMode: z.enum(ENTRY_MODE),
   organismeFormation: OrganismeFormationSchema.nullable(),
   denominationOrganismeFormation: z.string().trim(),
@@ -107,6 +103,12 @@ const baseFormationSchema = z.object({
     .min(1, "Veuillez saisir l’adresse e-mail de l’organisme.")
     .pipe(z.email("Saisissez une adresse e-mail valide, par exemple contact@organisme.fr.")),
   lieuFormation: z.string().trim().min(1, "Veuillez indiquer le lieu de la formation."),
+  motivationChoixFormation: texteObligatoireSchema(
+    "Veuillez indiquer pourquoi vous avez choisi cette formation plutôt qu’une autre.",
+  ),
+  apportFormation: texteObligatoireSchema(
+    "Veuillez indiquer en quoi cette formation vous prépare à votre futur métier.",
+  ),
 });
 
 /** Les champs que lit le contrôle d'ensemble : il ne s'exécute que s'ils ont le bon type. */
@@ -223,6 +225,8 @@ export const FORMATION_FIELD = {
   TELEPHONE_ORGANISME_FORMATION: "telephoneOrganismeFormation",
   EMAIL_ORGANISME_FORMATION: "emailOrganismeFormation",
   LIEU_FORMATION: "lieuFormation",
+  MOTIVATION_CHOIX_FORMATION: "motivationChoixFormation",
+  APPORT_FORMATION: "apportFormation",
 } as const satisfies Record<string, FormationFieldName>;
 
 /** Libellés des champs saisis, partagés par le formulaire et l'annonce de leurs erreurs. */
@@ -250,12 +254,19 @@ export const FORMATION_FIELD_LABEL: Record<
   telephoneOrganismeFormation: "Téléphone de l’organisme",
   emailOrganismeFormation: "Adresse e-mail de l’organisme",
   lieuFormation: "Lieu de la formation",
+  motivationChoixFormation: "Pourquoi avez-vous choisi cette formation plutôt qu’une autre ?",
+  apportFormation: "En quoi cette formation vous prépare-t-elle à votre futur métier ?",
 };
+
+/** L'aide de « En quoi cette formation vous prépare-t-elle à votre futur métier ? », en deux lignes (maquette 01). */
+export const APPORT_FORMATION_DESCRIPTION =
+  "Ce qu’elle vous apporte par rapport aux compétences à acquérir, et les prérequis que vous remplissez.\nVous pourrez déposer dans «\u00a0Mes documents\u00a0» le bilan de positionnement et les justificatifs de prérequis demandés par l’organisme.";
 
 /** Les sections du volet qui portent un compteur ; les suivantes viendront avec leur ticket. */
 export const FORMATION_SECTION = {
   FORMATION: "formation",
   ORGANISME_FORMATION: "organismeFormation",
+  CHOIX: "choix",
 } as const;
 
 /** Une section du volet, parmi celles de `FORMATION_SECTION`. */

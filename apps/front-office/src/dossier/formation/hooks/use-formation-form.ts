@@ -56,6 +56,8 @@ export function useFormationForm(): UseFormationFormResult {
       telephoneOrganismeFormation: "",
       emailOrganismeFormation: "",
       lieuFormation: "",
+      motivationChoixFormation: "",
+      apportFormation: "",
     },
   });
 
@@ -79,6 +81,11 @@ export function useFormationForm(): UseFormationFormResult {
     [FORMATION_SECTION.ORGANISME_FORMATION]: computeSectionProgress(
       requiredFields,
       FORMATION_SECTION.ORGANISME_FORMATION,
+      errors,
+    ),
+    [FORMATION_SECTION.CHOIX]: computeSectionProgress(
+      requiredFields,
+      FORMATION_SECTION.CHOIX,
       errors,
     ),
   };

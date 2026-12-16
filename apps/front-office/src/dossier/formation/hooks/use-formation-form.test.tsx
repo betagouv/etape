@@ -60,6 +60,8 @@ const FILLED_WITHOUT_CERTIFICATION: Partial<FormationFormData> = {
   dateFinFormation: formatFieldDate(addDays(new Date(), 365)),
   modalitesFormation: [MODALITE_FORMATION.PRESENTIEL],
   contenuFormation: "Technologie, pratique professionnelle, hygiène et sécurité.",
+  motivationChoixFormation: "Deux organismes comparés ; celui-ci propose l’alternance.",
+  apportFormation: "Elle couvre la pratique en fournil qui me manque.",
 };
 
 type Form = UseFormationFormResult["form"];
@@ -81,18 +83,19 @@ async function submit(form: Form): Promise<void> {
 }
 
 describe("useFormationForm", () => {
-  it("demande huit champs pour la formation et quatre pour l'organisme quand rien n'est saisi, comme la maquette", () => {
+  it("demande huit champs pour la formation, quatre pour l'organisme et deux pour le choix quand rien n'est saisi, comme la maquette", () => {
     const result = renderForm();
 
     expect(result.current.progress).toEqual({
-      requiredFieldCount: 12,
+      requiredFieldCount: 14,
       filledFieldCount: 0,
-      remainingFieldCount: 12,
+      remainingFieldCount: 14,
       errorCount: 0,
     });
     expect(result.current.sections).toEqual({
       [FORMATION_SECTION.FORMATION]: { remainingFieldCount: 8, errorCount: 0 },
       [FORMATION_SECTION.ORGANISME_FORMATION]: { remainingFieldCount: 4, errorCount: 0 },
+      [FORMATION_SECTION.CHOIX]: { remainingFieldCount: 2, errorCount: 0 },
     });
     expect(result.current.voletErrors).toEqual([]);
   });
@@ -116,7 +119,7 @@ describe("useFormationForm", () => {
       intituleCertificationVisee: "CAP Boulanger",
     });
 
-    expect(result.current.progress.requiredFieldCount).toBe(12);
+    expect(result.current.progress.requiredFieldCount).toBe(14);
     expect(result.current.progress.remainingFieldCount).toBe(0);
   });
 
@@ -136,6 +139,22 @@ describe("useFormationForm", () => {
     });
   });
 
+  it("ne laisse qu'un champ dans « Votre choix », puis plus rien une fois les deux remplis", () => {
+    const result = renderForm();
+
+    setValues(result.current.form, { motivationChoixFormation: "Deux organismes comparés." });
+    expect(result.current.sections[FORMATION_SECTION.CHOIX]).toEqual({
+      remainingFieldCount: 1,
+      errorCount: 0,
+    });
+
+    setValues(result.current.form, { apportFormation: "La pratique en fournil." });
+    expect(result.current.sections[FORMATION_SECTION.CHOIX]).toEqual({
+      remainingFieldCount: 0,
+      errorCount: 0,
+    });
+  });
+
   it("en saisie manuelle de l'organisme, compte six champs, sans le NDA ni le domaine", () => {
     const result = renderForm();
 
@@ -146,7 +165,7 @@ describe("useFormationForm", () => {
       adresseOrganismeFormation: "3 rue Franklin, 93100 Montreuil",
     });
 
-    expect(result.current.progress.requiredFieldCount).toBe(14);
+    expect(result.current.progress.requiredFieldCount).toBe(16);
     expect(result.current.sections[FORMATION_SECTION.ORGANISME_FORMATION]).toEqual({
       remainingFieldCount: 1,
       errorCount: 0,
@@ -193,6 +212,8 @@ describe("useFormationForm", () => {
       "telephoneOrganismeFormation",
       "emailOrganismeFormation",
       "lieuFormation",
+      "motivationChoixFormation",
+      "apportFormation",
     ]);
   });
 });
