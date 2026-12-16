@@ -6,6 +6,7 @@ import {
   isAgeMaximumRespected,
   isAgeMinimumRespected,
 } from "./domain/date-naissance";
+import { FIELD_DATE_FORMAT_LABEL } from "../domain/field-date";
 import { TELEPHONE_MESSAGE, TELEPHONE_PATTERN } from "../domain/validate-telephone";
 import { isCleNirValid, NIR_PATTERN } from "./domain/validate-nir";
 
@@ -31,7 +32,7 @@ const baseInformationsSchema = z.object({
   dateNaissance: z
     .string()
     .min(1, "Veuillez indiquer votre date de naissance.")
-    .regex(/^\d{2}\/\d{2}\/\d{4}$/, "Le format attendu est JJ/MM/AAAA.")
+    .regex(/^\d{2}\/\d{2}\/\d{4}$/, `Le format attendu est ${FIELD_DATE_FORMAT_LABEL}.`)
     .refine(
       (value) => isAgeMinimumRespected(value, new Date()),
       `Vous devez avoir au moins ${AGE_MINIMUM} ans.`,
