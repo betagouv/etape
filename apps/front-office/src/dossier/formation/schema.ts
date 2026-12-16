@@ -268,7 +268,7 @@ export const FORMATION_FIELD_LABEL: Record<
 
 /** L'aide de « En quoi cette formation vous prépare-t-elle à votre futur métier ? », en deux lignes (maquette 01). */
 export const APPORT_FORMATION_DESCRIPTION =
-  "Ce qu’elle vous apporte par rapport aux compétences à acquérir, et les prérequis que vous remplissez.\nVous pourrez déposer dans « Mes documents » le bilan de positionnement et les justificatifs de prérequis demandés par l’organisme.";
+  "Ce qu’elle vous apporte par rapport aux compétences à acquérir, et les prérequis que vous remplissez.\nVous pourrez déposer dans «\u00a0Mes documents\u00a0» le bilan de positionnement et les justificatifs de prérequis demandés par l’organisme.";
 
 /** Les sections du volet qui portent un compteur ; les suivantes viendront avec leur ticket. */
 export const FORMATION_SECTION = {
