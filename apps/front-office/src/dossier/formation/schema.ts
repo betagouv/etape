@@ -4,9 +4,9 @@ import { z } from "zod";
 import { ENTRY_MODE, type EntryMode } from "../domain/entry-mode";
 import { formatCode } from "../domain/format-code";
 import { requireFilled } from "../domain/require-filled";
-import { LONGUEUR_MAX_TEXTE, LONGUEUR_MAX_TEXTE_MESSAGE } from "../domain/longueur-max-texte";
 import { isSiretComplete, SIRET_MESSAGE } from "../domain/validate-siret";
 import { TELEPHONE_MESSAGE, TELEPHONE_PATTERN } from "../domain/validate-telephone";
+import { texteObligatoireSchema } from "../texte-obligatoire-schema";
 import { dateFormationSchema } from "./date-formation-schema";
 import {
   HORIZON_DATE_DEBUT_FORMATION_ANNEES,
@@ -83,11 +83,7 @@ const baseFormationSchema = z.object({
   modalitesFormation: z
     .array(z.enum(MODALITE_FORMATION))
     .min(1, "Veuillez indiquer comment se déroule la formation."),
-  contenuFormation: z
-    .string()
-    .trim()
-    .min(1, "Veuillez décrire le contenu de la formation.")
-    .max(LONGUEUR_MAX_TEXTE, LONGUEUR_MAX_TEXTE_MESSAGE),
+  contenuFormation: texteObligatoireSchema("Veuillez décrire le contenu de la formation."),
   organismeFormationEntryMode: z.enum(ENTRY_MODE),
   organismeFormation: OrganismeFormationSchema.nullable(),
   denominationOrganismeFormation: z.string().trim(),
@@ -107,16 +103,12 @@ const baseFormationSchema = z.object({
     .min(1, "Veuillez saisir l’adresse e-mail de l’organisme.")
     .pipe(z.email("Saisissez une adresse e-mail valide, par exemple contact@organisme.fr.")),
   lieuFormation: z.string().trim().min(1, "Veuillez indiquer le lieu de la formation."),
-  motivationChoixFormation: z
-    .string()
-    .trim()
-    .min(1, "Veuillez indiquer pourquoi vous avez choisi cette formation plutôt qu’une autre.")
-    .max(LONGUEUR_MAX_TEXTE, LONGUEUR_MAX_TEXTE_MESSAGE),
-  apportFormation: z
-    .string()
-    .trim()
-    .min(1, "Veuillez indiquer en quoi cette formation vous prépare à votre futur métier.")
-    .max(LONGUEUR_MAX_TEXTE, LONGUEUR_MAX_TEXTE_MESSAGE),
+  motivationChoixFormation: texteObligatoireSchema(
+    "Veuillez indiquer pourquoi vous avez choisi cette formation plutôt qu’une autre.",
+  ),
+  apportFormation: texteObligatoireSchema(
+    "Veuillez indiquer en quoi cette formation vous prépare à votre futur métier.",
+  ),
 });
 
 /** Les champs que lit le contrôle d'ensemble : il ne s'exécute que s'ils ont le bon type. */
