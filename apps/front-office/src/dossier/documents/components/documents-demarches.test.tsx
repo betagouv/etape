@@ -1,11 +1,11 @@
 // @vitest-environment jsdom
-import type { ComponentProps, ReactNode } from "react";
+import type { ReactNode } from "react";
 import { act, cleanup, fireEvent, renderHook, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { Demarche } from "../../domain/demarche";
 import { OUI_NON } from "../../domain/oui-non";
-import { VOLET_ID, type VoletId } from "../../domain/volet-id";
+import { VOLET_ID } from "../../domain/volet-id";
 import { TYPE_DEMARCHE, type TypeDemarche } from "../../futur-metier/domain/type-demarche";
 import { FUTUR_METIER_FIELD } from "../../futur-metier/schema";
 import { useDossierVolets } from "../../hooks/use-dossier-volets";
@@ -14,14 +14,8 @@ import { DossierVoletsProvider } from "../../testing/dossier-volets-provider";
 import { DEMARCHES_VOLET_TITLE, EMPTY_DEMARCHES_TEXT } from "../domain/document-demarche";
 import { DocumentsDemarches } from "./documents-demarches";
 
-interface VoletLinkProps extends ComponentProps<"a"> {
-  voletId: VoletId;
-}
-
 // Le vrai lien a besoin du routeur.
-vi.mock("../../components/volet-link", () => ({
-  VoletLink: ({ voletId, ...props }: VoletLinkProps) => <a href={voletId} {...props} />,
-}));
+vi.mock("../../components/volet-link", () => import("../../testing/volet-link"));
 
 afterEach(cleanup);
 
