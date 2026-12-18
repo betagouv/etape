@@ -4,7 +4,7 @@ import { replaceById } from "@/lib/list-by-id";
 
 import type { DemarchesTexts, DemarchesValues } from "../../domain/demarche";
 import { applyPiecesChange, type PieceJustificative } from "../../domain/piece-justificative";
-import type { DemarchesBinding } from "../../hooks/use-demarches";
+import type { DemarchesBinding } from "../../demarches-list-binding";
 import { useIsAnswerOui } from "../../hooks/use-is-answer-oui";
 import { listDocumentsDemarches, type DocumentDemarche } from "../domain/document-demarche";
 

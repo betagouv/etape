@@ -195,9 +195,21 @@ const cardDetailVariants = cva("flex", {
       vertical:
         "flex-col gap-2 [&>[data-slot=card-detail-label]]:font-medium [&>[data-slot=card-detail-value]]:text-left",
     },
+    /**
+     * Ligne chiffrée d'un récapitulatif (kit, carte « Récapitulatif » de « Coût et financement ») :
+     * le libellé en `foreground`, le montant en `primary` ; `total` passe la ligne en graisse 500.
+     */
+    variant: {
+      default: "",
+      amount:
+        "[&>[data-slot=card-detail-label]]:text-foreground [&>[data-slot=card-detail-value]]:text-primary",
+      total:
+        "font-medium [&>[data-slot=card-detail-label]]:text-foreground [&>[data-slot=card-detail-value]]:text-primary",
+    },
   },
   defaultVariants: {
     orientation: "horizontal",
+    variant: "default",
   },
 });
 
@@ -205,13 +217,15 @@ const cardDetailVariants = cva("flex", {
 function CardDetail({
   className,
   orientation,
+  variant,
   ...props
 }: React.ComponentProps<"div"> & VariantProps<typeof cardDetailVariants>) {
   return (
     <div
       data-slot="card-detail"
       data-orientation={orientation ?? "horizontal"}
-      className={cn(cardDetailVariants({ orientation }), className)}
+      data-variant={variant ?? "default"}
+      className={cn(cardDetailVariants({ orientation, variant }), className)}
       {...props}
     />
   );

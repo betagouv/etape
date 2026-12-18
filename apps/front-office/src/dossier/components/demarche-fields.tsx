@@ -1,4 +1,4 @@
-import { useId, type ReactNode } from "react";
+import { useId, type KeyboardEventHandler, type ReactNode } from "react";
 import { Controller, useWatch, type Control, type FieldValues } from "react-hook-form";
 
 import { Card, CardDescription, CardTitle } from "@etape/ui/components/card";
@@ -13,27 +13,30 @@ import {
   PIECES_DEMARCHE_DESCRIPTION,
 } from "../domain/demarche";
 import { LONGUEUR_MAX_TEXTE } from "../domain/longueur-max-texte";
-import type { DemarchesFieldNames } from "../hooks/use-demarches";
+import type { DemarchesFieldNames } from "../demarches-list-binding";
 import { CharacterCountField } from "./character-count-field";
 import {
   PiecesJustificativesField,
   PiecesJustificativesHeader,
 } from "./pieces-justificatives-field";
 
-/** La surbrillance de la carte qui vient de s'ouvrir, jusqu'à ce que le focus la quitte (maquette 13). */
-export interface DemarcheFieldsHighlight {
-  isActive: boolean;
+/** La carte de saisie : son titre, sa surbrillance et ce qu'Entrée fait dans son champ d'une ligne. */
+export interface DemarcheFieldsCard {
+  title: string;
+  /** Vrai quand la carte vient de s'ouvrir, jusqu'à ce que le focus la quitte (maquette 13). */
+  isHighlighted: boolean;
   onFocusLeave: () => void;
+  /** Entrée valide la démarche, au lieu d'envoyer tout le volet. */
+  validateOnEnter: KeyboardEventHandler<HTMLInputElement>;
 }
 
-/** Ce que reçoit `DemarcheFields` : le formulaire du volet et ses champs, les types proposés, le titre de la carte, sa surbrillance et ses boutons. */
+/** Ce que reçoit `DemarcheFields` : le formulaire du volet et ses champs, les types proposés, la carte de saisie et ses boutons. */
 export interface DemarcheFieldsProps<TFieldValues extends FieldValues, TType extends string> {
   control: Control<TFieldValues>;
   fields: DemarchesFieldNames<TFieldValues, TType>;
   /** Le libellé de chaque type de la liste du volet, dans l'ordre d'affichage. */
   typeLabels: Record<TType, string>;
-  title: string;
-  highlight: DemarcheFieldsHighlight;
+  card: DemarcheFieldsCard;
   /** Les boutons du bas de la carte : `FormCardActions`. */
   children: ReactNode;
 }
@@ -43,11 +46,10 @@ export function DemarcheFields<TFieldValues extends FieldValues, TType extends s
   control,
   fields,
   typeLabels,
-  title,
-  highlight,
+  card,
   children,
 }: DemarcheFieldsProps<TFieldValues, TType>) {
-  const focusLeave = useFocusLeave(highlight.onFocusLeave);
+  const focusLeave = useFocusLeave(card.onFocusLeave);
   const titleId = useId();
   const typeDemarche = useWatch({ control, name: fields.typeDemarche });
 
@@ -56,12 +58,12 @@ export function DemarcheFields<TFieldValues extends FieldValues, TType extends s
       variant="form"
       role="group"
       aria-labelledby={titleId}
-      data-highlighted={highlight.isActive}
+      data-highlighted={card.isHighlighted}
       {...focusLeave}
     >
       <div className="flex flex-col gap-2">
         <CardTitle variant="label" asChild>
-          <h4 id={titleId}>{title}</h4>
+          <h4 id={titleId}>{card.title}</h4>
         </CardTitle>
         <CardDescription>
           Vous pourrez déposer les comptes-rendus de vos démarches dans «&nbsp;Mes documents&nbsp;».
@@ -83,7 +85,9 @@ export function DemarcheFields<TFieldValues extends FieldValues, TType extends s
             control={control}
             label={DEMARCHE_FIELD_LABEL.precisionTypeDemarche}
             required
-            render={({ field, attributes }) => <Input {...field} {...attributes} />}
+            render={({ field, attributes }) => (
+              <Input {...field} {...attributes} onKeyDown={card.validateOnEnter} />
+            )}
           />
         )}
 

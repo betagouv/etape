@@ -10,7 +10,7 @@ import {
   currentDemarcheStateSchema,
   DEMARCHE_REQUIRED_MESSAGES,
   demarcheSchema,
-} from "../demarche-schema";
+} from "./demarche-schema";
 import {
   CURRENT_DEMARCHE_FIELD,
   CURRENT_DEMARCHE_PATH,
@@ -20,11 +20,12 @@ import {
   TYPE_DEMARCHE_AUTRE,
   type CurrentDemarchePath,
   type Demarche,
-} from "../domain/demarche";
-import { OUI_NON } from "../domain/oui-non";
-import { requireFilled } from "../domain/require-filled";
-import { VOLET_FORM_OPTIONS } from "../volet-form-options";
-import { useDemarches, type DemarchesFieldNames, type UseDemarchesResult } from "./use-demarches";
+} from "./domain/demarche";
+import { OUI_NON } from "./domain/oui-non";
+import { requireFilled } from "./domain/require-filled";
+import { createDemarchesListBinding, type DemarchesFieldNames } from "./demarches-list-binding";
+import { useEditableList, type UseEditableListResult } from "./hooks/use-editable-list";
+import { VOLET_FORM_OPTIONS } from "./volet-form-options";
 
 afterEach(() => {
   cleanup();
@@ -88,7 +89,7 @@ const FIELDS: DemarchesFieldNames<FormData, TypeDemarche> = {
   piecesJustificatives: FIELD.PIECES_JUSTIFICATIVES,
 };
 
-interface Result extends UseDemarchesResult<TypeDemarche> {
+interface Result extends UseEditableListResult<Demarche<TypeDemarche>> {
   form: UseFormReturn<FormData>;
   errors: FieldErrors<FormData>;
 }
@@ -112,7 +113,7 @@ function useVoletDemarches(): Result {
       demarches: [],
     },
   });
-  const demarches = useDemarches(form, {
+  const binding = createDemarchesListBinding<FormData, TypeDemarche>({
     fields: FIELDS,
     readAnswer: (values) => values.answer,
     setAnswer: (answer, options) => form.setValue(FIELD.ANSWER, answer, options),
@@ -124,6 +125,7 @@ function useVoletDemarches(): Result {
     setHasCurrentDemarche: (hasCurrentDemarche) =>
       form.setValue(FIELD.HAS_CURRENT_DEMARCHE, hasCurrentDemarche),
   });
+  const demarches = useEditableList(form, binding);
   // Lues au rendu, comme le fait un volet : react-hook-form ne tient à jour que ce qui est lu.
   return { form, errors: form.formState.errors, ...demarches };
 }
@@ -158,7 +160,7 @@ function createDemarches(count: number): Demarche<TypeDemarche>[] {
 
 /** Deux champs de la saisie, branchés comme `FormField` : par `Controller`, et deux actions du hook. */
 function CurrentDemarcheFields({ demarche }: { demarche: Demarche<TypeDemarche> }) {
-  const { form, currentDemarche, list } = useVoletDemarches();
+  const { form, current, list } = useVoletDemarches();
   return (
     <>
       <Controller
@@ -174,14 +176,14 @@ function CurrentDemarcheFields({ demarche }: { demarche: Demarche<TypeDemarche> 
       <button type="button" onClick={() => list.edit(demarche)}>
         Modifier
       </button>
-      <button type="button" onClick={currentDemarche.cancel}>
+      <button type="button" onClick={current.cancel}>
         Annuler
       </button>
     </>
   );
 }
 
-describe("useDemarches, champs affichés", () => {
+describe("createDemarchesListBinding, champs affichés", () => {
   it("remplit les champs d'une démarche rouverte, puis les vide tous quand la saisie se referme, type compris", () => {
     const [salon] = createDemarches(1);
     render(<CurrentDemarcheFields demarche={salon} />);
@@ -201,13 +203,13 @@ describe("useDemarches, champs affichés", () => {
   });
 });
 
-describe("useDemarches", () => {
+describe("createDemarchesListBinding, dans useEditableList", () => {
   it("part d'une carte de saisie ouverte, bouton de validation grisé", () => {
     const result = renderDemarches();
 
-    expect(result.current.list.demarches).toEqual([]);
-    expect(result.current.currentDemarche.isOpen).toBe(true);
-    expect(result.current.currentDemarche.isFilled).toBe(false);
+    expect(result.current.list.items).toEqual([]);
+    expect(result.current.current.isOpen).toBe(true);
+    expect(result.current.current.isFilled).toBe(false);
   });
 
   it("montre ce qui manque quand on valide une saisie incomplète, sans rien ajouter", async () => {
@@ -215,7 +217,7 @@ describe("useDemarches", () => {
       currentDemarche: { ...EMPTY_CURRENT_DEMARCHE, typeDemarche: TYPE_DEMARCHE.AUTRE },
     });
 
-    await act(() => result.current.currentDemarche.validate());
+    await act(() => result.current.current.validate());
 
     const { errors } = result.current;
     expect(errors.currentDemarche?.precisionTypeDemarche?.message).toBe(
@@ -226,53 +228,53 @@ describe("useDemarches", () => {
     );
     // Les autres champs du volet, vides eux aussi, ne sont pas signalés par ce bouton.
     expect(errors.autreChamp).toBeUndefined();
-    expect(result.current.list.demarches).toEqual([]);
-    expect(result.current.currentDemarche.isOpen).toBe(true);
+    expect(result.current.list.items).toEqual([]);
+    expect(result.current.current.isOpen).toBe(true);
   });
 
   it("valide la saisie : la démarche rejoint la liste, la carte se referme et la saisie se vide", async () => {
     const result = renderDemarches(IMMERSION);
-    expect(result.current.currentDemarche.isFilled).toBe(true);
+    expect(result.current.current.isFilled).toBe(true);
 
-    await act(() => result.current.currentDemarche.validate());
+    await act(() => result.current.current.validate());
 
-    expect(result.current.list.demarches).toHaveLength(1);
-    expect(result.current.list.demarches[0]).toMatchObject({
+    expect(result.current.list.items).toHaveLength(1);
+    expect(result.current.list.items[0]).toMatchObject({
       typeDemarche: TYPE_DEMARCHE.IMMERSION,
       apportDemarche: "J’ai vérifié que je tenais ce rythme.",
     });
-    expect(result.current.currentDemarche.isOpen).toBe(false);
+    expect(result.current.current.isOpen).toBe(false);
     expect(result.current.announcement).toBe("Démarche 1 enregistrée.");
     expect(result.current.form.getValues(FIELD.CURRENT_DEMARCHE)).toEqual(EMPTY_CURRENT_DEMARCHE);
   });
 
   it("fait ressortir la carte d'une démarche de plus, jusqu'à ce que le focus la quitte", async () => {
     const result = renderDemarches(IMMERSION);
-    expect(result.current.currentDemarche.isHighlighted).toBe(false);
-    expect(result.current.currentDemarche.canCancel).toBe(false);
-    await act(() => result.current.currentDemarche.validate());
+    expect(result.current.current.isHighlighted).toBe(false);
+    expect(result.current.current.canCancel).toBe(false);
+    await act(() => result.current.current.validate());
 
     act(() => result.current.list.add());
-    expect(result.current.currentDemarche.isHighlighted).toBe(true);
-    expect(result.current.currentDemarche.canCancel).toBe(true);
+    expect(result.current.current.isHighlighted).toBe(true);
+    expect(result.current.current.canCancel).toBe(true);
 
-    act(() => result.current.currentDemarche.removeHighlight());
-    expect(result.current.currentDemarche.isHighlighted).toBe(false);
+    act(() => result.current.current.removeHighlight());
+    expect(result.current.current.isHighlighted).toBe(false);
   });
 
   it("annule la saisie d'une démarche de plus : carte refermée, saisie et erreurs effacées, sans toucher aux démarches validées", async () => {
     const result = renderDemarches(IMMERSION);
-    await act(() => result.current.currentDemarche.validate());
+    await act(() => result.current.current.validate());
     act(() => result.current.list.add());
     act(() => result.current.form.setValue(FIELD.TYPE_DEMARCHE, TYPE_DEMARCHE.AUTRE));
-    await act(() => result.current.currentDemarche.validate());
+    await act(() => result.current.current.validate());
     expect(result.current.errors.currentDemarche?.apportDemarche).toBeDefined();
 
-    act(() => result.current.currentDemarche.cancel());
+    act(() => result.current.current.cancel());
 
-    expect(result.current.list.demarches).toHaveLength(1);
-    expect(result.current.currentDemarche.isOpen).toBe(false);
-    expect(result.current.currentDemarche.isHighlighted).toBe(false);
+    expect(result.current.list.items).toHaveLength(1);
+    expect(result.current.current.isOpen).toBe(false);
+    expect(result.current.current.isHighlighted).toBe(false);
     expect(result.current.announcement).toBe("Saisie de la démarche 2 annulée.");
     expect(result.current.form.getValues(FIELD.TYPE_DEMARCHE)).toBeUndefined();
     expect(result.current.errors.currentDemarche?.apportDemarche).toBeUndefined();
@@ -284,11 +286,11 @@ describe("useDemarches", () => {
 
     act(() => result.current.list.edit(salon));
 
-    expect(result.current.currentDemarche.isOpen).toBe(true);
-    expect(result.current.currentDemarche.demarcheId).toBe(salon.id);
-    expect(result.current.currentDemarche.index).toBe(0);
-    expect(result.current.currentDemarche.canCancel).toBe(true);
-    expect(result.current.currentDemarche.isHighlighted).toBe(false);
+    expect(result.current.current.isOpen).toBe(true);
+    expect(result.current.current.itemId).toBe(salon.id);
+    expect(result.current.current.index).toBe(0);
+    expect(result.current.current.canCancel).toBe(true);
+    expect(result.current.current.isHighlighted).toBe(false);
     // Tout ce que porte la démarche, sauf son `id`.
     expect(result.current.form.getValues(FIELD.CURRENT_DEMARCHE)).toEqual({
       typeDemarche: TYPE_DEMARCHE.SALON,
@@ -304,14 +306,14 @@ describe("useDemarches", () => {
     act(() => result.current.list.edit(salon));
     act(() => result.current.form.setValue(FIELD.APPORT_DEMARCHE, "J’en ai rencontré cinq."));
 
-    await act(() => result.current.currentDemarche.validate());
+    await act(() => result.current.current.validate());
 
-    expect(result.current.list.demarches).toEqual([
+    expect(result.current.list.items).toEqual([
       { ...salon, apportDemarche: "J’en ai rencontré cinq." },
       autre,
     ]);
-    expect(result.current.currentDemarche.isOpen).toBe(false);
-    expect(result.current.currentDemarche.demarcheId).toBeNull();
+    expect(result.current.current.isOpen).toBe(false);
+    expect(result.current.current.itemId).toBeNull();
     expect(result.current.announcement).toBe("Démarche 1 modifiée.");
     expect(result.current.form.getValues(FIELD.APPORT_DEMARCHE)).toBe("");
   });
@@ -322,11 +324,11 @@ describe("useDemarches", () => {
     act(() => result.current.list.edit(demarches[1]));
     act(() => result.current.form.setValue(FIELD.APPORT_DEMARCHE, "Autre chose."));
 
-    act(() => result.current.currentDemarche.cancel());
+    act(() => result.current.current.cancel());
 
-    expect(result.current.list.demarches).toEqual(demarches);
-    expect(result.current.currentDemarche.isOpen).toBe(false);
-    expect(result.current.currentDemarche.demarcheId).toBeNull();
+    expect(result.current.list.items).toEqual(demarches);
+    expect(result.current.current.isOpen).toBe(false);
+    expect(result.current.current.itemId).toBeNull();
     expect(result.current.announcement).toBe("Modification de la démarche 2 annulée.");
   });
 
@@ -337,7 +339,7 @@ describe("useDemarches", () => {
     act(() => result.current.list.registerEditButton(demarches[1].id)(editButton));
     act(() => result.current.list.edit(demarches[1]));
 
-    act(() => result.current.currentDemarche.cancel());
+    act(() => result.current.current.cancel());
 
     expect(document.activeElement).toBe(editButton);
   });
@@ -348,16 +350,16 @@ describe("useDemarches", () => {
 
     act(() => result.current.list.edit(salon));
 
-    expect(result.current.currentDemarche.demarcheId).toBeNull();
-    expect(result.current.list.blockedDemarcheId).toBe(salon.id);
+    expect(result.current.current.itemId).toBeNull();
+    expect(result.current.list.blockedItemId).toBe(salon.id);
     expect(result.current.announcement).toBe(
       "Validez ou annulez la démarche en cours avant de modifier celle-ci.",
     );
     // La saisie en cours n'a pas bougé.
     expect(result.current.form.getValues(FIELD.TYPE_DEMARCHE)).toBe(TYPE_DEMARCHE.IMMERSION);
 
-    act(() => result.current.currentDemarche.cancel());
-    expect(result.current.list.blockedDemarcheId).toBeNull();
+    act(() => result.current.current.cancel());
+    expect(result.current.list.blockedItemId).toBeNull();
   });
 
   it("demande confirmation avant de supprimer une démarche, et ne touche à rien si on abandonne", () => {
@@ -367,14 +369,14 @@ describe("useDemarches", () => {
     act(() => result.current.removalDialog.requestRemoval(demarches[1]));
     expect(result.current.removalDialog.isRemovalOpen).toBe(true);
     expect(result.current.removalDialog.removal).toEqual({
-      items: [{ demarche: demarches[1], index: 1 }],
+      items: [{ item: demarches[1], index: 1 }],
       isAnswerNon: false,
-      isCurrentDemarcheRemoved: false,
+      isCurrentRemoved: false,
     });
 
     act(() => result.current.removalDialog.cancelRemoval());
     expect(result.current.removalDialog.isRemovalOpen).toBe(false);
-    expect(result.current.list.demarches).toEqual(demarches);
+    expect(result.current.list.items).toEqual(demarches);
   });
 
   it("supprime la démarche confirmée, une seule, et l'annonce par son rang", () => {
@@ -387,9 +389,9 @@ describe("useDemarches", () => {
 
     act(() => result.current.removalDialog.confirmRemoval());
 
-    expect(result.current.list.demarches).toEqual([salon, derniere]);
+    expect(result.current.list.items).toEqual([salon, derniere]);
     expect(result.current.removalDialog.isRemovalOpen).toBe(false);
-    expect(result.current.currentDemarche.isOpen).toBe(false);
+    expect(result.current.current.isOpen).toBe(false);
     expect(result.current.announcement).toBe("Démarche 2 supprimée.");
   });
 
@@ -424,10 +426,10 @@ describe("useDemarches", () => {
 
     act(() => result.current.removalDialog.confirmRemoval());
 
-    expect(result.current.list.demarches).toEqual([]);
-    expect(result.current.currentDemarche.isOpen).toBe(true);
-    expect(result.current.currentDemarche.index).toBe(0);
-    expect(result.current.currentDemarche.canCancel).toBe(false);
+    expect(result.current.list.items).toEqual([]);
+    expect(result.current.current.isOpen).toBe(true);
+    expect(result.current.current.index).toBe(0);
+    expect(result.current.current.canCancel).toBe(false);
   });
 
   it("supprime une démarche sans toucher à la saisie en cours", () => {
@@ -437,8 +439,8 @@ describe("useDemarches", () => {
 
     act(() => result.current.removalDialog.confirmRemoval());
 
-    expect(result.current.list.demarches).toEqual([]);
-    expect(result.current.currentDemarche.isOpen).toBe(true);
+    expect(result.current.list.items).toEqual([]);
+    expect(result.current.current.isOpen).toBe(true);
     expect(result.current.form.getValues(FIELD.TYPE_DEMARCHE)).toBe(TYPE_DEMARCHE.IMMERSION);
   });
 
@@ -460,24 +462,24 @@ describe("useDemarches", () => {
     expect(result.current.removalDialog.isRemovalOpen).toBe(true);
     expect(result.current.removalDialog.removal).toEqual({
       items: [
-        { demarche: demarches[0], index: 0 },
-        { demarche: demarches[1], index: 1 },
+        { item: demarches[0], index: 0 },
+        { item: demarches[1], index: 1 },
       ],
       isAnswerNon: true,
-      isCurrentDemarcheRemoved: false,
+      isCurrentRemoved: false,
     });
 
     act(() => result.current.removalDialog.cancelRemoval());
     expect(result.current.removalDialog.isRemovalOpen).toBe(false);
     expect(result.current.form.getValues(FIELD.ANSWER)).toBe(OUI_NON.OUI);
-    expect(result.current.list.demarches).toEqual(demarches);
+    expect(result.current.list.items).toEqual(demarches);
   });
 
   it("prévient qu'un « non » emporte aussi une saisie commencée, puis la supprime avec les démarches", () => {
     const result = renderDemarches({ demarches: createDemarches(1), ...IMMERSION });
 
     answer(result, OUI_NON.NON);
-    expect(result.current.removalDialog.removal?.isCurrentDemarcheRemoved).toBe(true);
+    expect(result.current.removalDialog.removal?.isCurrentRemoved).toBe(true);
 
     act(() => result.current.removalDialog.confirmRemoval());
     expect(result.current.form.getValues(FIELD.DEMARCHES)).toEqual([]);
@@ -489,13 +491,13 @@ describe("useDemarches", () => {
     const result = renderDemarches({ demarches: [salon] });
 
     answer(result, OUI_NON.NON);
-    expect(result.current.removalDialog.removal?.isCurrentDemarcheRemoved).toBe(false);
+    expect(result.current.removalDialog.removal?.isCurrentRemoved).toBe(false);
 
     act(() => result.current.removalDialog.cancelRemoval());
-    act(() => result.current.currentDemarche.cancel());
+    act(() => result.current.current.cancel());
     act(() => result.current.list.edit(salon));
     answer(result, OUI_NON.NON);
-    expect(result.current.removalDialog.removal?.isCurrentDemarcheRemoved).toBe(false);
+    expect(result.current.removalDialog.removal?.isCurrentRemoved).toBe(false);
   });
 
   it("supprime toutes les démarches quand le « non » est confirmé, et repart d'une saisie vide", () => {
@@ -533,9 +535,9 @@ describe("useDemarches", () => {
     const demarches = createDemarches(NOMBRE_MAX_DEMARCHES);
     const result = renderDemarches({ demarches, ...IMMERSION });
 
-    await act(() => result.current.currentDemarche.validate());
+    await act(() => result.current.current.validate());
 
-    expect(result.current.list.demarches).toHaveLength(NOMBRE_MAX_DEMARCHES);
+    expect(result.current.list.items).toHaveLength(NOMBRE_MAX_DEMARCHES);
   });
 
   it("ne demande pas de supprimer une démarche qui n'est pas dans la liste", () => {
@@ -572,6 +574,6 @@ describe("useDemarches", () => {
 
     act(() => result.current.list.add());
 
-    expect(result.current.currentDemarche.isOpen).toBe(false);
+    expect(result.current.current.isOpen).toBe(false);
   });
 });

@@ -26,8 +26,9 @@ import type { VoletNoticeContent } from "../domain/volets";
 import { useDossierVolets } from "../hooks/use-dossier-volets";
 import { useErrorsAlert } from "../hooks/use-errors-alert";
 import { CertificationViseeField } from "./components/certification-visee-field";
+import { CoutFinancement } from "./components/cout-financement";
 import { OrganismeFormationField } from "./components/organisme-formation-field";
-import { HeuresField } from "./components/heures-field";
+import { UnitField } from "./components/unit-field";
 import {
   computeDateDebutFormationCalendar,
   computeDateFinFormationCalendar,
@@ -49,9 +50,10 @@ export interface FormationFormProps {
   onSubmitValid: (data: FormationFormData) => void;
 }
 
-/** Le volet « Ma formation » : la formation elle-même, l'organisme qui la dispense, puis ce qui a guidé ce choix (maquette 01). */
+/** Le volet « Ma formation » : la formation elle-même, l'organisme qui la dispense, ce qui a guidé ce choix, puis son coût et son financement (maquette 01). */
 export function FormationForm({ formId, notice, onSubmitValid }: FormationFormProps) {
-  const { form, sections, voletErrors, errorAnnouncement } = useDossierVolets().formation;
+  const { form, handleSubmit, sections, voletErrors, errorAnnouncement } =
+    useDossierVolets().formation;
   const { submitCount } = form.formState;
   const { ref: errorsAlertRef, errors: submittedErrors } = useErrorsAlert(submitCount, voletErrors);
   const dateDebutFormation = useWatch({
@@ -68,7 +70,7 @@ export function FormationForm({ formId, notice, onSubmitValid }: FormationFormPr
       <form
         id={formId}
         noValidate
-        onSubmit={form.handleSubmit(onSubmitValid)}
+        onSubmit={handleSubmit(onSubmitValid)}
         className="flex flex-col gap-6"
       >
         <FormSection>
@@ -89,16 +91,18 @@ export function FormationForm({ formId, notice, onSubmitValid }: FormationFormPr
           <CertificationViseeField form={form} />
 
           <div className="grid gap-5 sm:grid-cols-2">
-            <HeuresField
+            <UnitField
               name={FORMATION_FIELD.DUREE_FORMATION}
               control={form.control}
               description="Indiquée sur le programme"
+              required
             />
 
-            <HeuresField
+            <UnitField
               name={FORMATION_FIELD.HEURES_PAR_SEMAINE}
               control={form.control}
               description="En moyenne"
+              required
             />
 
             <Controller
@@ -237,6 +241,17 @@ export function FormationForm({ formId, notice, onSubmitValid }: FormationFormPr
             description={APPORT_FORMATION_DESCRIPTION}
             maxLength={LONGUEUR_MAX_TEXTE}
           />
+        </FormSection>
+
+        <Separator />
+
+        <FormSection>
+          <FormSectionHeader>
+            <FormSectionTitle>Coût et financement</FormSectionTitle>
+            <SectionCounter progress={sections[FORMATION_SECTION.COUT_FINANCEMENT]} />
+          </FormSectionHeader>
+
+          <CoutFinancement form={form} />
         </FormSection>
       </form>
     </>

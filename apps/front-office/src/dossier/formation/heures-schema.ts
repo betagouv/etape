@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { parseHeures } from "./domain/heures-formation";
+import { parseInteger } from "@/lib/parse-integer";
 
 /** Un nombre d'heures entier, d'au moins une heure. */
 export function heuresSchema(requiredMessage: string, example: string): z.ZodString {
@@ -9,8 +9,8 @@ export function heuresSchema(requiredMessage: string, example: string): z.ZodStr
     .trim()
     .min(1, requiredMessage)
     .refine(
-      (value) => value === "" || parseHeures(value) !== undefined,
+      (value) => value === "" || parseInteger(value) !== undefined,
       `Indiquez un nombre entier d’heures, par exemple ${example}.`,
     )
-    .refine((value) => parseHeures(value) !== 0, "Indiquez au moins 1 heure.");
+    .refine((value) => parseInteger(value) !== 0, "Indiquez au moins 1 heure.");
 }

@@ -1,5 +1,5 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useForm, type UseFormReturn } from "react-hook-form";
+import { useForm, type UseFormHandleSubmit, type UseFormReturn } from "react-hook-form";
 
 import { ENTRY_MODE } from "../../domain/entry-mode";
 import type { SectionProgress } from "../../domain/statut-volet";
@@ -7,6 +7,7 @@ import { VOLET_ID } from "../../domain/volet-id";
 import { computeSectionProgress } from "../../domain/volet-progress";
 import { useVoletProgress, type UseVoletProgressResult } from "../../hooks/use-volet-progress";
 import { VOLET_FORM_OPTIONS } from "../../volet-form-options";
+import { createFinancementsValues } from "../domain/financement";
 import { findSectionFields, findSectionValidatedFields } from "../domain/section-fields";
 import {
   FORMATION_FIELD_LABEL,
@@ -15,6 +16,7 @@ import {
   type FormationFormData,
   type FormationSection,
 } from "../schema";
+import { syncFinancementResteACharge } from "../sync-financement-reste-a-charge";
 
 /** Ce que renvoie `useFormationForm` : le formulaire et ce qui s'en déduit pour l'écran. */
 export interface UseFormationFormResult extends Omit<
@@ -22,12 +24,15 @@ export interface UseFormationFormResult extends Omit<
   "requiredFields"
 > {
   form: UseFormReturn<FormationFormData>;
+  /** Pour le `onSubmit` du formulaire, à la place de `form.handleSubmit`. */
+  handleSubmit: UseFormHandleSubmit<FormationFormData>;
   sections: Record<FormationSection, SectionProgress>;
 }
 
 /**
- * Le formulaire « Ma formation » et ce qui s'en déduit pendant le rendu. Le calendrier et le
- * programme n'y sont pas : ce sont des documents, portés par le formulaire de « Mes documents ».
+ * Le formulaire « Ma formation » et ce qui s'en déduit pendant le rendu. Le calendrier, le
+ * programme et le devis n'y sont pas : ce sont des documents, portés par le formulaire de
+ * « Mes documents ».
  */
 export function useFormationForm(): UseFormationFormResult {
   const form = useForm<FormationFormData>({
@@ -58,6 +63,11 @@ export function useFormationForm(): UseFormationFormResult {
       lieuFormation: "",
       motivationChoixFormation: "",
       apportFormation: "",
+      fraisPedagogiques: "",
+      fraisInscription: "",
+      ...createFinancementsValues(),
+      financementResteACharge: "",
+      autresFrais: "",
     },
   });
 
@@ -88,10 +98,22 @@ export function useFormationForm(): UseFormationFormResult {
       FORMATION_SECTION.CHOIX,
       errors,
     ),
+    [FORMATION_SECTION.COUT_FINANCEMENT]: computeSectionProgress(
+      requiredFields,
+      FORMATION_SECTION.COUT_FINANCEMENT,
+      errors,
+    ),
+  };
+
+  // Entrée ou « Étape suivante » envoient sans quitter le montant en cours de saisie : sa sortie n'a encore rien vidé.
+  const handleSubmit: UseFormHandleSubmit<FormationFormData> = (onValid, onInvalid) => (event) => {
+    syncFinancementResteACharge(form);
+    return form.handleSubmit(onValid, onInvalid)(event);
   };
 
   return {
     form,
+    handleSubmit,
     ...voletProgress,
     sections,
   };

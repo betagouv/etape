@@ -54,6 +54,7 @@ export const DOCUMENT_OBLIGATOIRE_BY_FIELD: {
     description:
       "Le document de l’organisme qui indique les frais pédagogiques et, s’il y en a, les frais d’inscription.",
     dropLabel: "Relâchez pour ajouter vos fichiers au devis de la formation.",
+    sharedVoletId: VOLET_ID.FORMATION,
   },
 };
 

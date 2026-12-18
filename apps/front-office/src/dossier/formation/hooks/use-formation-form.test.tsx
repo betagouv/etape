@@ -6,8 +6,9 @@ import { afterEach, describe, expect, it } from "vitest";
 
 import { ENTRY_MODE } from "../../domain/entry-mode";
 import { formatFieldDate } from "../../domain/field-date";
+import { FINANCEUR, STATUT_DEMANDE } from "../domain/financement";
 import { MODALITE_FORMATION } from "../domain/modalite-formation";
-import { FORMATION_SECTION, type FormationFormData } from "../schema";
+import { FORMATION_FIELD, FORMATION_SECTION, type FormationFormData } from "../schema";
 import { useFormationForm, type UseFormationFormResult } from "./use-formation-form";
 
 afterEach(cleanup);
@@ -62,6 +63,8 @@ const FILLED_WITHOUT_CERTIFICATION: Partial<FormationFormData> = {
   contenuFormation: "Technologie, pratique professionnelle, hygiène et sécurité.",
   motivationChoixFormation: "Deux organismes comparés ; celui-ci propose l’alternance.",
   apportFormation: "Elle couvre la pratique en fournil qui me manque.",
+  fraisPedagogiques: "6000",
+  financementResteACharge: "Épargne personnelle.",
 };
 
 type Form = UseFormationFormResult["form"];
@@ -83,19 +86,20 @@ async function submit(form: Form): Promise<void> {
 }
 
 describe("useFormationForm", () => {
-  it("demande huit champs pour la formation, quatre pour l'organisme et deux pour le choix quand rien n'est saisi, comme la maquette", () => {
+  it("demande huit champs pour la formation, quatre pour l'organisme, deux pour le choix et un pour le coût quand rien n'est saisi, comme la maquette", () => {
     const result = renderForm();
 
     expect(result.current.progress).toEqual({
-      requiredFieldCount: 14,
+      requiredFieldCount: 15,
       filledFieldCount: 0,
-      remainingFieldCount: 14,
+      remainingFieldCount: 15,
       errorCount: 0,
     });
     expect(result.current.sections).toEqual({
       [FORMATION_SECTION.FORMATION]: { remainingFieldCount: 8, errorCount: 0 },
       [FORMATION_SECTION.ORGANISME_FORMATION]: { remainingFieldCount: 4, errorCount: 0 },
       [FORMATION_SECTION.CHOIX]: { remainingFieldCount: 2, errorCount: 0 },
+      [FORMATION_SECTION.COUT_FINANCEMENT]: { remainingFieldCount: 1, errorCount: 0 },
     });
     expect(result.current.voletErrors).toEqual([]);
   });
@@ -119,7 +123,8 @@ describe("useFormationForm", () => {
       intituleCertificationVisee: "CAP Boulanger",
     });
 
-    expect(result.current.progress.requiredFieldCount).toBe(14);
+    // Quatorze champs, plus les frais pédagogiques et le financement du reste à charge.
+    expect(result.current.progress.requiredFieldCount).toBe(16);
     expect(result.current.progress.remainingFieldCount).toBe(0);
   });
 
@@ -165,11 +170,81 @@ describe("useFormationForm", () => {
       adresseOrganismeFormation: "3 rue Franklin, 93100 Montreuil",
     });
 
-    expect(result.current.progress.requiredFieldCount).toBe(16);
+    expect(result.current.progress.requiredFieldCount).toBe(17);
     expect(result.current.sections[FORMATION_SECTION.ORGANISME_FORMATION]).toEqual({
       remainingFieldCount: 1,
       errorCount: 0,
     });
+  });
+
+  it("demande le financement du reste à charge dès qu'un montant est saisi, et plus s'il est retiré", () => {
+    const result = renderForm();
+
+    setValues(result.current.form, { fraisPedagogiques: "6000" });
+    expect(result.current.sections[FORMATION_SECTION.COUT_FINANCEMENT]).toEqual({
+      remainingFieldCount: 1,
+      errorCount: 0,
+    });
+    expect(result.current.progress.requiredFieldCount).toBe(16);
+
+    setValues(result.current.form, { financementResteACharge: "Épargne personnelle." });
+    expect(result.current.sections[FORMATION_SECTION.COUT_FINANCEMENT]).toEqual({
+      remainingFieldCount: 0,
+      errorCount: 0,
+    });
+
+    setValues(result.current.form, { fraisPedagogiques: "" });
+    expect(result.current.sections[FORMATION_SECTION.COUT_FINANCEMENT]).toEqual({
+      remainingFieldCount: 1,
+      errorCount: 0,
+    });
+    expect(result.current.progress.requiredFieldCount).toBe(15);
+  });
+
+  it("compte les champs d'un financement tant que sa carte de saisie est ouverte (décision du 2026-12-16)", () => {
+    const result = renderForm();
+
+    setValues(result.current.form, { hasCurrentFinancement: true });
+    expect(result.current.sections[FORMATION_SECTION.COUT_FINANCEMENT]).toEqual({
+      remainingFieldCount: 4,
+      errorCount: 0,
+    });
+
+    setValues(result.current.form, {
+      currentFinancement: {
+        financeur: FINANCEUR.AUTRE,
+        precisionFinanceur: "Aide de ma commune",
+        montantDemande: "400",
+        statutDemande: STATUT_DEMANDE.EN_COURS,
+      },
+    });
+    expect(result.current.sections[FORMATION_SECTION.COUT_FINANCEMENT]).toEqual({
+      remainingFieldCount: 1,
+      errorCount: 0,
+    });
+
+    setValues(result.current.form, { hasCurrentFinancement: false });
+    expect(result.current.sections[FORMATION_SECTION.COUT_FINANCEMENT]).toEqual({
+      remainingFieldCount: 1,
+      errorCount: 0,
+    });
+  });
+
+  it("compte des frais d'inscription faux parmi les erreurs de la section, bien qu'ils soient facultatifs", async () => {
+    const result = renderForm();
+
+    setValues(result.current.form, {
+      fraisPedagogiques: "6000",
+      fraisInscription: "150,50",
+      financementResteACharge: "Épargne personnelle.",
+    });
+    await submit(result.current.form);
+
+    expect(result.current.sections[FORMATION_SECTION.COUT_FINANCEMENT]).toEqual({
+      remainingFieldCount: 0,
+      errorCount: 1,
+    });
+    expect(result.current.voletErrors.map(({ fieldId }) => fieldId)).toContain("fraisInscription");
   });
 
   it("compte un NDA faux parmi les erreurs de la section, bien qu'il soit facultatif", async () => {
@@ -194,6 +269,64 @@ describe("useFormationForm", () => {
     );
   });
 
+  it("vide à l'envoi le financement du reste à charge si les financements couvrent le coût, sans attendre la sortie d'un montant", async () => {
+    const result = renderForm();
+    setValues(result.current.form, {
+      fraisPedagogiques: "6000",
+      financements: [
+        {
+          id: "a",
+          financeur: FINANCEUR.CPF,
+          precisionFinanceur: "",
+          montantDemande: "3600",
+          statutDemande: STATUT_DEMANDE.EN_COURS,
+        },
+      ],
+      financementResteACharge: "Épargne personnelle.",
+    });
+    // Comme une frappe suivie d'Entrée : le montant change sans que son champ soit quitté.
+    setValues(result.current.form, { fraisPedagogiques: "2000" });
+
+    await act(async () => {
+      await result.current.handleSubmit(() => undefined)();
+    });
+
+    expect(result.current.form.getValues(FORMATION_FIELD.FINANCEMENT_RESTE_A_CHARGE)).toBe("");
+  });
+
+  it("garde à l'envoi le financement du reste à charge quand les frais sont vides", async () => {
+    const result = renderForm();
+    setValues(result.current.form, {
+      fraisPedagogiques: "6000",
+      financementResteACharge: "Épargne personnelle.",
+    });
+    setValues(result.current.form, { fraisPedagogiques: "" });
+
+    await act(async () => {
+      await result.current.handleSubmit(() => undefined)();
+    });
+
+    expect(result.current.form.getValues(FORMATION_FIELD.FINANCEMENT_RESTE_A_CHARGE)).toBe(
+      "Épargne personnelle.",
+    );
+  });
+
+  it("garde à l'envoi le financement du reste à charge tant qu'il reste quelque chose à charge", async () => {
+    const result = renderForm();
+    setValues(result.current.form, {
+      fraisPedagogiques: "6000",
+      financementResteACharge: "Épargne personnelle.",
+    });
+
+    await act(async () => {
+      await result.current.handleSubmit(() => undefined)();
+    });
+
+    expect(result.current.form.getValues(FORMATION_FIELD.FINANCEMENT_RESTE_A_CHARGE)).toBe(
+      "Épargne personnelle.",
+    );
+  });
+
   it("liste les erreurs du volet après un envoi, diplôme et organisme compris", async () => {
     const result = renderForm();
 
@@ -214,6 +347,7 @@ describe("useFormationForm", () => {
       "lieuFormation",
       "motivationChoixFormation",
       "apportFormation",
+      "fraisPedagogiques",
     ]);
   });
 });
