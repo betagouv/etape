@@ -256,8 +256,8 @@ export function formatEditCancelAnnouncement(index: number): string {
   return `Modification du financement ${index + 1} annulée.`;
 }
 
-/** Le titre de la fenêtre qui confirme la suppression d'un financement. */
-export const REMOVAL_TITLE = "Supprimer votre financement";
+/** Le titre de la fenêtre qui confirme la suppression d'un financement (maquette 13 bis). */
+export const REMOVAL_TITLE = "Supprimer le financement ?";
 
 /** Sous ce titre : ce que la suppression emporte. */
 export const REMOVAL_MESSAGE = `En cliquant sur ${quote("Supprimer")}, le financement suivant sera supprimé de votre dossier.`;
