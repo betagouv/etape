@@ -1,9 +1,9 @@
-import { MisdirectedException, type ExecutionContext } from "@nestjs/common";
+import { ForbiddenException, MisdirectedException, type ExecutionContext } from "@nestjs/common";
 import type { Request } from "express";
 import { describe, expect, it } from "vitest";
 
 import { FRONT, type Front, type FrontConfig } from "./front.js";
-import { FrontGuard, type FrontRequest } from "./front.guard.js";
+import { FrontGuard, FrontOfficeGuard, type FrontRequest } from "./front.guard.js";
 
 const fronts: Record<Front, FrontConfig> = {
   [FRONT.FRONT_OFFICE]: {
@@ -55,5 +55,23 @@ describe("FrontGuard", () => {
     const ignored = createContext({ host: "localhost:5173", "x-forwarded-host": "localhost:5174" });
     guard.canActivate(ignored.context);
     expect((ignored.request as FrontRequest).front).toBe(FRONT.FRONT_OFFICE);
+  });
+});
+
+describe("FrontOfficeGuard", () => {
+  const guard = new FrontOfficeGuard();
+
+  function createFrontContext(front: Front): ExecutionContext {
+    return { switchToHttp: () => ({ getRequest: () => ({ front }) }) } as ExecutionContext;
+  }
+
+  it("laisse passer le front-office", () => {
+    expect(guard.canActivate(createFrontContext(FRONT.FRONT_OFFICE))).toBe(true);
+  });
+
+  it("refuse le back-office", () => {
+    expect(() => guard.canActivate(createFrontContext(FRONT.BACK_OFFICE))).toThrow(
+      ForbiddenException,
+    );
   });
 });

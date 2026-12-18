@@ -802,7 +802,7 @@ src/
   database/                        ← technique : PrismaService (module @Global)
   auth/                            ← technique : OIDC, session, garde
   account/                         ← technique : le compte authentifié, quel que soit le rôle
-  dossier/                         ← métier, à venir
+  dossier/                         ← métier
     dossier.controller.ts          ← HTTP
     dossier.service.ts             ← règles
     dossier.repository.ts          ← abstraction d'accès aux données
