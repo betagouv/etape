@@ -10,7 +10,8 @@
     "test": "vitest run"
   },
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./testing/session-fixture": "./src/testing/session-fixture.ts"
   },
   "dependencies": {
     "@etape/api-contract": "workspace:*",

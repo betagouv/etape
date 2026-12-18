@@ -7,10 +7,11 @@ import {
   resolveSessionEnd,
   SESSION_QUERY_KEY,
   SESSION_WARNING_DELAY_MS,
+  useCachedSession,
   type SessionEndCause,
 } from "@etape/api-client";
 import type { PublicSession } from "@etape/api-contract";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQueryClient } from "@tanstack/react-query";
 import type { AxiosInstance } from "axios";
 import { useCallback, useEffect, useRef, useState } from "react";
 
@@ -75,10 +76,7 @@ export function useSessionActivity(
   isEnabled: boolean,
 ): UseSessionActivityResult {
   const queryClient = useQueryClient();
-  const { data: session, dataUpdatedAt } = useQuery<PublicSession | null>({
-    queryKey: SESSION_QUERY_KEY,
-    enabled: false,
-  });
+  const { data: session, dataUpdatedAt } = useCachedSession();
   const [warningCause, setWarningCause] = useState<SessionEndCause | null>(null);
   const [isConfirming, setIsConfirming] = useState(false);
   const [hasConfirmFailed, setHasConfirmFailed] = useState(false);
