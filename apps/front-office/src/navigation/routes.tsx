@@ -7,6 +7,7 @@ import { DossierScreen } from "@/dossier/components/dossier-screen";
 import { VoletScreen } from "@/dossier/components/volet-screen";
 import { isVoletId } from "@/dossier/domain/volets";
 import { VOLETS_DOSSIER } from "@/dossier/domain/volets-dossier";
+import { HomeScreen } from "@/home/components/home-screen";
 import { VOLET_PATH } from "./paths";
 
 // Garde de démarrage, avis et dialogue d'expiration : communs aux deux fronts,
@@ -20,7 +21,7 @@ const appLayoutRoute = createRoute({
 const homeRoute = createRoute({
   getParentRoute: () => appLayoutRoute,
   path: HOME_PATH,
-  component: () => <PlaceholderScreen title="Mes dossiers" />,
+  component: HomeScreen,
 });
 
 const accountRoute = createRoute({

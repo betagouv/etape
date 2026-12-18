@@ -19,8 +19,9 @@ export function LogoutDialog() {
   return (
     <AlertDialog>
       <AlertDialogTrigger asChild>
-        <Button type="button" variant="ghost" size="icon" aria-label="Se déconnecter">
+        <Button type="button" variant="ghost">
           <LogOutIcon aria-hidden="true" />
+          Déconnexion
         </Button>
       </AlertDialogTrigger>
       <AlertDialogContent>
