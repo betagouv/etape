@@ -4,6 +4,7 @@ export const TYPE_PROJET = {
   CREATION_REPRISE_ENTREPRISE: "CREATION_REPRISE_ENTREPRISE",
 } as const;
 
+/** Une des valeurs de `TYPE_PROJET`. */
 export type TypeProjet = (typeof TYPE_PROJET)[keyof typeof TYPE_PROJET];
 
 /** Le nom affiché de chaque type de projet. */

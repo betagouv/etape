@@ -15,6 +15,7 @@ import { Tag } from "@etape/ui/components/tag";
 
 import { TYPE_PROJET_LABELS, type TypeProjet } from "@/dossier/domain/type-projet";
 
+/** Ce que reçoit `ConseillerCepDialog` : le type de projet choisi et son bouton d'ouverture. */
 export interface ConseillerCepDialogProps {
   typeProjet: TypeProjet;
   /** Le bouton qui ouvre la fenêtre ; il reprend le focus à la fermeture. */

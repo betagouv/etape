@@ -1,10 +1,10 @@
 import { useId } from "react";
+import { InfoIcon } from "lucide-react";
 
 import { Alert, AlertActions, AlertDescription, AlertTitle } from "@etape/ui/components/alert";
 import { Button } from "@etape/ui/components/button";
 import { ExternalLink } from "@etape/ui/components/external-link";
 import { Tag } from "@etape/ui/components/tag";
-import { InfoIcon } from "lucide-react";
 
 import { NOM_DISPOSITIF_DD } from "@/dossier/domain/dispositif";
 import { TYPE_PROJET } from "@/dossier/domain/type-projet";

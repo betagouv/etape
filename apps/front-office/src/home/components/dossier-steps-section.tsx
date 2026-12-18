@@ -8,7 +8,7 @@ import decisionUrl from "@/assets/illustration-etape-decision.svg";
 import invitationCepUrl from "@/assets/illustration-etape-invitation-cep.svg";
 import preparationUrl from "@/assets/illustration-etape-preparation.svg";
 import signatureUrl from "@/assets/illustration-etape-signature.svg";
-import type { Illustration } from "../domain/illustration";
+import type { Illustration } from "../illustration";
 import { HomeSection } from "./home-section";
 
 const TITLE = "Comment se passe votre demande\u00a0?";

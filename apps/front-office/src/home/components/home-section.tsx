@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 
 import { Card } from "@etape/ui/components/card";
 
+/** Ce que reçoit `HomeSection` : le titre qui la nomme et son contenu. */
 export interface HomeSectionProps {
   /** L'`id` du titre qui nomme le bloc. */
   titleId: string;

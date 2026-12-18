@@ -4,6 +4,7 @@ import { Surface } from "@etape/ui/components/surface";
 import { NOM_DISPOSITIF_DD } from "@/dossier/domain/dispositif";
 import { formatGreeting } from "../domain/welcome";
 
+/** Ce que reçoit `WelcomeBanner` : le prénom du compte, ou `null` s'il est inconnu. */
 export interface WelcomeBannerProps {
   prenom: string | null;
 }

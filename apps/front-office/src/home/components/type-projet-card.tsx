@@ -1,13 +1,14 @@
+import { PlusIcon } from "lucide-react";
+
 import { Button } from "@etape/ui/components/button";
 import { Card, CardMedia } from "@etape/ui/components/card";
 import { ExternalLink } from "@etape/ui/components/external-link";
 import type { SurfaceTone } from "@etape/ui/components/surface";
-import { PlusIcon } from "lucide-react";
 
 import creationRepriseUrl from "@/assets/illustration-projet-creation-reprise.svg";
 import formationUrl from "@/assets/illustration-projet-formation.svg";
 import { TYPE_PROJET, TYPE_PROJET_LABELS, type TypeProjet } from "@/dossier/domain/type-projet";
-import type { Illustration } from "../domain/illustration";
+import type { Illustration } from "../illustration";
 import { ConseillerCepDialog } from "./conseiller-cep-dialog";
 
 const DISPOSITIF_URL = "https://www.transitionspro.fr/nos-dispositifs/demission-reconversion/";
@@ -33,6 +34,7 @@ const TYPE_PROJET_CONTENTS: Record<TypeProjet, TypeProjetContent> = {
   },
 };
 
+/** Ce que reçoit `TypeProjetCard` : le type de projet à présenter. */
 export interface TypeProjetCardProps {
   typeProjet: TypeProjet;
 }
