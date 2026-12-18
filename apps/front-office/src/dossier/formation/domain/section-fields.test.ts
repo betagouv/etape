@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { ENTRY_MODE } from "../../domain/entry-mode";
+import { EMPTY_CURRENT_FINANCEMENT, FINANCEUR } from "./financement";
 import {
   findSectionFields,
   findSectionValidatedFields,
@@ -28,6 +29,9 @@ const SEARCH: SectionFieldsAnswers = {
   organismeFormationEntryMode: ENTRY_MODE.SEARCH,
   fraisPedagogiques: "",
   fraisInscription: "",
+  financements: [],
+  currentFinancement: EMPTY_CURRENT_FINANCEMENT,
+  hasCurrentFinancement: false,
 };
 
 const MANUAL: SectionFieldsAnswers = {
@@ -90,6 +94,36 @@ describe("findSectionFields", () => {
       "fraisPedagogiques",
       "financementResteACharge",
     ]);
+  });
+
+  it("exige les champs d'un financement tant que sa carte de saisie est ouverte", () => {
+    expect(findSectionFields({ ...SEARCH, hasCurrentFinancement: true }).coutFinancement).toEqual([
+      "fraisPedagogiques",
+      "currentFinancement.financeur",
+      "currentFinancement.montantDemande",
+      "currentFinancement.statutDemande",
+    ]);
+    expect(
+      findSectionFields({
+        ...WITH_RESTE_A_CHARGE,
+        hasCurrentFinancement: true,
+        currentFinancement: { ...EMPTY_CURRENT_FINANCEMENT, financeur: FINANCEUR.AUTRE },
+      }).coutFinancement,
+    ).toEqual([
+      "fraisPedagogiques",
+      "currentFinancement.financeur",
+      "currentFinancement.montantDemande",
+      "currentFinancement.precisionFinanceur",
+      "currentFinancement.statutDemande",
+      "financementResteACharge",
+    ]);
+  });
+
+  it("n'exige plus le financement du reste à charge quand les financements validés couvrent le coût", () => {
+    expect(
+      findSectionFields({ ...WITH_RESTE_A_CHARGE, financements: [{ montantDemande: "6000" }] })
+        .coutFinancement,
+    ).toEqual(["fraisPedagogiques"]);
   });
 
   it("ne lie pas le mode de saisie de l'organisme à celui du diplôme", () => {

@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it } from "vitest";
 
 import { ENTRY_MODE } from "../../domain/entry-mode";
 import { formatFieldDate } from "../../domain/field-date";
+import { FINANCEUR, STATUT_DEMANDE } from "../domain/financement";
 import { MODALITE_FORMATION } from "../domain/modalite-formation";
 import { FORMATION_SECTION, type FormationFormData } from "../schema";
 import { useFormationForm, type UseFormationFormResult } from "./use-formation-form";
@@ -198,6 +199,35 @@ describe("useFormationForm", () => {
       errorCount: 0,
     });
     expect(result.current.progress.requiredFieldCount).toBe(15);
+  });
+
+  it("compte les champs d'un financement tant que sa carte de saisie est ouverte (décision du 2026-12-16)", () => {
+    const result = renderForm();
+
+    setValues(result.current.form, { hasCurrentFinancement: true });
+    expect(result.current.sections[FORMATION_SECTION.COUT_FINANCEMENT]).toEqual({
+      remainingFieldCount: 4,
+      errorCount: 0,
+    });
+
+    setValues(result.current.form, {
+      currentFinancement: {
+        financeur: FINANCEUR.AUTRE,
+        precisionFinanceur: "Aide de ma commune",
+        montantDemande: "400",
+        statutDemande: STATUT_DEMANDE.EN_COURS,
+      },
+    });
+    expect(result.current.sections[FORMATION_SECTION.COUT_FINANCEMENT]).toEqual({
+      remainingFieldCount: 1,
+      errorCount: 0,
+    });
+
+    setValues(result.current.form, { hasCurrentFinancement: false });
+    expect(result.current.sections[FORMATION_SECTION.COUT_FINANCEMENT]).toEqual({
+      remainingFieldCount: 1,
+      errorCount: 0,
+    });
   });
 
   it("compte des frais d'inscription faux parmi les erreurs de la section, bien qu'ils soient facultatifs", async () => {

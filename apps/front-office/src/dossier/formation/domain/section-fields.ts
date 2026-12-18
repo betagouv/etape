@@ -9,6 +9,7 @@ import {
   type FormationFieldName,
   type FormationSection,
 } from "../schema";
+import { findOpenFinancementFields, type OpenFinancement } from "./financement";
 import { computeRecapitulatif, hasResteACharge, type RecapitulatifValues } from "./recapitulatif";
 
 const INTITULE_FORMATION_FIELD: FormationFieldName = "intituleFormation";
@@ -38,10 +39,10 @@ const FRAIS_INSCRIPTION_FIELD: FormationFieldName = "fraisInscription";
 const AUTRES_FRAIS_FIELD: FormationFieldName = "autresFrais";
 
 /**
- * Ce qui décide des champs des sections : les modes de saisie du diplôme et de l'organisme, et
- * les montants dont dépend le reste à charge.
+ * Ce qui décide des champs des sections : les modes de saisie du diplôme et de l'organisme, le
+ * financement en cours de saisie et les montants dont dépend le reste à charge.
  */
-export interface SectionFieldsAnswers extends RecapitulatifValues {
+export interface SectionFieldsAnswers extends RecapitulatifValues, OpenFinancement {
   certificationViseeEntryMode: EntryMode;
   organismeFormationEntryMode: EntryMode;
 }
@@ -56,8 +57,8 @@ function findResteAChargeFields(answers: SectionFieldsAnswers): readonly Formati
  * puis le reste de la section (maquettes 01, 07 et 09 : 8 champs). « L'organisme de formation » :
  * l'organisme choisi (maquette 01 : 4 champs) ou sa dénomination, son adresse et son SIRET (6 champs).
  * « Votre choix » : deux zones de texte (maquette 01 : 2 champs). « Coût et financement » : les
- * frais pédagogiques (maquette 01 : 1 champ) et, s'il en reste, le financement du reste à charge ;
- * le devis est un document.
+ * frais pédagogiques (maquette 01 : 1 champ), le financement en cours de saisie tant que sa carte
+ * est ouverte et, s'il en reste, le financement du reste à charge ; le devis est un document.
  */
 export function findSectionFields(
   answers: SectionFieldsAnswers,
@@ -76,6 +77,7 @@ export function findSectionFields(
     [FORMATION_SECTION.CHOIX]: CHOIX_FIELDS,
     [FORMATION_SECTION.COUT_FINANCEMENT]: [
       FRAIS_PEDAGOGIQUES_FIELD,
+      ...findOpenFinancementFields(answers),
       ...findResteAChargeFields(answers),
     ],
   };
@@ -103,6 +105,7 @@ export function findSectionValidatedFields(
     [FORMATION_SECTION.COUT_FINANCEMENT]: [
       FRAIS_PEDAGOGIQUES_FIELD,
       FRAIS_INSCRIPTION_FIELD,
+      ...findOpenFinancementFields(answers),
       ...findResteAChargeFields(answers),
       AUTRES_FRAIS_FIELD,
     ],

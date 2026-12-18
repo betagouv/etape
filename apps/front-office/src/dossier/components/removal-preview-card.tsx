@@ -9,14 +9,15 @@ import type { PieceJustificative } from "../domain/piece-justificative";
 /** Ce que reçoit `RemovalPreviewCard` : ce qui nomme l'élément supprimé, et ses fichiers. */
 export interface RemovalPreviewCardProps {
   title: ReactNode;
-  pieces: readonly PieceJustificative[];
+  /** Absents pour un élément qui n'en porte pas : un financement. */
+  pieces?: readonly PieceJustificative[];
 }
 
 /**
  * Un élément tel que la fenêtre de suppression le montre, dans sa liste : son nom, puis ses
- * fichiers cités sans action (maquettes 14 et 15 des démarches, écran 15 de « Mes documents »).
+ * fichiers cités sans action (maquettes 14 et 15 des démarches, écran 15 de « Mes documents », financements de « Ma formation »).
  */
-export function RemovalPreviewCard({ title, pieces }: RemovalPreviewCardProps) {
+export function RemovalPreviewCard({ title, pieces = [] }: RemovalPreviewCardProps) {
   return (
     <Card variant="secondary" asChild>
       <li>

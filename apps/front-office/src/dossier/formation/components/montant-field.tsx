@@ -8,7 +8,9 @@ import { FORMATION_FIELD, FORMATION_FIELD_LABEL, type FormationFormData } from "
 
 /** Un champ du volet saisi en euros. */
 type MontantFieldName =
-  typeof FORMATION_FIELD.FRAIS_PEDAGOGIQUES | typeof FORMATION_FIELD.FRAIS_INSCRIPTION;
+  | typeof FORMATION_FIELD.FRAIS_PEDAGOGIQUES
+  | typeof FORMATION_FIELD.FRAIS_INSCRIPTION
+  | typeof FORMATION_FIELD.MONTANT_DEMANDE;
 
 /** Ce que reçoit `MontantField` : le champ, le contrôle du formulaire, l'aide sous le libellé et ce qui suit la saisie. */
 export interface MontantFieldProps {
@@ -20,7 +22,7 @@ export interface MontantFieldProps {
   onLeave?: () => void;
 }
 
-/** Un montant en euros entiers, suivi du symbole « € » dans le champ (frais pédagogiques, frais d'inscription). */
+/** Un montant en euros entiers, suivi du symbole « € » dans le champ (frais pédagogiques, frais d'inscription, montant demandé à un financeur). */
 export function MontantField({ name, control, description, required, onLeave }: MontantFieldProps) {
   return (
     <FormField

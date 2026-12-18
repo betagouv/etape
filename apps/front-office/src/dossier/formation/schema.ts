@@ -18,6 +18,13 @@ import {
   isDateFinBeforeDebut,
   isDateFinFormationAfterHorizon,
 } from "./domain/dates-formation";
+import {
+  CURRENT_FINANCEMENT_FIELD,
+  CURRENT_FINANCEMENT_FIELD_LABEL,
+  CURRENT_FINANCEMENT_PATH,
+  findOpenFinancementFields,
+  type CurrentFinancementPath,
+} from "./domain/financement";
 import { MODALITE_FORMATION } from "./domain/modalite-formation";
 import { NIVEAU_CERTIFICATION } from "./domain/niveau-certification";
 import { computeRecapitulatif, hasResteACharge } from "./domain/recapitulatif";
@@ -25,6 +32,12 @@ import {
   isNumeroDeclarationActiviteComplete,
   NUMERO_DECLARATION_ACTIVITE_MESSAGE,
 } from "./domain/validate-numero-declaration-activite";
+import {
+  currentFinancementSchema,
+  currentFinancementStateSchema,
+  FINANCEMENT_REQUIRED_MESSAGES,
+  financementSchema,
+} from "./financement-schema";
 import { heuresSchema } from "./heures-schema";
 import { montantFacultatifSchema, montantSchema } from "./montant-schema";
 
@@ -45,6 +58,7 @@ const REQUIRED_MESSAGES = {
   denominationOrganismeFormation: "Veuillez saisir la dénomination de l’organisme de formation.",
   adresseOrganismeFormation: "Veuillez saisir l’adresse de l’organisme de formation.",
   siretOrganismeFormation: SIRET_MESSAGE,
+  ...FINANCEMENT_REQUIRED_MESSAGES,
   financementResteACharge: "Veuillez indiquer comment vous financerez le reste à charge.",
 } as const;
 
@@ -130,6 +144,11 @@ const baseFormationSchema = z.object({
   ),
   fraisPedagogiques: montantSchema("Veuillez indiquer les frais pédagogiques."),
   fraisInscription: montantFacultatifSchema,
+  // Le financement en cours de saisie : ses champs ne sont exigés que tant que sa carte est ouverte.
+  currentFinancement: currentFinancementSchema,
+  ...currentFinancementStateSchema.shape,
+  // Les financements validés, contrôlés à leur validation (`createFinancement`).
+  financements: z.array(financementSchema),
   financementResteACharge: texteFacultatifSchema,
   autresFrais: texteFacultatifSchema,
 });
@@ -147,8 +166,12 @@ const refinedFieldsSchema = baseFormationSchema
     adresseOrganismeFormation: true,
     siretOrganismeFormation: true,
     numeroDeclarationActivite: true,
+    hasCurrentFinancement: true,
+    financements: true,
   })
   .extend({
+    // Le montant n'y garde que son type : faux, il couperait sinon le contrôle des autres champs.
+    currentFinancement: currentFinancementSchema.extend({ montantDemande: z.string() }),
     dateDebutFormation: z.string(),
     dateFinFormation: z.string(),
     fraisPedagogiques: z.string(),
@@ -159,7 +182,8 @@ const refinedFieldsSchema = baseFormationSchema
 /**
  * Le schéma du formulaire « Ma formation » ; pour le diplôme comme pour l'organisme, seuls les
  * champs du mode de saisie en cours sont exigés, et la date de fin tombe après la date de début.
- * Le financement du reste à charge n'est exigé que s'il reste quelque chose à charge.
+ * Les champs du financement en cours de saisie sont exigés tant que sa carte est ouverte, et le
+ * financement du reste à charge seulement s'il reste quelque chose à charge.
  */
 export const formationSchema = baseFormationSchema.superRefine(
   (data, ctx) => {
@@ -218,6 +242,8 @@ export const formationSchema = baseFormationSchema.superRefine(
       }
     }
 
+    requireFilled(ctx, data, findOpenFinancementFields(data), REQUIRED_MESSAGES);
+
     if (hasResteACharge(computeRecapitulatif(data)))
       requireFilled(ctx, data, REQUIRED_RESTE_A_CHARGE_FIELDS, REQUIRED_MESSAGES);
   },
@@ -231,8 +257,8 @@ export const formationSchema = baseFormationSchema.superRefine(
 /** Les valeurs du formulaire « Ma formation », telles que le schéma les valide. */
 export type FormationFormData = z.infer<typeof formationSchema>;
 
-/** Nom d'un champ du formulaire, tel que react-hook-form le connaît. */
-export type FormationFieldName = keyof FormationFormData;
+/** Nom d'un champ du formulaire, tel que react-hook-form le connaît : un champ du financement en cours se nomme par son chemin. */
+export type FormationFieldName = keyof FormationFormData | CurrentFinancementPath;
 
 /** Les noms des champs du volet, pour `setValue`, `useWatch` et les `name` des champs. */
 export const FORMATION_FIELD = {
@@ -262,13 +288,29 @@ export const FORMATION_FIELD = {
   APPORT_FORMATION: "apportFormation",
   FRAIS_PEDAGOGIQUES: "fraisPedagogiques",
   FRAIS_INSCRIPTION: "fraisInscription",
+  CURRENT_FINANCEMENT: CURRENT_FINANCEMENT_FIELD,
+  FINANCEUR: CURRENT_FINANCEMENT_PATH.financeur,
+  PRECISION_FINANCEUR: CURRENT_FINANCEMENT_PATH.precisionFinanceur,
+  MONTANT_DEMANDE: CURRENT_FINANCEMENT_PATH.montantDemande,
+  STATUT_DEMANDE: CURRENT_FINANCEMENT_PATH.statutDemande,
+  HAS_CURRENT_FINANCEMENT: "hasCurrentFinancement",
+  CURRENT_FINANCEMENT_ID: "currentFinancementId",
+  FINANCEMENTS: "financements",
   FINANCEMENT_RESTE_A_CHARGE: "financementResteACharge",
   AUTRES_FRAIS: "autresFrais",
 } as const satisfies Record<string, FormationFieldName>;
 
 /** Libellés des champs saisis, partagés par le formulaire et l'annonce de leurs erreurs. */
 export const FORMATION_FIELD_LABEL: Record<
-  Exclude<FormationFieldName, "certificationViseeEntryMode" | "organismeFormationEntryMode">,
+  Exclude<
+    FormationFieldName,
+    | "certificationViseeEntryMode"
+    | "organismeFormationEntryMode"
+    | "currentFinancement"
+    | "hasCurrentFinancement"
+    | "currentFinancementId"
+    | "financements"
+  >,
   string
 > = {
   intituleFormation: "Intitulé de la formation",
@@ -295,6 +337,7 @@ export const FORMATION_FIELD_LABEL: Record<
   apportFormation: "En quoi cette formation vous prépare-t-elle à votre futur métier ?",
   fraisPedagogiques: "Frais pédagogiques",
   fraisInscription: "Frais d’inscription",
+  ...CURRENT_FINANCEMENT_FIELD_LABEL,
   financementResteACharge: "Comment financerez-vous le reste à charge ?",
   autresFrais: "Autres frais liés à la formation",
 };

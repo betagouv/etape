@@ -1,10 +1,15 @@
 import { useWatch, type UseFormReturn } from "react-hook-form";
 
+import type { UseEditableListResult } from "../../hooks/use-editable-list";
+import type { Financement } from "../domain/financement";
 import { computeRecapitulatif, hasResteACharge, type Recapitulatif } from "../domain/recapitulatif";
 import { FORMATION_FIELD, type FormationFormData } from "../schema";
+import { useFinancements } from "./use-financements";
 
-/** Ce que renvoie `useCoutFinancement` : le récapitulatif et ce qui en dépend. */
+/** Ce que renvoie `useCoutFinancement` : les financements, le récapitulatif et ce qui en dépend. */
 export interface UseCoutFinancementResult {
+  /** Les financements demandés : leur liste, leur carte de saisie et leur suppression. */
+  financements: UseEditableListResult<Financement>;
   recapitulatif: Recapitulatif;
   /** Vrai tant qu'il reste quelque chose à charge : « Comment financerez-vous le reste à charge ? » s'affiche. */
   hasResteACharge: boolean;
@@ -12,7 +17,10 @@ export interface UseCoutFinancementResult {
   syncFinancementResteACharge: () => void;
 }
 
-/** Le récapitulatif de « Coût et financement », recalculé pendant la saisie des montants. */
+/**
+ * « Coût et financement » : les financements demandés et le récapitulatif, recalculé pendant la
+ * saisie des frais et à chaque financement validé, modifié ou supprimé.
+ */
 export function useCoutFinancement(
   form: UseFormReturn<FormationFormData>,
 ): UseCoutFinancementResult {
@@ -25,7 +33,10 @@ export function useCoutFinancement(
     form.clearErrors(FORMATION_FIELD.FINANCEMENT_RESTE_A_CHARGE);
   };
 
+  const financements = useFinancements(form, syncFinancementResteACharge);
+
   return {
+    financements,
     recapitulatif,
     hasResteACharge: hasResteACharge(recapitulatif),
     syncFinancementResteACharge,

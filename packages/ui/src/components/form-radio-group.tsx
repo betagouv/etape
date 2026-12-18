@@ -78,7 +78,8 @@ function FormRadioGroup<TFieldValues extends FieldValues, TName extends FieldPat
             onBlur={(event) => {
               if (!event.currentTarget.contains(event.relatedTarget)) field.onBlur();
             }}
-            className="flex gap-5"
+            // Sur une ligne tant qu’elles y tiennent ; sur un écran étroit, les réponses longues passent dessous.
+            className="flex flex-wrap gap-x-5 gap-y-2"
             required
             // La légende nomme le `fieldset`, pas le `radiogroup` de Radix.
             aria-labelledby={legendId}

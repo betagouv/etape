@@ -7,6 +7,7 @@ import { VOLET_ID } from "../../domain/volet-id";
 import { computeSectionProgress } from "../../domain/volet-progress";
 import { useVoletProgress, type UseVoletProgressResult } from "../../hooks/use-volet-progress";
 import { VOLET_FORM_OPTIONS } from "../../volet-form-options";
+import { createFinancementsValues } from "../domain/financement";
 import { findSectionFields, findSectionValidatedFields } from "../domain/section-fields";
 import {
   FORMATION_FIELD_LABEL,
@@ -61,6 +62,7 @@ export function useFormationForm(): UseFormationFormResult {
       apportFormation: "",
       fraisPedagogiques: "",
       fraisInscription: "",
+      ...createFinancementsValues(),
       financementResteACharge: "",
       autresFrais: "",
     },
