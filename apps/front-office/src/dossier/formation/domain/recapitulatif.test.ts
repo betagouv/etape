@@ -78,16 +78,36 @@ describe("shouldClearFinancementResteACharge", () => {
     expect(shouldClearFinancementResteACharge(SANS_FINANCEMENT)).toBe(false);
   });
 
-  it("est vrai quand il ne reste rien : frais vides, ou financements qui couvrent le coût", () => {
-    expect(shouldClearFinancementResteACharge({ ...SANS_FINANCEMENT, fraisPedagogiques: "" })).toBe(
-      true,
-    );
+  it("est vrai quand les financements couvrent le coût saisi", () => {
     expect(
       shouldClearFinancementResteACharge({
         ...SANS_FINANCEMENT,
         financements: [{ montantDemande: "6000" }],
       }),
     ).toBe(true);
+    expect(
+      shouldClearFinancementResteACharge({
+        ...SANS_FINANCEMENT,
+        fraisPedagogiques: "2000",
+        financements: [{ montantDemande: "3000" }],
+      }),
+    ).toBe(true);
+  });
+
+  it("est faux tant que le coût vaut 0 € : des frais vidés pour être corrigés n'effacent rien", () => {
+    expect(shouldClearFinancementResteACharge({ ...SANS_FINANCEMENT, fraisPedagogiques: "" })).toBe(
+      false,
+    );
+    expect(
+      shouldClearFinancementResteACharge({ ...SANS_FINANCEMENT, fraisPedagogiques: "0" }),
+    ).toBe(false);
+    expect(
+      shouldClearFinancementResteACharge({
+        ...SANS_FINANCEMENT,
+        fraisPedagogiques: "",
+        financements: [{ montantDemande: "3000" }],
+      }),
+    ).toBe(false);
   });
 
   it("est faux quand le reste ne vaut 0 que par une faute de frappe dans les frais", () => {

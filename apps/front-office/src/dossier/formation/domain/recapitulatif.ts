@@ -59,12 +59,13 @@ export function findResteAChargeFields<TField>(
 }
 
 /**
- * Vrai quand le texte du financement du reste à charge n'a plus lieu d'être : il ne reste rien à
- * charge. Faux tant qu'un des frais est illisible : « 6000,50 » compte pour 0 en attendant sa
- * correction, et une faute de frappe ne doit pas effacer ce texte.
+ * Vrai quand le texte du financement du reste à charge n'a plus lieu d'être : les financements
+ * couvrent le coût saisi. Faux tant que le coût vaut 0 € ou qu'un des frais est illisible : des
+ * frais vidés pour être corrigés, ou « 6000,50 », ne doivent pas effacer ce texte.
  */
 export function shouldClearFinancementResteACharge(values: RecapitulatifValues): boolean {
   const { fraisPedagogiques, fraisInscription } = values;
   if (isMontantUnreadable(fraisPedagogiques) || isMontantUnreadable(fraisInscription)) return false;
-  return !hasResteACharge(computeRecapitulatif(values));
+  const recapitulatif = computeRecapitulatif(values);
+  return recapitulatif.coutTotalFormation > 0 && !hasResteACharge(recapitulatif);
 }

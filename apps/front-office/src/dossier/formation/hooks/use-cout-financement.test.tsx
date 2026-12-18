@@ -116,7 +116,7 @@ describe("useCoutFinancement", () => {
     );
   });
 
-  it("le garde pendant la frappe, et le vide à la sortie du champ s'il ne reste rien à charge", () => {
+  it("le garde quand on quitte des frais vidés ou à 0 pour les corriger, et le montre à nouveau ensuite", () => {
     const result = renderCoutFinancement();
     setValues(result, {
       fraisPedagogiques: "6000",
@@ -124,16 +124,36 @@ describe("useCoutFinancement", () => {
     });
 
     setValues(result, { fraisPedagogiques: "" });
+    act(() => result.current.syncFinancementResteACharge());
     expect(result.current.hasResteACharge).toBe(false);
     expect(result.current.form.getValues(FORMATION_FIELD.FINANCEMENT_RESTE_A_CHARGE)).toBe(
       "Épargne personnelle.",
     );
 
+    setValues(result, { fraisPedagogiques: "0" });
     act(() => result.current.syncFinancementResteACharge());
-    expect(result.current.form.getValues(FORMATION_FIELD.FINANCEMENT_RESTE_A_CHARGE)).toBe("");
+    expect(result.current.form.getValues(FORMATION_FIELD.FINANCEMENT_RESTE_A_CHARGE)).toBe(
+      "Épargne personnelle.",
+    );
 
     setValues(result, { fraisPedagogiques: "7000" });
+    act(() => result.current.syncFinancementResteACharge());
     expect(result.current.hasResteACharge).toBe(true);
+    expect(result.current.form.getValues(FORMATION_FIELD.FINANCEMENT_RESTE_A_CHARGE)).toBe(
+      "Épargne personnelle.",
+    );
+  });
+
+  it("le vide à la sortie du champ quand les frais saisis passent sous les financements validés", () => {
+    const result = renderWithResteACharge();
+
+    setValues(result, { fraisPedagogiques: "2000" });
+    expect(result.current.form.getValues(FORMATION_FIELD.FINANCEMENT_RESTE_A_CHARGE)).toBe(
+      "Épargne personnelle.",
+    );
+
+    act(() => result.current.syncFinancementResteACharge());
+    expect(result.current.hasResteACharge).toBe(false);
     expect(result.current.form.getValues(FORMATION_FIELD.FINANCEMENT_RESTE_A_CHARGE)).toBe("");
   });
 
@@ -236,7 +256,7 @@ describe("useCoutFinancement", () => {
     );
   });
 
-  it("retire aussi l'erreur du champ vidé", async () => {
+  it("retire l'erreur du champ masqué, même quand son texte est gardé", async () => {
     const result = renderCoutFinancement();
     setValues(result, { fraisPedagogiques: "6000" });
     await act(async () => {

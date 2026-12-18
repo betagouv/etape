@@ -269,20 +269,46 @@ describe("useFormationForm", () => {
     );
   });
 
-  it("vide à l'envoi le financement du reste à charge s'il ne reste rien, sans attendre la sortie d'un montant", async () => {
+  it("vide à l'envoi le financement du reste à charge si les financements couvrent le coût, sans attendre la sortie d'un montant", async () => {
     const result = renderForm();
     setValues(result.current.form, {
       fraisPedagogiques: "6000",
+      financements: [
+        {
+          id: "a",
+          financeur: FINANCEUR.CPF,
+          precisionFinanceur: "",
+          montantDemande: "3600",
+          statutDemande: STATUT_DEMANDE.EN_COURS,
+        },
+      ],
       financementResteACharge: "Épargne personnelle.",
     });
     // Comme une frappe suivie d'Entrée : le montant change sans que son champ soit quitté.
-    setValues(result.current.form, { fraisPedagogiques: "" });
+    setValues(result.current.form, { fraisPedagogiques: "2000" });
 
     await act(async () => {
       await result.current.handleSubmit(() => undefined)();
     });
 
     expect(result.current.form.getValues(FORMATION_FIELD.FINANCEMENT_RESTE_A_CHARGE)).toBe("");
+  });
+
+  it("garde à l'envoi le financement du reste à charge quand les frais sont vides", async () => {
+    const result = renderForm();
+    setValues(result.current.form, {
+      fraisPedagogiques: "6000",
+      financementResteACharge: "Épargne personnelle.",
+    });
+    setValues(result.current.form, { fraisPedagogiques: "" });
+
+    await act(async () => {
+      await result.current.handleSubmit(() => undefined)();
+    });
+
+    expect(result.current.form.getValues(FORMATION_FIELD.FINANCEMENT_RESTE_A_CHARGE)).toBe(
+      "Épargne personnelle.",
+    );
   });
 
   it("garde à l'envoi le financement du reste à charge tant qu'il reste quelque chose à charge", async () => {

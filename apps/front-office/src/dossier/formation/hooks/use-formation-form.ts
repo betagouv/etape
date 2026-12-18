@@ -105,7 +105,7 @@ export function useFormationForm(): UseFormationFormResult {
     ),
   };
 
-  // Entrée ou « Étape suivante » envoient sans quitter le montant en cours de saisie : sa sortie n'a rien vidé.
+  // Entrée ou « Étape suivante » envoient sans quitter le montant en cours de saisie : sa sortie n'a encore rien vidé.
   const handleSubmit: UseFormHandleSubmit<FormationFormData> = (onValid, onInvalid) => (event) => {
     syncFinancementResteACharge(form);
     return form.handleSubmit(onValid, onInvalid)(event);

@@ -14,7 +14,7 @@ export interface UseCoutFinancementResult {
   recapitulatif: Recapitulatif;
   /** Vrai tant qu'il reste quelque chose à charge : « Comment financerez-vous le reste à charge ? » s'affiche. */
   hasResteACharge: boolean;
-  /** À appeler quand on quitte un montant : vide le financement du reste à charge s'il ne reste rien. */
+  /** À appeler quand on quitte un montant : vide le financement du reste à charge si les financements couvrent le coût. */
   syncFinancementResteACharge: () => void;
 }
 
@@ -27,7 +27,7 @@ export function useCoutFinancement(
 ): UseCoutFinancementResult {
   const recapitulatif = useWatch({ control: form.control, compute: computeRecapitulatif });
 
-  // À la sortie du champ, pas à chaque frappe : effacer « 6000 » pour écrire « 7000 » passe par 0 €.
+  // À la sortie du champ, pas à chaque frappe : écrire « 6000 » passe par « 6 », sous les financements validés.
   const syncResteACharge = (): void => syncFinancementResteACharge(form);
 
   const financements = useFinancements(form, syncResteACharge);
