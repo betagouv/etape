@@ -2,8 +2,10 @@ import { Outlet } from "@tanstack/react-router";
 
 import { Surface } from "@etape/ui/components/surface";
 
+import { NOM_DISPOSITIF_DD } from "../domain/dispositif";
 import { computeDossierProgress } from "../domain/progress";
 import { STATUT_DOSSIER } from "../domain/statut-dossier";
+import { TYPE_PROJET, TYPE_PROJET_LABELS } from "../domain/type-projet";
 import { VOLETS_DOSSIER } from "../domain/volets-dossier";
 import { DossierVoletsContext } from "../dossier-volets-context";
 import { useDossierVoletsValue } from "../hooks/use-dossier-volets-value";
@@ -19,8 +21,8 @@ export function DossierScreen() {
       <Surface surface="page" className="flex-1">
         {/* Numéro, horodatage : en attendant l'API. */}
         <DossierHeader
-          title="Démission-reconversion"
-          subtitle="Projet de formation"
+          title={NOM_DISPOSITIF_DD}
+          subtitle={TYPE_PROJET_LABELS[TYPE_PROJET.FORMATION]}
           numero=""
           statut={STATUT_DOSSIER.BROUILLON}
           updatedAtLabel={null}

@@ -1,10 +1,10 @@
-import type { PublicSession } from "@etape/api-contract";
 import { useQuery } from "@tanstack/react-query";
 
 import type { NoticeContent } from "./auth-flow-messages";
-import { buildLoginUrl, SESSION_END_QUERY_KEY, SESSION_QUERY_KEY } from "./session";
+import { buildLoginUrl, SESSION_END_QUERY_KEY } from "./session";
 import { describeSessionEnd } from "./session-messages";
 import type { SessionEndNotice } from "./session-timeline";
+import { useCachedSession } from "./use-cached-session";
 
 export interface UseSessionExpiredResult {
   isExpired: boolean;
@@ -19,10 +19,7 @@ export interface UseSessionExpiredResult {
  * la remplit, `expireSession` la vide (`null`), ce qui ouvre le dialogue.
  */
 export function useSessionExpired(apiBaseUrl: string): UseSessionExpiredResult {
-  const { data: session } = useQuery<PublicSession | null>({
-    queryKey: SESSION_QUERY_KEY,
-    enabled: false,
-  });
+  const { data: session } = useCachedSession();
   const { data: endNotice = null } = useQuery<SessionEndNotice | null>({
     queryKey: SESSION_END_QUERY_KEY,
     enabled: false,

@@ -71,4 +71,5 @@ export {
   STARTUP_PENDING_MESSAGE,
   type StartupAccess,
 } from "./startup-access";
+export { useCachedSession, type UseCachedSessionResult } from "./use-cached-session";
 export { useSessionExpired, type UseSessionExpiredResult } from "./use-session-expired";

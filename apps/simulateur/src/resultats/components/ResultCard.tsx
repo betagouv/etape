@@ -1,9 +1,9 @@
 import type { Ref } from "react";
-import { ExternalLinkIcon } from "lucide-react";
 
 import { ANALYTICS_EVENT, analyticsEventProps } from "@etape/analytics";
 import { Button } from "@etape/ui/components/button";
 import { Card, CardContent, CardDescription, CardFooter } from "@etape/ui/components/card";
+import { ExternalLink } from "@etape/ui/components/external-link";
 import { Separator } from "@etape/ui/components/separator";
 import { focusRing } from "@etape/ui/lib/focus";
 
@@ -41,16 +41,13 @@ export function ResultCard({ resultat, headingRef }: ResultCardProps) {
 
         <CardFooter>
           <Button asChild variant="secondary">
-            <a
+            <ExternalLink
               href={url}
-              target="_blank"
-              rel="noopener noreferrer"
               {...analyticsEventProps(ANALYTICS_EVENT.SIMULATEUR_OUVRIR_RESULTAT, id)}
             >
               En savoir plus
-              <span className="sr-only"> sur {nom} (nouvelle fenêtre)</span>
-              <ExternalLinkIcon aria-hidden="true" />
-            </a>
+              <span className="sr-only"> sur {nom}</span>
+            </ExternalLink>
           </Button>
         </CardFooter>
       </article>

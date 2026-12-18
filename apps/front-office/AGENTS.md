@@ -30,6 +30,7 @@ Les tests Vitest couvrent les fonctions pures de `domain/`, sans DOM, et ce qui 
 - `src/main.tsx` — monte `SessionApp` (`packages/session`) : cache, routeur et région `role="status"`.
 - `src/navigation/` — `router.ts` (contexte du routeur : `apiBaseUrl`, `httpClient`, `queryClient` ; `AppErrorScreen` par défaut) et `routes.tsx`, dont chaque route s'accroche à `sessionRootRoute`. Pas de routage par fichiers : `tsc -b` tourne avant Vite et ne trouverait pas `routeTree.gen.ts` (`stack-front.md`, décision 12).
 - `src/navigation/routes.tsx` — toutes les routes des maquettes, y compris celles dont l'écran n'est pas encore intégré (`PlaceholderScreen`).
+- `src/home/` — l'accueil du bénéficiaire sans projet : bienvenue, choix du type de projet, étapes de la demande. « Créer mon projet » ouvre la fenêtre « Votre conseiller CEP », qui ne crée encore rien.
 - `src/lib/clients.ts` — `httpClient` et `queryClient`, reliés par `createSessionClients` (`packages/api-client`) : un 401 expire la session.
 - `src/dossier/dossier-volets-context.ts` — les formulaires des volets vivent sous `DossierScreen` ; les écrans de volet, rendus par l'`Outlet`, les lisent par `useDossierVolets`.
 

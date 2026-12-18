@@ -2,6 +2,7 @@ import * as React from "react";
 import { cva, type VariantProps } from "class-variance-authority";
 import { Slot } from "radix-ui";
 
+import { surfaceVariants, type SurfaceTone } from "@etape/ui/components/surface";
 import { cn } from "@etape/ui/lib/utils";
 
 const cardVariants = cva("flex flex-col py-6", {
@@ -51,6 +52,38 @@ function Card({
   );
 }
 
+const cardMediaVariants = cva("flex w-full shrink-0 items-center justify-center overflow-hidden", {
+  variants: {
+    size: {
+      /** `front-office-card-etape` du kit : 320 × 200, à la largeur de la carte. */
+      default: "aspect-[8/5] rounded-lg",
+      /** `front-office-card-projet` du kit : 180 px de haut. */
+      lg: "h-45 rounded-3xl",
+    },
+  },
+  defaultVariants: {
+    size: "default",
+  },
+});
+
+/** L'illustration d'une carte, centrée sur un fond de `Surface`. */
+function CardMedia({
+  className,
+  surface,
+  size,
+  ...props
+}: React.ComponentProps<"div"> &
+  VariantProps<typeof cardMediaVariants> & { surface?: SurfaceTone }) {
+  return (
+    <div
+      data-slot="card-media"
+      data-surface={surface}
+      className={cn(surfaceVariants({ surface }), cardMediaVariants({ size }), className)}
+      {...props}
+    />
+  );
+}
+
 function CardHeader({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
@@ -72,6 +105,8 @@ const cardTitleVariants = cva("", {
       summary: "text-primary text-base leading-6 font-semibold",
       /** Titre d'une carte de saisie et d'une démarche validée (`Type=démarche`) : 14/20, graisse 500, en `primary`. */
       label: "text-primary text-sm leading-5 font-medium",
+      /** Titre d'une carte illustrée (`front-office-card-etape` du kit) : 18/32, dans la police des titres. */
+      heading: "font-heading text-lg leading-8 font-semibold tracking-tight",
     },
   },
   defaultVariants: {
@@ -200,6 +235,7 @@ function CardDetailValue({ className, ...props }: React.ComponentProps<"dd">) {
 
 export {
   Card,
+  CardMedia,
   CardHeader,
   CardFooter,
   CardTitle,

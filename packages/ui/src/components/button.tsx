@@ -50,6 +50,8 @@ const buttonVariants = cva(
       // `Variant=Link` du kit : les hauteurs des autres variantes, sans padding.
       { variant: "link", class: "px-0" },
       { variant: "link", size: ["default", "lg"], class: "gap-1.5" },
+      // Au `SM`, l'icône du lien fait 16 px dans le kit, quand celle des autres boutons en fait 20.
+      { variant: "link", size: "sm", class: "[&_svg:not([class*='size-'])]:size-4" },
       // Sur une ligne, un bouton `multiline` garde la hauteur du kit.
       { multiline: true, size: "sm", class: "min-h-8" },
       { multiline: true, size: "default", class: "min-h-10" },
