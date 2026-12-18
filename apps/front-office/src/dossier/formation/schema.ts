@@ -1,6 +1,8 @@
 import { CertificationSchema, OrganismeFormationSchema } from "@etape/api-contract";
 import { z } from "zod";
 
+import { parseInteger } from "@/lib/parse-integer";
+
 import { ENTRY_MODE, type EntryMode } from "../domain/entry-mode";
 import { formatCode } from "../domain/format-code";
 import { requireFilled } from "../domain/require-filled";
@@ -15,7 +17,6 @@ import {
   isDateFinBeforeDebut,
   isDateFinFormationAfterHorizon,
 } from "./domain/dates-formation";
-import { HEURES_PAR_SEMAINE_MAX, parseHeures } from "./domain/heures-formation";
 import { MODALITE_FORMATION } from "./domain/modalite-formation";
 import { NIVEAU_CERTIFICATION } from "./domain/niveau-certification";
 import {
@@ -27,6 +28,12 @@ import { heuresSchema } from "./heures-schema";
 const NUMERO_FICHE_RNCP_PATTERN = /^RNCP\d+$/;
 // Les numéros en 08 passent : c'est souvent le standard d'un organisme.
 const TELEPHONE_ORGANISME_FORMATION_PATTERN = /^0[1-9]/;
+
+/**
+ * Le plus d'heures de formation accepté par semaine : la durée maximale légale du travail sur
+ * une semaine, pour arrêter une faute de frappe (« 350 » pour « 35 »).
+ */
+export const HEURES_PAR_SEMAINE_MAX = 48;
 
 const REQUIRED_MESSAGES = {
   certificationVisee: "Veuillez choisir le diplôme, titre ou certificat délivré.",
@@ -67,7 +74,7 @@ const baseFormationSchema = z.object({
   niveauCertification: z.enum(NIVEAU_CERTIFICATION).optional(),
   dureeFormation: heuresSchema("Veuillez indiquer la durée totale de la formation.", "400"),
   heuresParSemaine: heuresSchema("Veuillez indiquer le nombre d’heures par semaine.", "35").refine(
-    (value) => (parseHeures(value) ?? 0) <= HEURES_PAR_SEMAINE_MAX,
+    (value) => (parseInteger(value) ?? 0) <= HEURES_PAR_SEMAINE_MAX,
     `Indiquez au plus ${HEURES_PAR_SEMAINE_MAX} heures par semaine.`,
   ),
   dateDebutFormation: dateFormationSchema(
