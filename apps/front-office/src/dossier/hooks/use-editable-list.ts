@@ -133,6 +133,11 @@ export interface UseEditableListResult<TItem extends Identified> {
   removalDialog: Omit<UseListRemovalResult<TItem>, "requestAllRemoval">;
 }
 
+/** Sans question, la liste est toujours affichée. */
+function readOui(): OuiNon {
+  return OUI_NON.OUI;
+}
+
 /**
  * Une liste d'éléments saisis un par un dans le formulaire d'un volet : valider la saisie en
  * cours l'ajoute à la liste, ou met à jour l'élément qu'elle modifie, et referme sa carte ; en
@@ -143,11 +148,6 @@ export interface UseEditableListResult<TItem extends Identified> {
  * première saisie ne s'annule pas et se rouvre si la liste se vide ; un « non » emporte tout,
  * après confirmation lui aussi.
  */
-/** Sans question, la liste est toujours affichée. */
-function readOui(): OuiNon {
-  return OUI_NON.OUI;
-}
-
 export function useEditableList<
   TFieldValues extends FieldValues,
   TItem extends Identified,
