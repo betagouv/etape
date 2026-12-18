@@ -14,7 +14,7 @@ import {
   STATUT_DEMANDE_LABEL,
 } from "../domain/financement";
 import { FORMATION_FIELD, FORMATION_FIELD_LABEL, type FormationFormData } from "../schema";
-import { MontantField } from "./montant-field";
+import { UnitField } from "./unit-field";
 
 /** La carte de saisie : son titre, sa surbrillance et ce qu'Entrée fait dans ses champs d'une ligne. */
 export interface FinancementFieldsCard {
@@ -61,7 +61,7 @@ export function FinancementFields({ control, card, children }: FinancementFields
           options={FINANCEUR_LABEL}
         />
 
-        <MontantField
+        <UnitField
           name={FORMATION_FIELD.MONTANT_DEMANDE}
           control={control}
           description="Le montant demandé à ce financeur"

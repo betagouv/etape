@@ -7,8 +7,8 @@ import { DOCUMENTS_FORMATION } from "../domain/documents-formation";
 import { useCoutFinancement } from "../hooks/use-cout-financement";
 import { FORMATION_FIELD, FORMATION_FIELD_LABEL, type FormationFormData } from "../schema";
 import { Financements } from "./financements";
-import { MontantField } from "./montant-field";
 import { RecapitulatifCard } from "./recapitulatif-card";
+import { UnitField } from "./unit-field";
 
 /** Ce que reçoit `CoutFinancement` : le formulaire du volet. */
 export interface CoutFinancementProps {
@@ -27,7 +27,7 @@ export function CoutFinancement({ form }: CoutFinancementProps) {
   return (
     <>
       <div className="grid gap-5 sm:grid-cols-2">
-        <MontantField
+        <UnitField
           name={FORMATION_FIELD.FRAIS_PEDAGOGIQUES}
           control={form.control}
           description="Montant indiqué sur le devis"
@@ -35,7 +35,7 @@ export function CoutFinancement({ form }: CoutFinancementProps) {
           onLeave={syncFinancementResteACharge}
         />
 
-        <MontantField
+        <UnitField
           name={FORMATION_FIELD.FRAIS_INSCRIPTION}
           control={form.control}
           description="Laissez vide s’il n’y en a pas"

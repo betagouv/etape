@@ -28,7 +28,7 @@ import { useErrorsAlert } from "../hooks/use-errors-alert";
 import { CertificationViseeField } from "./components/certification-visee-field";
 import { CoutFinancement } from "./components/cout-financement";
 import { OrganismeFormationField } from "./components/organisme-formation-field";
-import { HeuresField } from "./components/heures-field";
+import { UnitField } from "./components/unit-field";
 import {
   computeDateDebutFormationCalendar,
   computeDateFinFormationCalendar,
@@ -91,16 +91,18 @@ export function FormationForm({ formId, notice, onSubmitValid }: FormationFormPr
           <CertificationViseeField form={form} />
 
           <div className="grid gap-5 sm:grid-cols-2">
-            <HeuresField
+            <UnitField
               name={FORMATION_FIELD.DUREE_FORMATION}
               control={form.control}
               description="Indiquée sur le programme"
+              required
             />
 
-            <HeuresField
+            <UnitField
               name={FORMATION_FIELD.HEURES_PAR_SEMAINE}
               control={form.control}
               description="En moyenne"
+              required
             />
 
             <Controller
