@@ -22,6 +22,8 @@ import { Separator } from "@etape/ui/components/separator";
 import { Tag, type TagStatus } from "@etape/ui/components/tag";
 
 import {
+  CURRENT_FINANCEMENT_FIELD_LABEL,
+  CURRENT_FINANCEMENT_PATH,
   EDIT_LABEL,
   formatEditLabel,
   formatMontantDemande,
@@ -114,7 +116,7 @@ export function FinancementCard({ index, financement, edit, remove }: Financemen
         <CardDetail>
           <CardDetailLabel>
             <EuroIcon aria-hidden="true" />
-            Montant demandé
+            {CURRENT_FINANCEMENT_FIELD_LABEL[CURRENT_FINANCEMENT_PATH.montantDemande]}
           </CardDetailLabel>
           <CardDetailValue>{formatMontantDemande(financement)}</CardDetailValue>
         </CardDetail>

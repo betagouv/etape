@@ -132,6 +132,7 @@ function useContacts(hasQuestion = false): Result {
           readAnswer: (values) => values.answer,
           setAnswer: (answer, options) => form.setValue(FIELD.ANSWER, answer, options),
           isCurrentStarted: ({ nom, ville }) => nom.trim() !== "" || ville.trim() !== "",
+          canCancelCurrent: (contactCount) => contactCount > 0,
           formatAllRemoved: (contactCount) => `Contacts supprimés : ${contactCount}.`,
         }
       : undefined,

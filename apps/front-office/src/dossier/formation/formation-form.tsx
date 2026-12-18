@@ -52,7 +52,8 @@ export interface FormationFormProps {
 
 /** Le volet « Ma formation » : la formation elle-même, l'organisme qui la dispense, ce qui a guidé ce choix, puis son coût et son financement (maquette 01). */
 export function FormationForm({ formId, notice, onSubmitValid }: FormationFormProps) {
-  const { form, sections, voletErrors, errorAnnouncement } = useDossierVolets().formation;
+  const { form, handleSubmit, sections, voletErrors, errorAnnouncement } =
+    useDossierVolets().formation;
   const { submitCount } = form.formState;
   const { ref: errorsAlertRef, errors: submittedErrors } = useErrorsAlert(submitCount, voletErrors);
   const dateDebutFormation = useWatch({
@@ -69,7 +70,7 @@ export function FormationForm({ formId, notice, onSubmitValid }: FormationFormPr
       <form
         id={formId}
         noValidate
-        onSubmit={form.handleSubmit(onSubmitValid)}
+        onSubmit={handleSubmit(onSubmitValid)}
         className="flex flex-col gap-6"
       >
         <FormSection>

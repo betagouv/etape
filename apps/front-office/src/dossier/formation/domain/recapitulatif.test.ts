@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 
-import { computeRecapitulatif, hasResteACharge, type RecapitulatifValues } from "./recapitulatif";
+import {
+  computeRecapitulatif,
+  findResteAChargeFields,
+  hasResteACharge,
+  shouldClearFinancementResteACharge,
+  type RecapitulatifValues,
+} from "./recapitulatif";
 
 const SANS_FINANCEMENT: RecapitulatifValues = {
   fraisPedagogiques: "6000",
@@ -49,6 +55,57 @@ describe("hasResteACharge", () => {
     ).toBe(true);
     expect(
       hasResteACharge({ coutTotalFormation: 6000, totalFinancements: 7000, resteACharge: 0 }),
+    ).toBe(false);
+  });
+});
+
+describe("findResteAChargeFields", () => {
+  const FIELDS = ["financementResteACharge"];
+
+  it("rend les champs tant qu'il reste quelque chose à charge, aucun sinon", () => {
+    expect(findResteAChargeFields(SANS_FINANCEMENT, FIELDS)).toEqual(FIELDS);
+    expect(
+      findResteAChargeFields(
+        { ...SANS_FINANCEMENT, financements: [{ montantDemande: "6000" }] },
+        FIELDS,
+      ),
+    ).toEqual([]);
+  });
+});
+
+describe("shouldClearFinancementResteACharge", () => {
+  it("est faux tant qu'il reste quelque chose à charge", () => {
+    expect(shouldClearFinancementResteACharge(SANS_FINANCEMENT)).toBe(false);
+  });
+
+  it("est vrai quand il ne reste rien : frais vides, ou financements qui couvrent le coût", () => {
+    expect(shouldClearFinancementResteACharge({ ...SANS_FINANCEMENT, fraisPedagogiques: "" })).toBe(
+      true,
+    );
+    expect(
+      shouldClearFinancementResteACharge({
+        ...SANS_FINANCEMENT,
+        financements: [{ montantDemande: "6000" }],
+      }),
+    ).toBe(true);
+  });
+
+  it("est faux quand le reste ne vaut 0 que par une faute de frappe dans les frais", () => {
+    expect(
+      shouldClearFinancementResteACharge({ ...SANS_FINANCEMENT, fraisPedagogiques: "6000,50" }),
+    ).toBe(false);
+    expect(
+      shouldClearFinancementResteACharge({
+        ...SANS_FINANCEMENT,
+        fraisPedagogiques: "",
+        fraisInscription: "150 €",
+      }),
+    ).toBe(false);
+    expect(
+      shouldClearFinancementResteACharge({
+        ...SANS_FINANCEMENT,
+        fraisPedagogiques: "9".repeat(400),
+      }),
     ).toBe(false);
   });
 });

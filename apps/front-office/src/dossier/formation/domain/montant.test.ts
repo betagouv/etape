@@ -5,6 +5,8 @@ import {
   computeResteACharge,
   computeTotalFinancements,
   formatMontant,
+  isMontantTooLarge,
+  isMontantUnreadable,
   parseMontant,
 } from "./montant";
 
@@ -25,6 +27,38 @@ describe("parseMontant", () => {
     expect(parseMontant("6000 €")).toBeUndefined();
     expect(parseMontant("-400")).toBeUndefined();
     expect(parseMontant("six mille")).toBeUndefined();
+  });
+});
+
+describe("isMontantTooLarge", () => {
+  it("accepte jusqu'à 7 chiffres, zéros de tête non comptés", () => {
+    expect(isMontantTooLarge("9999999")).toBe(false);
+    expect(isMontantTooLarge("0000000000000006000")).toBe(false);
+    expect(parseMontant("9 999 999")).toBe(9_999_999);
+  });
+
+  it("refuse au-delà, quelle que soit la longueur", () => {
+    expect(isMontantTooLarge("10000000")).toBe(true);
+    expect(isMontantTooLarge("9".repeat(400))).toBe(true);
+    expect(parseMontant("10000000")).toBeUndefined();
+    expect(parseMontant("9".repeat(400))).toBeUndefined();
+  });
+
+  it("ne dit rien d'une saisie qui n'est pas un nombre entier", () => {
+    expect(isMontantTooLarge("")).toBe(false);
+    expect(isMontantTooLarge("6000,50")).toBe(false);
+  });
+});
+
+describe("isMontantUnreadable", () => {
+  it("est vrai pour une saisie qui n'est pas un montant, faux pour un champ vide", () => {
+    expect(isMontantUnreadable("6000,50")).toBe(true);
+    expect(isMontantUnreadable("6000 €")).toBe(true);
+    expect(isMontantUnreadable("9".repeat(400))).toBe(true);
+    expect(isMontantUnreadable("")).toBe(false);
+    expect(isMontantUnreadable("  ")).toBe(false);
+    expect(isMontantUnreadable("6 000")).toBe(false);
+    expect(isMontantUnreadable("0")).toBe(false);
   });
 });
 

@@ -361,6 +361,18 @@ describe("formationSchema", () => {
     );
   });
 
+  it("refuse un montant de plus de 7 chiffres", () => {
+    expect(
+      findMessages({ ...VALID_FORM, fraisPedagogiques: "10000000" }, "fraisPedagogiques"),
+    ).toEqual(["Ce montant est trop élevé. Vérifiez votre saisie."]);
+    expect(
+      findMessages({ ...VALID_FORM, fraisInscription: "9".repeat(400) }, "fraisInscription"),
+    ).toEqual(["Ce montant est trop élevé. Vérifiez votre saisie."]);
+    expect(formationSchema.safeParse({ ...VALID_FORM, fraisPedagogiques: "9999999" }).success).toBe(
+      true,
+    );
+  });
+
   it("accepte des frais d'inscription vides, et les contrôle s'ils sont remplis", () => {
     expect(formationSchema.safeParse({ ...VALID_FORM, fraisInscription: "150" }).success).toBe(
       true,

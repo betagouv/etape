@@ -215,6 +215,11 @@ export function canAddDemarche(demarcheCount: number): boolean {
   return demarcheCount < NOMBRE_MAX_DEMARCHES;
 }
 
+/** Vrai pour une saisie qu'on peut abandonner : dès qu'une démarche est validée. La première ne s'annule pas, on répond « non » (maquettes 10 et 13). */
+export function canCancelDemarche(demarcheCount: number): boolean {
+  return demarcheCount > 0;
+}
+
 /** Pour la région `role="status"` : « Démarche 1 enregistrée. » */
 export function formatDemarcheAnnouncement(index: number): string {
   return `${formatDemarcheLabel(index)} enregistrée.`;

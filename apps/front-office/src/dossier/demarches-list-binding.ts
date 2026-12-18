@@ -2,6 +2,7 @@ import type { FieldPathByValue, FieldValues } from "react-hook-form";
 
 import {
   canAddDemarche,
+  canCancelDemarche,
   createCurrentDemarche,
   createDemarche,
   DEMARCHE_FIELDS,
@@ -101,6 +102,7 @@ export function createDemarchesListBinding<
       readAnswer: binding.readAnswer,
       setAnswer: binding.setAnswer,
       isCurrentStarted: isDemarcheStarted,
+      canCancelCurrent: canCancelDemarche,
       formatAllRemoved: formatAllRemovedAnnouncement,
     },
   };

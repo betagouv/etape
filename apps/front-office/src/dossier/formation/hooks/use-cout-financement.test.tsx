@@ -137,6 +137,28 @@ describe("useCoutFinancement", () => {
     expect(result.current.form.getValues(FORMATION_FIELD.FINANCEMENT_RESTE_A_CHARGE)).toBe("");
   });
 
+  it("ne le vide pas quand une faute de frappe rend les frais illisibles, et le montre à nouveau une fois corrigée", () => {
+    const result = renderCoutFinancement();
+    setValues(result, {
+      fraisPedagogiques: "6000",
+      financementResteACharge: "Épargne personnelle.",
+    });
+
+    setValues(result, { fraisPedagogiques: "6000,50" });
+    act(() => result.current.syncFinancementResteACharge());
+    expect(result.current.hasResteACharge).toBe(false);
+    expect(result.current.form.getValues(FORMATION_FIELD.FINANCEMENT_RESTE_A_CHARGE)).toBe(
+      "Épargne personnelle.",
+    );
+
+    setValues(result, { fraisPedagogiques: "6000" });
+    act(() => result.current.syncFinancementResteACharge());
+    expect(result.current.hasResteACharge).toBe(true);
+    expect(result.current.form.getValues(FORMATION_FIELD.FINANCEMENT_RESTE_A_CHARGE)).toBe(
+      "Épargne personnelle.",
+    );
+  });
+
   it("retire du reste à charge les financements validés, quel que soit leur statut", () => {
     const result = renderWithResteACharge();
 

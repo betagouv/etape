@@ -1,5 +1,5 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useForm, type UseFormReturn } from "react-hook-form";
+import { useForm, type UseFormHandleSubmit, type UseFormReturn } from "react-hook-form";
 
 import { ENTRY_MODE } from "../../domain/entry-mode";
 import type { SectionProgress } from "../../domain/statut-volet";
@@ -16,6 +16,7 @@ import {
   type FormationFormData,
   type FormationSection,
 } from "../schema";
+import { syncFinancementResteACharge } from "../sync-financement-reste-a-charge";
 
 /** Ce que renvoie `useFormationForm` : le formulaire et ce qui s'en déduit pour l'écran. */
 export interface UseFormationFormResult extends Omit<
@@ -23,6 +24,8 @@ export interface UseFormationFormResult extends Omit<
   "requiredFields"
 > {
   form: UseFormReturn<FormationFormData>;
+  /** Pour le `onSubmit` du formulaire, à la place de `form.handleSubmit`. */
+  handleSubmit: UseFormHandleSubmit<FormationFormData>;
   sections: Record<FormationSection, SectionProgress>;
 }
 
@@ -102,8 +105,15 @@ export function useFormationForm(): UseFormationFormResult {
     ),
   };
 
+  // Entrée ou « Étape suivante » envoient sans quitter le montant en cours de saisie : sa sortie n'a rien vidé.
+  const handleSubmit: UseFormHandleSubmit<FormationFormData> = (onValid, onInvalid) => (event) => {
+    syncFinancementResteACharge(form);
+    return form.handleSubmit(onValid, onInvalid)(event);
+  };
+
   return {
     form,
+    handleSubmit,
     ...voletProgress,
     sections,
   };

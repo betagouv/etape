@@ -17,8 +17,8 @@ import {
 import { ENTRY_MODE, type EntryMode } from "../domain/entry-mode";
 import { findFieldsAfterOui, OUI_NON } from "../domain/oui-non";
 import { requireFilled } from "../domain/require-filled";
-import { LONGUEUR_MAX_TEXTE, LONGUEUR_MAX_TEXTE_MESSAGE } from "../domain/longueur-max-texte";
 import { formatCode } from "../domain/format-code";
+import { texteFacultatifSchema } from "../texte-facultatif-schema";
 import { texteObligatoireSchema } from "../texte-obligatoire-schema";
 import { TYPE_DEMARCHE } from "./domain/type-demarche";
 
@@ -80,7 +80,7 @@ const baseFuturMetierSchema = z.object({
     "Veuillez indiquer si vous avez déjà des contacts avec des employeurs.",
   ),
   // Exigées seulement après un « oui » aux contacts avec des employeurs.
-  entreprisesContactees: z.string().trim().max(LONGUEUR_MAX_TEXTE, LONGUEUR_MAX_TEXTE_MESSAGE),
+  entreprisesContactees: texteFacultatifSchema,
 });
 
 /**

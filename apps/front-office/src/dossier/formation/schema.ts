@@ -5,10 +5,10 @@ import { parseInteger } from "@/lib/parse-integer";
 
 import { ENTRY_MODE, type EntryMode } from "../domain/entry-mode";
 import { formatCode } from "../domain/format-code";
-import { LONGUEUR_MAX_TEXTE, LONGUEUR_MAX_TEXTE_MESSAGE } from "../domain/longueur-max-texte";
 import { requireFilled } from "../domain/require-filled";
 import { isSiretComplete, SIRET_MESSAGE } from "../domain/validate-siret";
 import { TELEPHONE_MESSAGE, TELEPHONE_PATTERN } from "../domain/validate-telephone";
+import { texteFacultatifSchema } from "../texte-facultatif-schema";
 import { texteObligatoireSchema } from "../texte-obligatoire-schema";
 import { dateFormationSchema } from "./date-formation-schema";
 import {
@@ -27,7 +27,7 @@ import {
 } from "./domain/financement";
 import { MODALITE_FORMATION } from "./domain/modalite-formation";
 import { NIVEAU_CERTIFICATION } from "./domain/niveau-certification";
-import { computeRecapitulatif, hasResteACharge } from "./domain/recapitulatif";
+import { findResteAChargeFields } from "./domain/recapitulatif";
 import {
   isNumeroDeclarationActiviteComplete,
   NUMERO_DECLARATION_ACTIVITE_MESSAGE,
@@ -86,9 +86,6 @@ export const REQUIRED_ORGANISME_FORMATION_FIELDS: Record<EntryMode, readonly Req
 export const REQUIRED_RESTE_A_CHARGE_FIELDS: readonly RequiredFieldName[] = [
   "financementResteACharge",
 ];
-
-/** Une zone de texte facultative, limitée à `LONGUEUR_MAX_TEXTE` caractères. */
-const texteFacultatifSchema = z.string().trim().max(LONGUEUR_MAX_TEXTE, LONGUEUR_MAX_TEXTE_MESSAGE);
 
 const baseFormationSchema = z.object({
   intituleFormation: z.string().trim().min(1, "Veuillez saisir l’intitulé de la formation."),
@@ -244,8 +241,12 @@ export const formationSchema = baseFormationSchema.superRefine(
 
     requireFilled(ctx, data, findOpenFinancementFields(data), REQUIRED_MESSAGES);
 
-    if (hasResteACharge(computeRecapitulatif(data)))
-      requireFilled(ctx, data, REQUIRED_RESTE_A_CHARGE_FIELDS, REQUIRED_MESSAGES);
+    requireFilled(
+      ctx,
+      data,
+      findResteAChargeFields(data, REQUIRED_RESTE_A_CHARGE_FIELDS),
+      REQUIRED_MESSAGES,
+    );
   },
   {
     // Sans `when`, zod saute ce contrôle dès qu'un champ est rejeté d'emblée : le diplôme et

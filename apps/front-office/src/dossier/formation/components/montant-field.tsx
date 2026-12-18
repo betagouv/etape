@@ -18,7 +18,7 @@ export interface MontantFieldProps {
   control: Control<FormationFormData>;
   description: string;
   required?: boolean;
-  /** Appelé quand on quitte le champ, après son contrôle. */
+  /** Appelé quand on quitte le champ, une fois son contrôle lancé. */
   onLeave?: () => void;
 }
 

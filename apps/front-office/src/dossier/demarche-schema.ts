@@ -1,8 +1,8 @@
 import { z } from "zod";
 
 import { CURRENT_DEMARCHE_PATH, type DemarcheFieldPath } from "./domain/demarche";
-import { LONGUEUR_MAX_TEXTE, LONGUEUR_MAX_TEXTE_MESSAGE } from "./domain/longueur-max-texte";
 import { pieceJustificativeSchema } from "./piece-justificative-schema";
+import { texteFacultatifSchema } from "./texte-facultatif-schema";
 
 /** Les messages des champs exigés de la démarche en cours de saisie, repris par ceux de chaque volet. */
 export const DEMARCHE_REQUIRED_MESSAGES: Record<DemarcheFieldPath, string> = {
@@ -18,7 +18,7 @@ export const DEMARCHE_REQUIRED_MESSAGES: Record<DemarcheFieldPath, string> = {
  */
 export const currentDemarcheSchema = z.object({
   precisionTypeDemarche: z.string().trim(),
-  apportDemarche: z.string().trim().max(LONGUEUR_MAX_TEXTE, LONGUEUR_MAX_TEXTE_MESSAGE),
+  apportDemarche: texteFacultatifSchema,
   // Facultatives ; format et taille sont contrôlés à l'ajout (`checkFichiers`).
   piecesJustificatives: z.array(pieceJustificativeSchema),
 });

@@ -2,12 +2,30 @@ import { parseInteger } from "@/lib/parse-integer";
 
 const SPACES_PATTERN = /\s/g;
 
+/** Le plus grand montant accepté : 7 chiffres (décision du 2026-12-18). Au-delà, c'est une faute de frappe. */
+const MONTANT_MAX = 9_999_999;
+
+function parseDigits(value: string): number | undefined {
+  return parseInteger(value.replace(SPACES_PATTERN, ""));
+}
+
+/** Vrai pour un nombre entier au-dessus de `MONTANT_MAX`. */
+export function isMontantTooLarge(value: string): boolean {
+  const montant = parseDigits(value);
+  return montant !== undefined && montant > MONTANT_MAX;
+}
+
 /**
  * Le montant saisi, en euros entiers ; les espaces entre les chiffres ne comptent pas
- * (« 6 000 »). `undefined` pour tout le reste : « 6000,50 », « 6000 € ».
+ * (« 6 000 »). `undefined` pour tout le reste : « 6000,50 », « 6000 € », un nombre trop grand.
  */
 export function parseMontant(value: string): number | undefined {
-  return parseInteger(value.replace(SPACES_PATTERN, ""));
+  return isMontantTooLarge(value) ? undefined : parseDigits(value);
+}
+
+/** Vrai pour une saisie qui n'est pas un montant ; un champ vide n'en est pas une. */
+export function isMontantUnreadable(value: string): boolean {
+  return value.trim() !== "" && parseMontant(value) === undefined;
 }
 
 /** « 6000 € » : sans séparateur de milliers (décision du 2026-12-16). */

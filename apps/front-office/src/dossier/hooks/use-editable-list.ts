@@ -9,6 +9,7 @@ import { removeById, replaceById, type Identified } from "@/lib/list-by-id";
 import { isOui, OUI_NON, type OuiNon } from "../domain/oui-non";
 import { useButtonRegistry } from "./use-button-registry";
 import { useFocusAfterRender } from "./use-focus-after-render";
+import { useIsAnswerOui } from "./use-is-answer-oui";
 import {
   useListRemoval,
   type ListRemovalItem,
@@ -40,6 +41,8 @@ export interface EditableListQuestion<TFieldValues extends FieldValues, TCurrent
   setAnswer: (answer: OuiNon, options?: EditableListAnswerOptions) => void;
   /** Vrai dès que la saisie porte quelque chose à perdre : un « non » prévient qu'il l'emporte. */
   isCurrentStarted: (current: TCurrent) => boolean;
+  /** Vrai quand la saisie peut s'abandonner, à ce nombre d'éléments validés. */
+  canCancelCurrent: (itemCount: number) => boolean;
   /** Pour la région `role="status"`, après un « non » confirmé. */
   formatAllRemoved: (itemCount: number) => string;
 }
@@ -137,6 +140,11 @@ export interface UseEditableListResult<TItem extends Identified> {
  * première saisie ne s'annule pas et se rouvre si la liste se vide ; un « non » emporte tout,
  * après confirmation lui aussi.
  */
+/** Sans question, la liste est toujours affichée. */
+function readOui(): OuiNon {
+  return OUI_NON.OUI;
+}
+
 export function useEditableList<
   TFieldValues extends FieldValues,
   TItem extends Identified,
@@ -147,11 +155,7 @@ export function useEditableList<
 ): UseEditableListResult<TItem> {
   const { control } = form;
   const { announcements, question } = binding;
-  // Calculé dans l'abonnement : qui le lit n'est re-rendu que lorsque ce « oui » arrive ou s'en va.
-  const isAnswerOui = useWatch({
-    control,
-    compute: (values: TFieldValues) => question === undefined || isOui(question.readAnswer(values)),
-  });
+  const isAnswerOui = useIsAnswerOui(control, question?.readAnswer ?? readOui);
   const items = useWatch({ control, compute: (values: TFieldValues) => binding.readItems(values) });
   const isCurrentOpen = useWatch({
     control,
@@ -329,7 +333,7 @@ export function useEditableList<
       itemId: currentItemId,
       index: currentIndex,
       isFilled: isCurrentFilled,
-      canCancel: question === undefined || items.length > 0,
+      canCancel: question?.canCancelCurrent(items.length) ?? true,
       isHighlighted,
       validate,
       cancel,

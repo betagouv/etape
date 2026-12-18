@@ -2,6 +2,7 @@ import {
   computeCoutTotalFormation,
   computeResteACharge,
   computeTotalFinancements,
+  isMontantUnreadable,
 } from "./montant";
 import type { Financement } from "./financement";
 
@@ -47,4 +48,23 @@ export function computeRecapitulatif({
  */
 export function hasResteACharge({ resteACharge }: Recapitulatif): boolean {
   return resteACharge > 0;
+}
+
+/** Les champs du financement du reste à charge, demandés seulement s'il reste quelque chose à charge (maquette 13). */
+export function findResteAChargeFields<TField>(
+  values: RecapitulatifValues,
+  fields: readonly TField[],
+): readonly TField[] {
+  return hasResteACharge(computeRecapitulatif(values)) ? fields : [];
+}
+
+/**
+ * Vrai quand le texte du financement du reste à charge n'a plus lieu d'être : il ne reste rien à
+ * charge. Faux tant qu'un des frais est illisible : « 6000,50 » compte pour 0 en attendant sa
+ * correction, et une faute de frappe ne doit pas effacer ce texte.
+ */
+export function shouldClearFinancementResteACharge(values: RecapitulatifValues): boolean {
+  const { fraisPedagogiques, fraisInscription } = values;
+  if (isMontantUnreadable(fraisPedagogiques) || isMontantUnreadable(fraisInscription)) return false;
+  return !hasResteACharge(computeRecapitulatif(values));
 }

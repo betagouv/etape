@@ -10,7 +10,7 @@ import {
   type FormationSection,
 } from "../schema";
 import { findOpenFinancementFields, type OpenFinancement } from "./financement";
-import { computeRecapitulatif, hasResteACharge, type RecapitulatifValues } from "./recapitulatif";
+import { findResteAChargeFields, type RecapitulatifValues } from "./recapitulatif";
 
 const INTITULE_FORMATION_FIELD: FormationFieldName = "intituleFormation";
 
@@ -47,11 +47,6 @@ export interface SectionFieldsAnswers extends RecapitulatifValues, OpenFinanceme
   organismeFormationEntryMode: EntryMode;
 }
 
-/** Le financement du reste à charge n'est demandé que s'il reste quelque chose à charge (maquette 13). */
-function findResteAChargeFields(answers: SectionFieldsAnswers): readonly FormationFieldName[] {
-  return hasResteACharge(computeRecapitulatif(answers)) ? REQUIRED_RESTE_A_CHARGE_FIELDS : [];
-}
-
 /**
  * « La formation » : l'intitulé, un champ pour le diplôme, en recherche comme en saisie manuelle,
  * puis le reste de la section (maquettes 01, 07 et 09 : 8 champs). « L'organisme de formation » :
@@ -78,7 +73,7 @@ export function findSectionFields(
     [FORMATION_SECTION.COUT_FINANCEMENT]: [
       FRAIS_PEDAGOGIQUES_FIELD,
       ...findOpenFinancementFields(answers),
-      ...findResteAChargeFields(answers),
+      ...findResteAChargeFields(answers, REQUIRED_RESTE_A_CHARGE_FIELDS),
     ],
   };
 }
@@ -106,7 +101,7 @@ export function findSectionValidatedFields(
       FRAIS_PEDAGOGIQUES_FIELD,
       FRAIS_INSCRIPTION_FIELD,
       ...findOpenFinancementFields(answers),
-      ...findResteAChargeFields(answers),
+      ...findResteAChargeFields(answers, REQUIRED_RESTE_A_CHARGE_FIELDS),
       AUTRES_FRAIS_FIELD,
     ],
   };
