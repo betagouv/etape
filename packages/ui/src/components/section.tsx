@@ -68,15 +68,15 @@ const sectionHeaderVariants = cva("flex flex-col gap-2", {
   },
 });
 
-const compactCaption = "text-muted-foreground text-sm leading-none font-semibold";
+const COMPACT_CAPTION = "text-muted-foreground text-sm leading-none font-semibold";
 
 /** Chapô de `SectionHeader`, exporté pour un libellé de même rang hors en-tête. */
 const sectionCaptionVariants = cva("uppercase", {
   variants: {
     variant: {
       default: "text-xs text-primary font-medium tracking-wide",
-      compact: compactCaption,
-      panel: compactCaption,
+      compact: COMPACT_CAPTION,
+      panel: COMPACT_CAPTION,
       // Étape en cours de l'inscription (Figma FRONT-OFFICE, « 01. SIGN-UP ») : graisse 500.
       step: "text-muted-foreground text-sm leading-none font-medium",
     },
