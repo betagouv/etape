@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { cva } from "class-variance-authority";
 import { XIcon } from "lucide-react";
 import { Dialog as DialogPrimitive } from "radix-ui";
 
@@ -14,6 +15,19 @@ const DIALOG_SIZE = {
 } as const;
 
 type DialogSize = (typeof DIALOG_SIZE)[keyof typeof DIALOG_SIZE];
+
+const dialogContentVariants = cva(
+  "group/dialog-content bg-background data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95 fixed top-[50%] left-[50%] z-50 grid w-full max-w-[calc(100%-2rem)] translate-x-[-50%] translate-y-[-50%] border shadow-lg duration-200 outline-none motion-reduce:animate-none!",
+  {
+    variants: {
+      size: {
+        [DIALOG_SIZE.DEFAULT]: "gap-4 rounded-lg p-6 sm:max-w-lg",
+        [DIALOG_SIZE.LG]:
+          "border-foreground/10 max-h-[calc(100dvh-2rem)] gap-0 overflow-y-auto rounded-xl p-0 sm:max-w-165",
+      },
+    },
+  },
+);
 
 function Dialog({ ...props }: React.ComponentProps<typeof DialogPrimitive.Root>) {
   return <DialogPrimitive.Root data-slot="dialog" {...props} />;
@@ -67,11 +81,7 @@ function DialogContent({
       <DialogPrimitive.Content
         data-slot="dialog-content"
         data-size={size}
-        className={cn(
-          "group/dialog-content bg-background data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95 fixed top-[50%] left-[50%] z-50 grid w-full max-w-[calc(100%-2rem)] translate-x-[-50%] translate-y-[-50%] gap-4 rounded-lg border p-6 shadow-lg duration-200 outline-none motion-reduce:animate-none! data-[size=default]:sm:max-w-lg",
-          "data-[size=lg]:border-foreground/10 data-[size=lg]:max-h-[calc(100dvh-2rem)] data-[size=lg]:gap-0 data-[size=lg]:overflow-y-auto data-[size=lg]:rounded-xl data-[size=lg]:p-0 data-[size=lg]:sm:max-w-165",
-          className,
-        )}
+        className={cn(dialogContentVariants({ size }), className)}
         {...props}
       >
         {children}

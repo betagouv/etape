@@ -42,4 +42,18 @@ describe("Dialog", () => {
 
     expect(screen.queryByRole("dialog")).toBeNull();
   });
+
+  it("laisse l'app changer sa largeur par défaut", () => {
+    render(
+      <Dialog open>
+        <DialogContent className="sm:max-w-xl" aria-describedby={undefined}>
+          <DialogTitle>Votre conseiller</DialogTitle>
+        </DialogContent>
+      </Dialog>,
+    );
+
+    const { classList } = screen.getByRole("dialog");
+    expect(classList).toContain("sm:max-w-xl");
+    expect([...classList].filter((name) => name.includes("max-w-lg"))).toEqual([]);
+  });
 });
