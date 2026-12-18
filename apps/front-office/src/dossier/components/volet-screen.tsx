@@ -1,5 +1,5 @@
 import { NotFoundScreen } from "@etape/session";
-import { useNavigate, useParams } from "@tanstack/react-router";
+import { useLocation, useNavigate, useParams } from "@tanstack/react-router";
 
 import { VOLET_PATH, VOLET_ROUTE_ID } from "@/navigation/paths";
 import { findVoletPosition } from "../domain/volets";
@@ -14,7 +14,8 @@ import { VoletNotice } from "./volet-notice";
 export function VoletScreen() {
   const { voletId, dossierId } = useParams({ from: VOLET_ROUTE_ID });
   const navigate = useNavigate();
-  const headingRef = useVoletHeadingFocus(voletId);
+  const { isNewDossier } = useLocation().state;
+  const headingRef = useVoletHeadingFocus(voletId, isNewDossier);
   const position = findVoletPosition(VOLETS_DOSSIER, voletId);
   const { voletProgress } = useDossierVolets();
 

@@ -81,6 +81,9 @@ export const VOLETS_DOSSIER: VoletDefinition[] = [
   },
 ];
 
+/** Le volet sur lequel un dossier s'ouvre. */
+export const FIRST_VOLET_ID = VOLETS_DOSSIER[0].id;
+
 /** Le libellé d'un volet du dossier, tel qu'il s'affiche dans le menu : « Mes informations ». */
 export function findVoletLabel(voletId: VoletId): string {
   return VOLETS_DOSSIER.find(({ id }) => id === voletId)?.label ?? "";

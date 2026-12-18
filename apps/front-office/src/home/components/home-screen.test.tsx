@@ -1,30 +1,32 @@
 // @vitest-environment jsdom
 import { SESSION_QUERY_KEY } from "@etape/api-client";
 import { SESSION_FIXTURE } from "@etape/api-client/testing/session-fixture";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { TYPE_PROJET } from "@etape/api-contract";
+import { QueryClient } from "@tanstack/react-query";
+import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { TYPE_PROJET, TYPE_PROJET_LABELS } from "@/dossier/domain/type-projet";
+import { TYPE_PROJET_LABELS } from "@/dossier/domain/type-projet";
+import { renderWithRouter } from "@/testing/render-with-router";
 import { HomeScreen } from "./home-screen";
+
+// L'app la lit dans son `.env`, absent des tests.
+vi.mock("@/lib/clients", () => ({ httpClient: {} }));
 
 afterEach(cleanup);
 
 const DISPOSITIF_URL = "https://www.transitionspro.fr/nos-dispositifs/demission-reconversion/";
 const DIALOG_TITLE = "Votre conseiller CEP";
 
-function renderHome(prenom: string) {
+async function renderHome(prenom: string): Promise<void> {
   const queryClient = new QueryClient();
   queryClient.setQueryData(SESSION_QUERY_KEY, {
     ...SESSION_FIXTURE,
     claims: { given_name: prenom },
   });
 
-  render(
-    <QueryClientProvider client={queryClient}>
-      <HomeScreen />
-    </QueryClientProvider>,
-  );
+  renderWithRouter(HomeScreen, { queryClient });
+  await screen.findByRole("heading", { level: 1 });
 }
 
 /** La carte d'un type de projet, trouvée par son titre. */
@@ -35,14 +37,14 @@ function getCard(label: string): HTMLElement {
 }
 
 describe("HomeScreen", () => {
-  it.each(["Camille", "Valérie"])("salue par le prénom du compte : %s", (prenom) => {
-    renderHome(prenom);
+  it.each(["Camille", "Valérie"])("salue par le prénom du compte : %s", async (prenom) => {
+    await renderHome(prenom);
 
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(`Bonjour ${prenom}`);
   });
 
-  it("affiche le choix du type de projet, puis les étapes de la demande", () => {
-    renderHome("Camille");
+  it("affiche le choix du type de projet, puis les étapes de la demande", async () => {
+    await renderHome("Camille");
 
     expect(
       screen.getAllByRole("heading", { level: 2 }).map(({ textContent }) => textContent),
@@ -50,8 +52,8 @@ describe("HomeScreen", () => {
     expect(screen.queryByRole("button", { name: "Créer un nouveau projet" })).toBeNull();
   });
 
-  it("montre les quatre étapes dans l'ordre, sans rien de cliquable", () => {
-    renderHome("Camille");
+  it("montre les quatre étapes dans l'ordre, sans rien de cliquable", async () => {
+    await renderHome("Camille");
 
     const steps = screen.getByRole("region", { name: /Comment se passe votre demande/ });
     expect(
@@ -71,8 +73,8 @@ describe("HomeScreen", () => {
     expect(within(steps).queryByRole("button")).toBeNull();
   });
 
-  it("ouvre les liens externes dans un nouvel onglet, et l'annonce", () => {
-    renderHome("Camille");
+  it("ouvre les liens externes dans un nouvel onglet, et l'annonce", async () => {
+    await renderHome("Camille");
 
     const links = screen.getAllByRole("link");
     expect(links.map((link) => [link.textContent, link.getAttribute("href")])).toEqual([
@@ -89,7 +91,7 @@ describe("HomeScreen", () => {
   it.each(Object.values(TYPE_PROJET))(
     "ouvre « Votre conseiller CEP » avec le type choisi, et la referme sans rien créer : %s",
     async (typeProjet) => {
-      renderHome("Camille");
+      await renderHome("Camille");
       const label = TYPE_PROJET_LABELS[typeProjet];
       const trigger = within(getCard(label)).getByRole("button", { name: /^Créer mon projet/ });
       expect(trigger.textContent).toBe(`Créer mon projet\u00a0: ${label}`);
