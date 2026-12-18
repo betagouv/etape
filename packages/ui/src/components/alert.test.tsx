@@ -22,10 +22,13 @@ describe("Alert", () => {
     );
   });
 
-  it("place ses boutons sous le texte, ou à sa droite avec la placement end", () => {
+  it("place ses boutons sous l'alerte, sous son texte ou à sa droite", () => {
     render(
       <>
         <AlertActions data-testid="sous">Annuler</AlertActions>
+        <AlertActions data-testid="texte" placement="text">
+          Annuler
+        </AlertActions>
         <AlertActions data-testid="droite" placement="end">
           Annuler
         </AlertActions>
@@ -33,6 +36,8 @@ describe("Alert", () => {
     );
 
     expect(screen.getByTestId("sous").dataset.placement).toBe("below");
+    expect(screen.getByTestId("texte").dataset.placement).toBe("text");
+    expect(screen.getByTestId("texte").className).toContain("col-start-2");
     expect(screen.getByTestId("droite").dataset.placement).toBe("end");
     expect(screen.getByTestId("droite").className).toContain("sm:col-start-3");
   });

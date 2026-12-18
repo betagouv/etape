@@ -45,6 +45,7 @@
   --popover: #ffffff;
   --popover-foreground: #0a0a0a;
   --surface-warm: #f4f2ed; /* extension ETAPE : en-tête du dossier, volet survolé ou actif de la barre latérale (taupe-200) */
+  --surface-warm-muted: #f7f6f2; /* extension ETAPE : bandeau de bienvenue et illustration de l'accueil du front-office (taupe-100) */
   --surface-page: #f9faf9; /* extension ETAPE : fond de page du dossier et du profil du front-office (teal-50) */
 
   /* Actions */
@@ -96,6 +97,7 @@
 
   /* Overlay (identique light & dark) */
   --overlay-black-60: rgba(0, 0, 0, 0.6);
+  --overlay-neutral-50: rgba(23, 23, 23, 0.5); /* neutral-900, voile des fenêtres du front-office */
 
   /* Charts */
   --chart-1: #ea580c; /* base/chart-1 */
@@ -129,6 +131,7 @@
   --popover: #262626;
   --popover-foreground: #fafafa;
   --surface-warm: #171717; /* neutral-900 */
+  --surface-warm-muted: #171717; /* neutral-900 */
   --surface-page: #0a0a0a; /* comme base/background, faute de maquette sombre */
 
   /* Actions */
@@ -263,6 +266,7 @@
   --color-popover: var(--popover);
   --color-popover-foreground: var(--popover-foreground);
   --color-surface-warm: var(--surface-warm);
+  --color-surface-warm-muted: var(--surface-warm-muted);
   --color-surface-page: var(--surface-page);
   --color-primary: var(--primary);
   --color-primary-foreground: var(--primary-foreground);
@@ -305,6 +309,7 @@
   --color-content-secondary: var(--content-secondary);
 
   --color-overlay-black-60: var(--overlay-black-60);
+  --color-overlay-neutral-50: var(--overlay-neutral-50);
 
   --color-chart-1: var(--chart-1);
   --color-chart-2: var(--chart-2);

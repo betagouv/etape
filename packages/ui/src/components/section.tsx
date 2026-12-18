@@ -54,6 +54,8 @@ const sectionHeaderVariants = cva("flex flex-col gap-2", {
     variant: {
       default: "lg:gap-4",
       compact: "",
+      /** En tête d'un bloc de l'accueil du front-office : le texte garde 16 px. */
+      panel: "",
     },
     align: {
       center: "items-center text-center",
@@ -72,6 +74,7 @@ const sectionCaptionVariants = cva("uppercase", {
     variant: {
       default: "text-xs text-primary font-medium tracking-wide",
       compact: "text-muted-foreground text-sm leading-none font-semibold",
+      panel: "text-muted-foreground text-sm leading-none font-semibold",
       // Étape en cours de l'inscription (Figma FRONT-OFFICE, « 01. SIGN-UP ») : graisse 500.
       step: "text-muted-foreground text-sm leading-none font-medium",
     },
@@ -86,6 +89,7 @@ const sectionSubtextVariants = cva("text-muted-foreground", {
     variant: {
       default: "text-body-lg",
       compact: "text-sm",
+      panel: "",
     },
     // Un chapô centré garde une ligne lisible ; aligné à gauche, il suit la colonne.
     align: {

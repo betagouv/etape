@@ -75,6 +75,8 @@ const alertActionsVariants = cva("col-span-full mt-1.5 flex flex-wrap items-cent
     placement: {
       /** Sous le texte, alignés sur le bord gauche de l'alerte et à 8 px du texte, comme dans le kit. */
       below: "",
+      /** Sous le texte et alignés sur lui, resserrés (maquette FRONT-OFFICE, « Rendez-vous CEP »). */
+      text: "col-span-1 col-start-2 -mt-1",
       /**
        * À droite du texte, centrés sur le titre et sa description ; sous le texte quand la place
        * manque (maquette FRONT-OFFICE, « Mes documents », écran 05). Suppose l'icône de l'alerte.
@@ -87,7 +89,7 @@ const alertActionsVariants = cva("col-span-full mt-1.5 flex flex-wrap items-cent
   },
 });
 
-/** Les boutons de l'alerte : sous le texte (`below`, le kit) ou à sa droite (`end`). */
+/** Les boutons de l'alerte : sous elle (`below`, le kit), sous son texte (`text`) ou à sa droite (`end`). */
 function AlertActions({
   className,
   placement = "below",

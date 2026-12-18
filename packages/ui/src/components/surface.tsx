@@ -12,12 +12,18 @@ const surfaceVariants = cva("", {
     surface: {
       /** Le fond de page du dossier, dont le cadre blanc du volet se détache (maquette FRONT-OFFICE). */
       page: "bg-surface-page",
+      /** Le bandeau de bienvenue de l'accueil, que le premier bloc chevauche (maquette FRONT-OFFICE). */
+      "warm-muted": "bg-surface-warm-muted",
+      secondary: "bg-secondary",
     },
   },
   defaultVariants: {
     surface: "page",
   },
 });
+
+/** Les fonds teintés, pour les tables qui associent un contenu à son apparence. */
+export type SurfaceTone = NonNullable<VariantProps<typeof surfaceVariants>["surface"]>;
 
 function Surface({
   className,

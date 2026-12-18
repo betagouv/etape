@@ -7,6 +7,14 @@ import { Dialog as DialogPrimitive } from "radix-ui";
 import { cn } from "@etape/ui/lib/utils";
 import { Button } from "@etape/ui/components/button";
 
+/** Les tailles de la fenêtre. */
+const DIALOG_SIZE = {
+  DEFAULT: "default",
+  LG: "lg",
+} as const;
+
+type DialogSize = (typeof DIALOG_SIZE)[keyof typeof DIALOG_SIZE];
+
 function Dialog({ ...props }: React.ComponentProps<typeof DialogPrimitive.Root>) {
   return <DialogPrimitive.Root data-slot="dialog" {...props} />;
 }
@@ -31,7 +39,7 @@ function DialogOverlay({
     <DialogPrimitive.Overlay
       data-slot="dialog-overlay"
       className={cn(
-        "data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:animate-in data-[state=open]:fade-in-0 fixed inset-0 z-50 bg-black/50",
+        "data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:animate-in data-[state=open]:fade-in-0 bg-overlay-neutral-50 fixed inset-0 z-50 motion-reduce:animate-none!",
         className,
       )}
       {...props}
@@ -42,9 +50,15 @@ function DialogOverlay({
 function DialogContent({
   className,
   children,
-  showCloseButton = true,
+  size = DIALOG_SIZE.DEFAULT,
+  showCloseButton = size === DIALOG_SIZE.DEFAULT,
   ...props
 }: React.ComponentProps<typeof DialogPrimitive.Content> & {
+  /**
+   * `lg` : la grande fenêtre du front-office (`front-office-dialog-modal` du kit) — 660 px,
+   * marges de 36 px, titre en `heading-md`. Sa croix est celle de `DialogTopBar`.
+   */
+  size?: DialogSize;
   showCloseButton?: boolean;
 }) {
   return (
@@ -52,8 +66,10 @@ function DialogContent({
       <DialogOverlay />
       <DialogPrimitive.Content
         data-slot="dialog-content"
+        data-size={size}
         className={cn(
-          "bg-background data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95 fixed top-[50%] left-[50%] z-50 grid w-full max-w-[calc(100%-2rem)] translate-x-[-50%] translate-y-[-50%] gap-4 rounded-lg border p-6 shadow-lg duration-200 outline-none sm:max-w-lg",
+          "group/dialog-content bg-background data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95 fixed top-[50%] left-[50%] z-50 grid w-full max-w-[calc(100%-2rem)] translate-x-[-50%] translate-y-[-50%] gap-4 rounded-lg border p-6 shadow-lg duration-200 outline-none motion-reduce:animate-none! data-[size=default]:sm:max-w-lg",
+          "data-[size=lg]:border-foreground/10 data-[size=lg]:max-h-[calc(100dvh-2rem)] data-[size=lg]:gap-0 data-[size=lg]:overflow-y-auto data-[size=lg]:rounded-xl data-[size=lg]:p-0 data-[size=lg]:sm:max-w-165",
           className,
         )}
         {...props}
@@ -65,7 +81,7 @@ function DialogContent({
             className="ring-offset-background focus:ring-ring data-[state=open]:bg-accent data-[state=open]:text-muted-foreground absolute top-4 right-4 rounded-xs opacity-70 transition-opacity hover:opacity-100 focus:ring-2 focus:ring-offset-2 focus:outline-hidden disabled:pointer-events-none [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4"
           >
             <XIcon />
-            <span className="sr-only">Close</span>
+            <span className="sr-only">Fermer</span>
           </DialogPrimitive.Close>
         )}
       </DialogPrimitive.Content>
@@ -73,11 +89,33 @@ function DialogContent({
   );
 }
 
+/** En haut d'une fenêtre `lg` : ce qui situe l'étape, une étiquette par exemple, et la croix. */
+function DialogTopBar({ className, children, ...props }: React.ComponentProps<"div">) {
+  return (
+    <div
+      data-slot="dialog-top-bar"
+      className={cn("flex items-center justify-between gap-4 px-5 pt-5 sm:px-9 sm:pt-9", className)}
+      {...props}
+    >
+      {children}
+      <DialogPrimitive.Close asChild>
+        <Button type="button" variant="outline" size="icon" aria-label="Fermer" className="ml-auto">
+          <XIcon aria-hidden="true" />
+        </Button>
+      </DialogPrimitive.Close>
+    </div>
+  );
+}
+
 function DialogHeader({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
       data-slot="dialog-header"
-      className={cn("flex flex-col gap-2 text-center sm:text-left", className)}
+      className={cn(
+        "flex flex-col gap-2 text-center sm:text-left",
+        "group-data-[size=lg]/dialog-content:gap-5 group-data-[size=lg]/dialog-content:p-5 group-data-[size=lg]/dialog-content:text-left sm:group-data-[size=lg]/dialog-content:p-9",
+        className,
+      )}
       {...props}
     />
   );
@@ -94,13 +132,17 @@ function DialogFooter({
   return (
     <div
       data-slot="dialog-footer"
-      className={cn("flex flex-col-reverse gap-2 sm:flex-row sm:justify-end", className)}
+      className={cn(
+        "flex flex-col-reverse gap-2 sm:flex-row sm:justify-end",
+        "group-data-[size=lg]/dialog-content:border-t group-data-[size=lg]/dialog-content:p-5 sm:group-data-[size=lg]/dialog-content:px-9",
+        className,
+      )}
       {...props}
     >
       {children}
       {showCloseButton && (
         <DialogPrimitive.Close asChild>
-          <Button variant="outline">Close</Button>
+          <Button variant="outline">Fermer</Button>
         </DialogPrimitive.Close>
       )}
     </div>
@@ -111,7 +153,11 @@ function DialogTitle({ className, ...props }: React.ComponentProps<typeof Dialog
   return (
     <DialogPrimitive.Title
       data-slot="dialog-title"
-      className={cn("text-lg leading-none font-semibold", className)}
+      className={cn(
+        "font-semibold group-data-[size=default]/dialog-content:text-lg group-data-[size=default]/dialog-content:leading-none",
+        "group-data-[size=lg]/dialog-content:font-heading group-data-[size=lg]/dialog-content:text-heading-md",
+        className,
+      )}
       {...props}
     />
   );
@@ -124,7 +170,10 @@ function DialogDescription({
   return (
     <DialogPrimitive.Description
       data-slot="dialog-description"
-      className={cn("text-muted-foreground text-sm", className)}
+      className={cn(
+        "text-muted-foreground text-sm group-data-[size=lg]/dialog-content:text-base",
+        className,
+      )}
       {...props}
     />
   );
@@ -140,5 +189,6 @@ export {
   DialogOverlay,
   DialogPortal,
   DialogTitle,
+  DialogTopBar,
   DialogTrigger,
 };
