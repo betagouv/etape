@@ -26,7 +26,7 @@ pnpm --filter @etape/api-contract run typecheck
 
 - `src/route-definition.ts` — `HTTP_METHODS`, `RouteDefinition` et les types `RouteParams`, `RouteQuery`, `RouteBody`, `RouteResponse`.
 - `src/build-route-path.ts` — `buildRoutePath`.
-- `src/adresse/` — la forme commune d'une adresse (glossaire, « Adresse »), à reprendre par tout contrat qui en porte une : `AdresseSchema`, sa variante `AdresseEtablissementSchema`, dont la voie, le code postal et le code commune peuvent manquer et qui admet une adresse à l'étranger (`isEtranger`, `pays`, `codePays`), `buildLibelleAdresse`, qui assemble le libellé, `formatVoie` (numéro et voie) et `CODE_POSTAL_PATTERN`, dans un module sans zod (tests à côté, les seuls du package).
+- `src/adresse/` — la forme commune d'une adresse (glossaire, « Adresse »), à reprendre par tout contrat qui en porte une : `AdresseSchema`, sa variante `AdresseEtablissementSchema`, dont la voie, le code postal et le code commune peuvent manquer et qui admet une adresse à l'étranger (`isEtranger`, `pays`, `codePays`), `buildLibelleAdresse`, qui assemble le libellé, `formatVoie` (numéro et voie) et `CODE_POSTAL_PATTERN`, dans un module sans zod (tests à côté).
 
 ## Conventions
 
@@ -36,4 +36,4 @@ pnpm --filter @etape/api-contract run typecheck
 
 ## État
 
-Routes : `auth/` (session), `etablissement/` (recherche Sirene du volet « Ma situation professionnelle »), `secteur-activite/` (NAF rév. 2), `metier-rome/` (recherche d'une appellation ROME du volet « Mon futur métier »), `certification/` (recherche d'une fiche RNCP ou RS du volet « Ma formation ») et `organisme-formation/` (recherche d'un organisme de formation du même volet). Un contrat s'écrit avec l'écran qui appelle la route, pas avant : ne pas en ajouter « pour préparer ».
+Routes : `auth/` (session), `dossier/` (création et lecture d'un dossier), `etablissement/` (recherche Sirene du volet « Ma situation professionnelle »), `secteur-activite/` (NAF rév. 2), `metier-rome/` (recherche d'une appellation ROME du volet « Mon futur métier »), `certification/` (recherche d'une fiche RNCP ou RS du volet « Ma formation ») et `organisme-formation/` (recherche d'un organisme de formation du même volet). Un contrat s'écrit avec l'écran qui appelle la route, pas avant : ne pas en ajouter « pour préparer ».

@@ -10,6 +10,7 @@ import { CertificationModule } from "./certification/certification.module.js";
 import { FrontGuard } from "./auth/front.guard.js";
 import { validateEnv } from "./config/env.js";
 import { DatabaseModule } from "./database/database.module.js";
+import { DossierModule } from "./dossier/dossier.module.js";
 import { EtablissementModule } from "./etablissement/etablissement.module.js";
 import { MetierRomeModule } from "./metier-rome/metier-rome.module.js";
 import { OrganismeFormationModule } from "./organisme-formation/organisme-formation.module.js";
@@ -29,6 +30,7 @@ import { SecteurActiviteModule } from "./secteur-activite/secteur-activite.modul
     DatabaseModule,
     AuthModule,
     CertificationModule,
+    DossierModule,
     EtablissementModule,
     MetierRomeModule,
     OrganismeFormationModule,

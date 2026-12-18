@@ -36,6 +36,18 @@ export {
   type SearchCertificationsQuery,
   type SearchCertificationsResponse,
 } from "./certification/certification.schemas.js";
+export { createDossier, getDossier } from "./dossier/dossier.routes.js";
+export {
+  CreateDossierBodySchema,
+  DossierSchema,
+  EmailConseillerSchema,
+  STATUT_DOSSIER,
+  TYPE_PROJET,
+  type CreateDossierBody,
+  type Dossier,
+  type StatutDossier,
+  type TypeProjet,
+} from "./dossier/dossier.schemas.js";
 export { searchEtablissements } from "./etablissement/etablissement.routes.js";
 export {
   ETABLISSEMENT_SEARCH_MAX_LENGTH,

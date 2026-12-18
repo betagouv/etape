@@ -1,5 +1,6 @@
 import { useId } from "react";
 
+import { STATUT_DOSSIER, type StatutDossier } from "@etape/api-contract";
 import { HOME_PATH } from "@etape/session";
 import { Button } from "@etape/ui/components/button";
 import { Container } from "@etape/ui/components/container";
@@ -14,7 +15,6 @@ import {
   formatVoletsLabel,
   type DossierProgress,
 } from "../domain/progress";
-import { STATUT_DOSSIER, type StatutDossier } from "../domain/statut-dossier";
 
 interface StatutTag {
   label: string;
@@ -33,7 +33,8 @@ const STATUT_TAGS: Record<StatutDossier, StatutTag> = {
 export interface DossierHeaderProps {
   title: string;
   subtitle: string;
-  numero: string;
+  /** `null` tant que le dossier n'a pas reçu son numéro. */
+  numero: string | null;
   statut: StatutDossier;
   updatedAtLabel: string | null;
   progress: DossierProgress;
@@ -72,10 +73,12 @@ export function DossierHeader({
           <p className="font-heading text-heading-md text-primary">{subtitle}</p>
         </div>
         <div className="flex items-center gap-5">
-          <Tag status="white">
-            <FolderOpenIcon aria-hidden="true" />
-            Dossier n°{numero}
-          </Tag>
+          {numero && (
+            <Tag status="white">
+              <FolderOpenIcon aria-hidden="true" />
+              Dossier n°{numero}
+            </Tag>
+          )}
           <p
             role="status"
             className="text-content-strong flex items-center gap-2 text-sm font-medium"

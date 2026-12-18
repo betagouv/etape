@@ -32,6 +32,7 @@ model Account {
   lastLoginIdentityProvider String @map("last_login_identity_provider")
 
   sessions Session[]
+  dossiers Dossier[]
 
   @@unique([keycloakRealm, keycloakSub])
   @@map("account")
@@ -68,6 +69,37 @@ model Session {
   @@index([idleExpiresAt])
   @@index([accountId])
   @@map("session")
+}
+
+// La demande d'un bénéficiaire. Rattachée à son compte : aucune donnée ne justifie encore une
+// table `beneficiaire`.
+model Dossier {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+
+  // Pas de suppression en cascade : effacer un compte ne doit pas effacer ses demandes en silence.
+  accountId String  @map("account_id") @db.Uuid
+  account   Account @relation(fields: [accountId], references: [id])
+
+  typeProjet TypeProjet    @map("type_projet")
+  statut     StatutDossier
+
+  // Saisi à la création, facultatif : aucun e-mail ne part à ce moment-là.
+  emailConseiller String? @map("email_conseiller")
+
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@index([accountId])
+  @@map("dossier")
+}
+
+enum TypeProjet {
+  FORMATION
+  CREATION_REPRISE_ENTREPRISE
+}
+
+enum StatutDossier {
+  BROUILLON
 }
 
 // Copie du référentiel ROME de France Travail, rechargée quand sa version change.

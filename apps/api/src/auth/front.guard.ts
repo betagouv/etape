@@ -2,13 +2,14 @@ import {
   CanActivate,
   createParamDecorator,
   ExecutionContext,
+  ForbiddenException,
   Inject,
   Injectable,
   MisdirectedException,
 } from "@nestjs/common";
 import type { Request } from "express";
 
-import { FRONT_CONFIGS, resolveFrontByHost, type Front, type FrontConfig } from "./front.js";
+import { FRONT, FRONT_CONFIGS, resolveFrontByHost, type Front, type FrontConfig } from "./front.js";
 
 /** Requête dont la garde a reconnu le front. */
 export interface FrontRequest extends Request {
@@ -31,6 +32,19 @@ export class FrontGuard implements CanActivate {
     if (!front) throw new MisdirectedException("Hôte inconnu.");
 
     (request as FrontRequest).front = front;
+    return true;
+  }
+}
+
+/**
+ * Réserve une route au front-office : un compte du back-office n'est pas celui d'un
+ * bénéficiaire. `FrontGuard`, global, a déjà reconnu le front.
+ */
+@Injectable()
+export class FrontOfficeGuard implements CanActivate {
+  canActivate(context: ExecutionContext): boolean {
+    const { front } = context.switchToHttp().getRequest<FrontRequest>();
+    if (front !== FRONT.FRONT_OFFICE) throw new ForbiddenException("Accès refusé.");
     return true;
   }
 }
