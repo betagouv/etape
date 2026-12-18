@@ -26,8 +26,9 @@ export interface UseFormationFormResult extends Omit<
 }
 
 /**
- * Le formulaire « Ma formation » et ce qui s'en déduit pendant le rendu. Le calendrier et le
- * programme n'y sont pas : ce sont des documents, portés par le formulaire de « Mes documents ».
+ * Le formulaire « Ma formation » et ce qui s'en déduit pendant le rendu. Le calendrier, le
+ * programme et le devis n'y sont pas : ce sont des documents, portés par le formulaire de
+ * « Mes documents ».
  */
 export function useFormationForm(): UseFormationFormResult {
   const form = useForm<FormationFormData>({
@@ -58,6 +59,10 @@ export function useFormationForm(): UseFormationFormResult {
       lieuFormation: "",
       motivationChoixFormation: "",
       apportFormation: "",
+      fraisPedagogiques: "",
+      fraisInscription: "",
+      financementResteACharge: "",
+      autresFrais: "",
     },
   });
 
@@ -86,6 +91,11 @@ export function useFormationForm(): UseFormationFormResult {
     [FORMATION_SECTION.CHOIX]: computeSectionProgress(
       requiredFields,
       FORMATION_SECTION.CHOIX,
+      errors,
+    ),
+    [FORMATION_SECTION.COUT_FINANCEMENT]: computeSectionProgress(
+      requiredFields,
+      FORMATION_SECTION.COUT_FINANCEMENT,
       errors,
     ),
   };

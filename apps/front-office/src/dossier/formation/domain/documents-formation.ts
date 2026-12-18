@@ -23,4 +23,10 @@ export const DOCUMENTS_FORMATION = {
     description:
       "Le programme détaillé remis par l’organisme. Obligatoire pour signer : vous pouvez le déposer ici ou plus tard dans «\u00a0Mes documents\u00a0».",
   },
+  DEVIS: {
+    ...DOCUMENT_OBLIGATOIRE_BY_FIELD[DOCUMENTS_FIELD.DEVIS_FORMATION],
+    sharedVoletId: VOLET_ID.DOCUMENTS,
+    description:
+      "Le document de l’organisme qui indique les frais pédagogiques et, s’il y en a, les frais d’inscription. Obligatoire pour signer : vous pouvez le déposer ici ou plus tard dans «\u00a0Mes documents\u00a0».",
+  },
 } as const satisfies Record<string, DocumentObligatoire>;

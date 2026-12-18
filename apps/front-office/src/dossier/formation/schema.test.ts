@@ -76,6 +76,10 @@ const EMPTY_FORM = {
   lieuFormation: "",
   motivationChoixFormation: "",
   apportFormation: "",
+  fraisPedagogiques: "",
+  fraisInscription: "",
+  financementResteACharge: "",
+  autresFrais: "",
 };
 
 /** Tout est rempli, diplôme choisi dans les répertoires et organisme choisi dans la liste. */
@@ -95,6 +99,8 @@ const VALID_FORM = {
   lieuFormation: "Gennevilliers",
   motivationChoixFormation: "Deux organismes comparés ; celui-ci propose l’alternance.",
   apportFormation: "Elle couvre la pratique en fournil qui me manque.",
+  fraisPedagogiques: "6000",
+  financementResteACharge: "Épargne personnelle.",
 };
 
 /** L'organisme saisi à la main, le diplôme restant choisi dans les répertoires. */
@@ -140,6 +146,7 @@ describe("formationSchema", () => {
         "lieuFormation",
         "motivationChoixFormation",
         "apportFormation",
+        "fraisPedagogiques",
       ]),
     );
     expect(findMessages(EMPTY_FORM, "dureeFormation")[0]).toBe(
@@ -327,5 +334,73 @@ describe("formationSchema", () => {
     expect(findMessages({ ...VALID_FORM, lieuFormation: " " }, "lieuFormation")).toEqual([
       "Veuillez indiquer le lieu de la formation.",
     ]);
+  });
+
+  it("exige des frais pédagogiques en euros entiers, d'au moins 1 €", () => {
+    expect(findMessages({ ...VALID_FORM, fraisPedagogiques: "" }, "fraisPedagogiques")).toEqual([
+      "Veuillez indiquer les frais pédagogiques.",
+    ]);
+    expect(
+      findMessages({ ...VALID_FORM, fraisPedagogiques: "6000,50" }, "fraisPedagogiques"),
+    ).toEqual(["Indiquez un montant en euros, sans centimes, par exemple 6000."]);
+    expect(findMessages({ ...VALID_FORM, fraisPedagogiques: "0" }, "fraisPedagogiques")).toEqual([
+      "Indiquez au moins 1\u00a0€.",
+    ]);
+    expect(formationSchema.safeParse({ ...VALID_FORM, fraisPedagogiques: "6 000" }).success).toBe(
+      true,
+    );
+  });
+
+  it("accepte des frais d'inscription vides, et les contrôle s'ils sont remplis", () => {
+    expect(formationSchema.safeParse({ ...VALID_FORM, fraisInscription: "150" }).success).toBe(
+      true,
+    );
+    expect(findMessages({ ...VALID_FORM, fraisInscription: "0" }, "fraisInscription")).toEqual([
+      "Indiquez au moins 1\u00a0€.",
+    ]);
+  });
+
+  it("exige le financement du reste à charge tant qu'il reste quelque chose à charge", () => {
+    expect(
+      findMessages({ ...VALID_FORM, financementResteACharge: " " }, "financementResteACharge"),
+    ).toEqual(["Veuillez indiquer comment vous financerez le reste à charge."]);
+    expect(
+      findMessages(
+        {
+          ...VALID_FORM,
+          fraisPedagogiques: "",
+          fraisInscription: "150",
+          financementResteACharge: "",
+        },
+        "financementResteACharge",
+      ),
+    ).toEqual(["Veuillez indiquer comment vous financerez le reste à charge."]);
+  });
+
+  it("n'exige pas le financement du reste à charge quand aucun montant n'est lisible", () => {
+    expect(
+      findMessages(
+        { ...VALID_FORM, fraisPedagogiques: "", financementResteACharge: "" },
+        "financementResteACharge",
+      ),
+    ).toEqual([]);
+    expect(
+      findMessages(
+        { ...VALID_FORM, fraisPedagogiques: "6000,50", financementResteACharge: "" },
+        "financementResteACharge",
+      ),
+    ).toEqual([]);
+  });
+
+  it("limite les deux zones de texte de « Coût et financement » à 1000 caractères", () => {
+    const tooLong = "a".repeat(LONGUEUR_MAX_TEXTE + 1);
+
+    expect(
+      findMessages({ ...VALID_FORM, financementResteACharge: tooLong }, "financementResteACharge"),
+    ).toEqual(["Votre texte ne doit pas dépasser 1000 caractères."]);
+    expect(findMessages({ ...VALID_FORM, autresFrais: tooLong }, "autresFrais")).toEqual([
+      "Votre texte ne doit pas dépasser 1000 caractères.",
+    ]);
+    expect(formationSchema.safeParse({ ...VALID_FORM, autresFrais: "" }).success).toBe(true);
   });
 });

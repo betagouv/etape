@@ -104,4 +104,34 @@ describe("Card", () => {
     expect(horizontal?.getAttribute("data-orientation")).toBe("horizontal");
     expect(horizontal?.className).toContain("justify-between");
   });
+
+  it("inverse les couleurs d'une ligne chiffrée, et met le total en graisse 500", () => {
+    render(
+      <CardDetails>
+        <CardDetail variant="amount">
+          <CardDetailLabel>Coût total de la formation</CardDetailLabel>
+          <CardDetailValue>6000 €</CardDetailValue>
+        </CardDetail>
+        <CardDetail variant="total">
+          <CardDetailLabel>Reste à votre charge</CardDetailLabel>
+          <CardDetailValue>2400 €</CardDetailValue>
+        </CardDetail>
+        <CardDetail>
+          <CardDetailLabel>SIRET</CardDetailLabel>
+          <CardDetailValue>652 014 051 00732</CardDetailValue>
+        </CardDetail>
+      </CardDetails>,
+    );
+
+    const [amount, total, standard] = screen
+      .getAllByRole("term")
+      .map((term) => term.closest("[data-slot=card-detail]"));
+    expect(amount?.getAttribute("data-variant")).toBe("amount");
+    expect(amount?.className).toContain("[&>[data-slot=card-detail-value]]:text-primary");
+    expect(amount?.className).not.toContain("font-medium");
+    expect(total?.getAttribute("data-variant")).toBe("total");
+    expect(total?.className).toContain("font-medium");
+    expect(standard?.getAttribute("data-variant")).toBe("default");
+    expect(standard?.className).not.toContain("text-foreground");
+  });
 });

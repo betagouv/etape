@@ -24,10 +24,11 @@ describe("DOCUMENTS_OBLIGATOIRES", () => {
 });
 
 describe("formatDocumentObligatoireRemovalNotice", () => {
-  it("nomme « Ma formation » pour le programme et le calendrier, qui s’y déposent aussi", () => {
+  it("nomme « Ma formation » pour le programme, le calendrier et le devis, qui s’y déposent aussi", () => {
     for (const field of [
       DOCUMENTS_FIELD.PROGRAMME_FORMATION,
       DOCUMENTS_FIELD.CALENDRIER_FORMATION,
+      DOCUMENTS_FIELD.DEVIS_FORMATION,
     ]) {
       expect(formatDocumentObligatoireRemovalNotice(DOCUMENT_OBLIGATOIRE_BY_FIELD[field])).toBe(
         "Il sera aussi retiré de «\u00a0Ma formation\u00a0».",
@@ -35,11 +36,14 @@ describe("formatDocumentObligatoireRemovalNotice", () => {
     }
   });
 
-  it("n’ajoute rien pour le devis, qui ne se dépose qu’ici", () => {
+  it("n’ajoute rien pour un document qui ne se dépose qu’ici", () => {
     expect(
-      formatDocumentObligatoireRemovalNotice(
-        DOCUMENT_OBLIGATOIRE_BY_FIELD[DOCUMENTS_FIELD.DEVIS_FORMATION],
-      ),
+      formatDocumentObligatoireRemovalNotice({
+        field: DOCUMENTS_FIELD.DEVIS_FORMATION,
+        title: "Devis de la formation",
+        description: "",
+        dropLabel: "",
+      }),
     ).toBeUndefined();
   });
 });

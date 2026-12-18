@@ -5,6 +5,7 @@ import { parseInteger } from "@/lib/parse-integer";
 
 import { ENTRY_MODE, type EntryMode } from "../domain/entry-mode";
 import { formatCode } from "../domain/format-code";
+import { LONGUEUR_MAX_TEXTE, LONGUEUR_MAX_TEXTE_MESSAGE } from "../domain/longueur-max-texte";
 import { requireFilled } from "../domain/require-filled";
 import { isSiretComplete, SIRET_MESSAGE } from "../domain/validate-siret";
 import { TELEPHONE_MESSAGE, TELEPHONE_PATTERN } from "../domain/validate-telephone";
@@ -19,11 +20,13 @@ import {
 } from "./domain/dates-formation";
 import { MODALITE_FORMATION } from "./domain/modalite-formation";
 import { NIVEAU_CERTIFICATION } from "./domain/niveau-certification";
+import { computeRecapitulatif, hasResteACharge } from "./domain/recapitulatif";
 import {
   isNumeroDeclarationActiviteComplete,
   NUMERO_DECLARATION_ACTIVITE_MESSAGE,
 } from "./domain/validate-numero-declaration-activite";
 import { heuresSchema } from "./heures-schema";
+import { montantFacultatifSchema, montantSchema } from "./montant-schema";
 
 const NUMERO_FICHE_RNCP_PATTERN = /^RNCP\d+$/;
 // Les numéros en 08 passent : c'est souvent le standard d'un organisme.
@@ -42,6 +45,7 @@ const REQUIRED_MESSAGES = {
   denominationOrganismeFormation: "Veuillez saisir la dénomination de l’organisme de formation.",
   adresseOrganismeFormation: "Veuillez saisir l’adresse de l’organisme de formation.",
   siretOrganismeFormation: SIRET_MESSAGE,
+  financementResteACharge: "Veuillez indiquer comment vous financerez le reste à charge.",
 } as const;
 
 type RequiredFieldName = keyof typeof REQUIRED_MESSAGES;
@@ -63,6 +67,14 @@ export const REQUIRED_ORGANISME_FORMATION_FIELDS: Record<EntryMode, readonly Req
       "siretOrganismeFormation",
     ],
   };
+
+/** Exigé seulement tant qu'il reste quelque chose à la charge du bénéficiaire. */
+export const REQUIRED_RESTE_A_CHARGE_FIELDS: readonly RequiredFieldName[] = [
+  "financementResteACharge",
+];
+
+/** Une zone de texte facultative, limitée à `LONGUEUR_MAX_TEXTE` caractères. */
+const texteFacultatifSchema = z.string().trim().max(LONGUEUR_MAX_TEXTE, LONGUEUR_MAX_TEXTE_MESSAGE);
 
 const baseFormationSchema = z.object({
   intituleFormation: z.string().trim().min(1, "Veuillez saisir l’intitulé de la formation."),
@@ -116,6 +128,10 @@ const baseFormationSchema = z.object({
   apportFormation: texteObligatoireSchema(
     "Veuillez indiquer en quoi cette formation vous prépare à votre futur métier.",
   ),
+  fraisPedagogiques: montantSchema("Veuillez indiquer les frais pédagogiques."),
+  fraisInscription: montantFacultatifSchema,
+  financementResteACharge: texteFacultatifSchema,
+  autresFrais: texteFacultatifSchema,
 });
 
 /** Les champs que lit le contrôle d'ensemble : il ne s'exécute que s'ils ont le bon type. */
@@ -132,11 +148,18 @@ const refinedFieldsSchema = baseFormationSchema
     siretOrganismeFormation: true,
     numeroDeclarationActivite: true,
   })
-  .extend({ dateDebutFormation: z.string(), dateFinFormation: z.string() });
+  .extend({
+    dateDebutFormation: z.string(),
+    dateFinFormation: z.string(),
+    fraisPedagogiques: z.string(),
+    fraisInscription: z.string(),
+    financementResteACharge: z.string(),
+  });
 
 /**
  * Le schéma du formulaire « Ma formation » ; pour le diplôme comme pour l'organisme, seuls les
  * champs du mode de saisie en cours sont exigés, et la date de fin tombe après la date de début.
+ * Le financement du reste à charge n'est exigé que s'il reste quelque chose à charge.
  */
 export const formationSchema = baseFormationSchema.superRefine(
   (data, ctx) => {
@@ -194,6 +217,9 @@ export const formationSchema = baseFormationSchema.superRefine(
         });
       }
     }
+
+    if (hasResteACharge(computeRecapitulatif(data)))
+      requireFilled(ctx, data, REQUIRED_RESTE_A_CHARGE_FIELDS, REQUIRED_MESSAGES);
   },
   {
     // Sans `when`, zod saute ce contrôle dès qu'un champ est rejeté d'emblée : le diplôme et
@@ -234,6 +260,10 @@ export const FORMATION_FIELD = {
   LIEU_FORMATION: "lieuFormation",
   MOTIVATION_CHOIX_FORMATION: "motivationChoixFormation",
   APPORT_FORMATION: "apportFormation",
+  FRAIS_PEDAGOGIQUES: "fraisPedagogiques",
+  FRAIS_INSCRIPTION: "fraisInscription",
+  FINANCEMENT_RESTE_A_CHARGE: "financementResteACharge",
+  AUTRES_FRAIS: "autresFrais",
 } as const satisfies Record<string, FormationFieldName>;
 
 /** Libellés des champs saisis, partagés par le formulaire et l'annonce de leurs erreurs. */
@@ -263,17 +293,22 @@ export const FORMATION_FIELD_LABEL: Record<
   lieuFormation: "Lieu de la formation",
   motivationChoixFormation: "Pourquoi avez-vous choisi cette formation plutôt qu’une autre ?",
   apportFormation: "En quoi cette formation vous prépare-t-elle à votre futur métier ?",
+  fraisPedagogiques: "Frais pédagogiques",
+  fraisInscription: "Frais d’inscription",
+  financementResteACharge: "Comment financerez-vous le reste à charge ?",
+  autresFrais: "Autres frais liés à la formation",
 };
 
 /** L'aide de « En quoi cette formation vous prépare-t-elle à votre futur métier ? », en deux lignes (maquette 01). */
 export const APPORT_FORMATION_DESCRIPTION =
   "Ce qu’elle vous apporte par rapport aux compétences à acquérir, et les prérequis que vous remplissez.\nVous pourrez déposer dans «\u00a0Mes documents\u00a0» le bilan de positionnement et les justificatifs de prérequis demandés par l’organisme.";
 
-/** Les sections du volet qui portent un compteur ; les suivantes viendront avec leur ticket. */
+/** Les sections du volet, chacune avec son compteur. */
 export const FORMATION_SECTION = {
   FORMATION: "formation",
   ORGANISME_FORMATION: "organismeFormation",
   CHOIX: "choix",
+  COUT_FINANCEMENT: "coutFinancement",
 } as const;
 
 /** Une section du volet, parmi celles de `FORMATION_SECTION`. */
