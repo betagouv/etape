@@ -1,3 +1,4 @@
+import type { KeyboardEventHandler } from "react";
 import type { Control } from "react-hook-form";
 import { EuroIcon } from "lucide-react";
 
@@ -12,7 +13,7 @@ type MontantFieldName =
   | typeof FORMATION_FIELD.FRAIS_INSCRIPTION
   | typeof FORMATION_FIELD.MONTANT_DEMANDE;
 
-/** Ce que reçoit `MontantField` : le champ, le contrôle du formulaire, l'aide sous le libellé et ce qui suit la saisie. */
+/** Ce que reçoit `MontantField` : le champ, le contrôle du formulaire, l'aide sous le libellé, ce qui suit la saisie et ce qui suit une touche. */
 export interface MontantFieldProps {
   name: MontantFieldName;
   control: Control<FormationFormData>;
@@ -20,10 +21,18 @@ export interface MontantFieldProps {
   required?: boolean;
   /** Appelé quand on quitte le champ, une fois son contrôle lancé. */
   onLeave?: () => void;
+  onKeyDown?: KeyboardEventHandler<HTMLInputElement>;
 }
 
 /** Un montant en euros entiers, suivi du symbole « € » dans le champ (frais pédagogiques, frais d'inscription, montant demandé à un financeur). */
-export function MontantField({ name, control, description, required, onLeave }: MontantFieldProps) {
+export function MontantField({
+  name,
+  control,
+  description,
+  required,
+  onLeave,
+  onKeyDown,
+}: MontantFieldProps) {
   return (
     <FormField
       name={name}
@@ -43,6 +52,7 @@ export function MontantField({ name, control, description, required, onLeave }: 
             {...field}
             {...attributes}
             inputMode="numeric"
+            onKeyDown={onKeyDown}
             onBlur={() => {
               field.onBlur();
               onLeave?.();

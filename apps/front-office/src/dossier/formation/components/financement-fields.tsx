@@ -1,4 +1,4 @@
-import { useId, type ReactNode } from "react";
+import { useId, type KeyboardEventHandler, type ReactNode } from "react";
 import { useWatch, type Control } from "react-hook-form";
 
 import { Card, CardTitle } from "@etape/ui/components/card";
@@ -16,24 +16,27 @@ import {
 import { FORMATION_FIELD, FORMATION_FIELD_LABEL, type FormationFormData } from "../schema";
 import { MontantField } from "./montant-field";
 
-/** La surbrillance de la carte qui vient de s'ouvrir, jusqu'à ce que le focus la quitte. */
-export interface FinancementFieldsHighlight {
-  isActive: boolean;
+/** La carte de saisie : son titre, sa surbrillance et ce qu'Entrée fait dans ses champs d'une ligne. */
+export interface FinancementFieldsCard {
+  title: string;
+  /** Vrai quand la carte vient de s'ouvrir, jusqu'à ce que le focus la quitte. */
+  isHighlighted: boolean;
   onFocusLeave: () => void;
+  /** Entrée valide le financement, au lieu d'envoyer tout le volet. */
+  validateOnEnter: KeyboardEventHandler<HTMLInputElement>;
 }
 
-/** Ce que reçoit `FinancementFields` : le formulaire du volet, le titre de la carte, sa surbrillance et ses boutons. */
+/** Ce que reçoit `FinancementFields` : le formulaire du volet, la carte de saisie et ses boutons. */
 export interface FinancementFieldsProps {
   control: Control<FormationFormData>;
-  title: string;
-  highlight: FinancementFieldsHighlight;
+  card: FinancementFieldsCard;
   /** Les boutons du bas de la carte : `FormCardActions`. */
   children: ReactNode;
 }
 
 /** Le financement en cours de saisie : son financeur, précisé pour « Autre », le montant demandé et où en est la demande (maquettes 10 et 11). */
-export function FinancementFields({ control, title, highlight, children }: FinancementFieldsProps) {
-  const focusLeave = useFocusLeave(highlight.onFocusLeave);
+export function FinancementFields({ control, card, children }: FinancementFieldsProps) {
+  const focusLeave = useFocusLeave(card.onFocusLeave);
   const titleId = useId();
   const financeur = useWatch({ control, name: FORMATION_FIELD.FINANCEUR });
 
@@ -42,11 +45,11 @@ export function FinancementFields({ control, title, highlight, children }: Finan
       variant="form"
       role="group"
       aria-labelledby={titleId}
-      data-highlighted={highlight.isActive}
+      data-highlighted={card.isHighlighted}
       {...focusLeave}
     >
       <CardTitle variant="label" asChild>
-        <h4 id={titleId}>{title}</h4>
+        <h4 id={titleId}>{card.title}</h4>
       </CardTitle>
 
       <div className="grid gap-5 sm:grid-cols-2">
@@ -63,6 +66,7 @@ export function FinancementFields({ control, title, highlight, children }: Finan
           control={control}
           description="Le montant demandé à ce financeur"
           required
+          onKeyDown={card.validateOnEnter}
         />
       </div>
 
@@ -73,7 +77,9 @@ export function FinancementFields({ control, title, highlight, children }: Finan
           label={FORMATION_FIELD_LABEL[FORMATION_FIELD.PRECISION_FINANCEUR]}
           required
           description="Par exemple : une aide de votre commune ou d’une association"
-          render={({ field, attributes }) => <Input {...field} {...attributes} />}
+          render={({ field, attributes }) => (
+            <Input {...field} {...attributes} onKeyDown={card.validateOnEnter} />
+          )}
         />
       )}
 

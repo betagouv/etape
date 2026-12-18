@@ -63,10 +63,11 @@ export function Demarches<TFieldValues extends FieldValues, TType extends string
       control={control}
       fields={fields}
       typeLabels={typeLabels}
-      title={formatDemarcheLabel(current.index)}
-      highlight={{
-        isActive: current.isHighlighted,
+      card={{
+        title: formatDemarcheLabel(current.index),
+        isHighlighted: current.isHighlighted,
         onFocusLeave: current.removeHighlight,
+        validateOnEnter: current.validateOnEnter,
       }}
     >
       <FormCardActions

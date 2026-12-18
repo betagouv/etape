@@ -2,7 +2,7 @@ import { useRef, useState, type KeyboardEvent, type RefCallback, type RefObject 
 import { useWatch, type UseFormReturn } from "react-hook-form";
 
 import { useAnnouncement } from "@etape/ui/hooks/use-announcement";
-import { KEY } from "@etape/ui/lib/keys";
+import { isEnterKey } from "@etape/ui/lib/keys";
 
 import { removeById, replaceById } from "@/lib/list-by-id";
 
@@ -236,7 +236,7 @@ export function useDocumentsComplementaires(
   };
 
   const saveOnEnter = (event: KeyboardEvent<HTMLInputElement>): void => {
-    if (event.key !== KEY.ENTER || event.nativeEvent.isComposing) return;
+    if (!isEnterKey(event)) return;
     event.preventDefault();
     void validate();
   };

@@ -13,6 +13,7 @@ import { useForm, type FieldErrors, type UseFormReturn } from "react-hook-form";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 
+import { KEY, type KeyPress } from "@etape/ui/lib/keys";
 import { formatOptionId } from "@etape/ui/lib/option-id";
 
 import { OUI_NON } from "../domain/oui-non";
@@ -263,6 +264,43 @@ describe("useEditableList", () => {
     expect(result.current.current.isOpen).toBe(false);
     expect(result.current.announcement).toBe("Contact 1 enregistré.");
     expect(result.current.form.getValues(FIELD.CURRENT_CONTACT)).toEqual(EMPTY_CURRENT_CONTACT);
+  });
+
+  it("valide la saisie par Entrée dans un champ, sans laisser envoyer le volet ni couper une composition", async () => {
+    const result = renderContacts(OPEN_LEA);
+    const preventDefault = vi.fn();
+    const pressKey = (key: string, isComposing = false): KeyPress => ({
+      key,
+      nativeEvent: { isComposing },
+      preventDefault,
+    });
+
+    act(() => result.current.current.validateOnEnter(pressKey("a")));
+    act(() => result.current.current.validateOnEnter(pressKey(KEY.ENTER, true)));
+    expect(preventDefault).not.toHaveBeenCalled();
+    expect(result.current.list.items).toEqual([]);
+
+    await act(async () => result.current.current.validateOnEnter(pressKey(KEY.ENTER)));
+    expect(preventDefault).toHaveBeenCalledOnce();
+    expect(result.current.list.items).toHaveLength(1);
+    expect(result.current.list.items[0]).toMatchObject(LEA);
+    expect(result.current.current.isOpen).toBe(false);
+  });
+
+  it("montre ce qui manque quand Entrée valide une saisie incomplète, sans rien ajouter", async () => {
+    const result = renderContacts({ isCurrentContactOpen: true });
+
+    await act(async () =>
+      result.current.current.validateOnEnter({
+        key: KEY.ENTER,
+        nativeEvent: { isComposing: false },
+        preventDefault: () => undefined,
+      }),
+    );
+
+    expect(result.current.errors.currentContact?.nom?.message).toBe(REQUIRED_MESSAGES[FIELD.NOM]);
+    expect(result.current.list.items).toEqual([]);
+    expect(result.current.current.isOpen).toBe(true);
   });
 
   it("n'ajoute rien tant que la saisie ne suffit pas à créer l'élément", async () => {

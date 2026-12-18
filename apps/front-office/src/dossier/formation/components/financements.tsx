@@ -42,8 +42,12 @@ export function Financements({ control, state }: FinancementsProps) {
   const currentFinancementCard = current.isOpen && (
     <FinancementFields
       control={control}
-      title={formatFinancementLabel(current.index)}
-      highlight={{ isActive: current.isHighlighted, onFocusLeave: current.removeHighlight }}
+      card={{
+        title: formatFinancementLabel(current.index),
+        isHighlighted: current.isHighlighted,
+        onFocusLeave: current.removeHighlight,
+        validateOnEnter: current.validateOnEnter,
+      }}
     >
       <FormCardActions
         validateLabel="Valider le financement"

@@ -2,6 +2,7 @@ import { useRef, useState, type RefCallback, type RefObject } from "react";
 import { useWatch, type FieldPath, type FieldValues, type UseFormReturn } from "react-hook-form";
 
 import { useAnnouncement } from "@etape/ui/hooks/use-announcement";
+import { isEnterKey, type KeyPress } from "@etape/ui/lib/keys";
 import { formatOptionId } from "@etape/ui/lib/option-id";
 
 import { removeById, replaceById, type Identified } from "@/lib/list-by-id";
@@ -97,6 +98,8 @@ export interface EditableListCurrentState {
   /** Vrai quand la carte d'un nouvel élément vient de s'ouvrir, tant que le focus ne l'a pas quittée. */
   isHighlighted: boolean;
   validate: () => Promise<void>;
+  /** Entrée dans un champ d'une ligne valide la saisie, au lieu d'envoyer tout le volet. */
+  validateOnEnter: (event: KeyPress) => void;
   cancel: () => void;
   removeHighlight: () => void;
 }
@@ -278,6 +281,12 @@ export function useEditableList<
     }
   };
 
+  const validateOnEnter = (event: KeyPress): void => {
+    if (!isEnterKey(event)) return;
+    event.preventDefault();
+    void validate();
+  };
+
   const add = (): void => {
     if (!canAdd) return;
     focusAfterRender(focusFirstField);
@@ -336,6 +345,7 @@ export function useEditableList<
       canCancel: question?.canCancelCurrent(items.length) ?? true,
       isHighlighted,
       validate,
+      validateOnEnter,
       cancel,
       removeHighlight: () => setHighlighted(false),
     },
