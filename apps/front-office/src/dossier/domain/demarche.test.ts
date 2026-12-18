@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 
 import {
   canAddDemarche,
-  canCancelDemarche,
   createCurrentDemarche,
   createDemarche,
   createDemarchesValues,
@@ -229,13 +228,6 @@ describe("canAddDemarche", () => {
     expect(canAddDemarche(19)).toBe(true);
     expect(canAddDemarche(20)).toBe(false);
     expect(MAX_DEMARCHES_MESSAGE).toBe("Vous pouvez déclarer 20 démarches au maximum.");
-  });
-});
-
-describe("canCancelDemarche", () => {
-  it("laisse annuler une saisie dès qu'une démarche est validée, pas la première", () => {
-    expect(canCancelDemarche(0)).toBe(false);
-    expect(canCancelDemarche(1)).toBe(true);
   });
 });
 

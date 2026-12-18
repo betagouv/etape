@@ -1,11 +1,12 @@
 import type { UseFormReturn } from "react-hook-form";
 
 import {
-  useDemarches,
+  createDemarchesListBinding,
   type DemarchesBinding,
   type DemarchesFieldNames,
-  type UseDemarchesResult,
-} from "../../hooks/use-demarches";
+} from "../../demarches-list-binding";
+import type { Demarche } from "../../domain/demarche";
+import { useEditableList, type UseEditableListResult } from "../../hooks/use-editable-list";
 import type { TypeDemarche } from "../domain/type-demarche";
 import { PROJET_FIELD, type ProjetFormData } from "../schema";
 
@@ -18,7 +19,7 @@ export const DEMARCHES_CONSTRUCTION_FIELDS: DemarchesFieldNames<ProjetFormData, 
   piecesJustificatives: PROJET_FIELD.PIECES_JUSTIFICATIVES,
 };
 
-/** Comment les démarches lisent et écrivent le formulaire « Mon projet », pour `useDemarches` et « Mes documents ». */
+/** Comment les démarches lisent et écrivent le formulaire « Mon projet », pour `useEditableList` et « Mes documents ». */
 export function createDemarchesConstructionBinding(
   form: UseFormReturn<ProjetFormData>,
 ): DemarchesBinding<ProjetFormData, TypeDemarche> {
@@ -37,9 +38,12 @@ export function createDemarchesConstructionBinding(
   };
 }
 
-/** Les démarches de construction du projet : `useDemarches`, relié au formulaire « Mon projet ». */
+/** Les démarches de construction du projet : `useEditableList`, relié au formulaire « Mon projet ». */
 export function useDemarchesConstruction(
   form: UseFormReturn<ProjetFormData>,
-): UseDemarchesResult<TypeDemarche> {
-  return useDemarches(form, createDemarchesConstructionBinding(form));
+): UseEditableListResult<Demarche<TypeDemarche>> {
+  return useEditableList(
+    form,
+    createDemarchesListBinding(createDemarchesConstructionBinding(form)),
+  );
 }

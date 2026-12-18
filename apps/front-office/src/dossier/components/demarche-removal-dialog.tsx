@@ -2,8 +2,13 @@ import { Trash2Icon } from "lucide-react";
 
 import { ConfirmationDialog } from "@etape/ui/components/confirmation-dialog";
 
-import { findDemarcheIntitule, formatRemovalMessage, formatRemovalTitle } from "../domain/demarche";
-import type { DemarcheRemoval } from "../hooks/use-demarche-removal";
+import {
+  findDemarcheIntitule,
+  formatRemovalMessage,
+  formatRemovalTitle,
+  type Demarche,
+} from "../domain/demarche";
+import type { ListRemoval } from "../hooks/use-list-removal";
 import { DemarcheTitle } from "./demarche-title";
 import { RemovalPreviewCard } from "./removal-preview-card";
 
@@ -11,7 +16,7 @@ import { RemovalPreviewCard } from "./removal-preview-card";
 export interface DemarcheRemovalDialogProps<TType extends string> {
   isOpen: boolean;
   /** Gardée après la fermeture, le temps que la fenêtre disparaisse. */
-  removal: DemarcheRemoval<TType> | null;
+  removal: ListRemoval<Demarche<TType>> | null;
   typeLabels: Record<TType, string>;
   onCancel: () => void;
   onConfirm: () => void;
@@ -38,7 +43,7 @@ export function DemarcheRemovalDialog<TType extends string>({
       isOpen={isOpen}
       text={{
         title: formatRemovalTitle(items.length),
-        description: formatRemovalMessage(items.length, removal?.isCurrentDemarcheRemoved ?? false),
+        description: formatRemovalMessage(items.length, removal?.isCurrentRemoved ?? false),
       }}
       cancel={{ label: "Annuler", onClick: onCancel }}
       confirm={{
@@ -50,7 +55,7 @@ export function DemarcheRemovalDialog<TType extends string>({
       onCloseFocus={onCloseFocus}
     >
       <ul className="flex flex-col gap-3">
-        {items.map(({ demarche, index }) => (
+        {items.map(({ item: demarche, index }) => (
           <RemovalPreviewCard
             key={demarche.id}
             title={

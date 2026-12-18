@@ -1,11 +1,12 @@
 import type { UseFormReturn } from "react-hook-form";
 
 import {
-  useDemarches,
+  createDemarchesListBinding,
   type DemarchesBinding,
   type DemarchesFieldNames,
-  type UseDemarchesResult,
-} from "../../hooks/use-demarches";
+} from "../../demarches-list-binding";
+import type { Demarche } from "../../domain/demarche";
+import { useEditableList, type UseEditableListResult } from "../../hooks/use-editable-list";
 import type { TypeDemarche } from "../domain/type-demarche";
 import { FUTUR_METIER_FIELD, type FuturMetierFormData } from "../schema";
 
@@ -18,7 +19,7 @@ export const DEMARCHES_DECOUVERTE_FIELDS: DemarchesFieldNames<FuturMetierFormDat
   piecesJustificatives: FUTUR_METIER_FIELD.PIECES_JUSTIFICATIVES,
 };
 
-/** Comment les démarches lisent et écrivent le formulaire « Mon futur métier », pour `useDemarches` et « Mes documents ». */
+/** Comment les démarches lisent et écrivent le formulaire « Mon futur métier », pour `useEditableList` et « Mes documents ». */
 export function createDemarchesDecouverteBinding(
   form: UseFormReturn<FuturMetierFormData>,
 ): DemarchesBinding<FuturMetierFormData, TypeDemarche> {
@@ -37,9 +38,9 @@ export function createDemarchesDecouverteBinding(
   };
 }
 
-/** Les démarches de découverte du métier : `useDemarches`, relié au formulaire « Mon futur métier ». */
+/** Les démarches de découverte du métier : `useEditableList`, relié au formulaire « Mon futur métier ». */
 export function useDemarchesDecouverte(
   form: UseFormReturn<FuturMetierFormData>,
-): UseDemarchesResult<TypeDemarche> {
-  return useDemarches(form, createDemarchesDecouverteBinding(form));
+): UseEditableListResult<Demarche<TypeDemarche>> {
+  return useEditableList(form, createDemarchesListBinding(createDemarchesDecouverteBinding(form)));
 }

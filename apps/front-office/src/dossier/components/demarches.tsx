@@ -13,9 +13,11 @@ import {
   findDemarcheIntitule,
   formatDemarcheLabel,
   MAX_DEMARCHES_MESSAGE,
+  type Demarche,
 } from "../domain/demarche";
 import { OUI_NON_LABEL } from "../domain/oui-non";
-import type { DemarchesFieldNames, UseDemarchesResult } from "../hooks/use-demarches";
+import type { DemarchesFieldNames } from "../demarches-list-binding";
+import type { UseEditableListResult } from "../hooks/use-editable-list";
 import { DemarcheCard } from "./demarche-card";
 import { DemarcheFields } from "./demarche-fields";
 import { DemarcheRemovalDialog } from "./demarche-removal-dialog";
@@ -33,8 +35,8 @@ export interface DemarchesProps<TFieldValues extends FieldValues, TType extends 
   question: DemarchesQuestion;
   /** Le libellé de chaque type de la liste du volet, dans l'ordre d'affichage. */
   typeLabels: Record<TType, string>;
-  /** Ce que rend `useDemarches`, appelé par le volet. */
-  state: UseDemarchesResult<TType>;
+  /** Ce que rend `useEditableList`, appelé par le volet. */
+  state: UseEditableListResult<Demarche<TType>>;
 }
 
 /**
@@ -52,31 +54,27 @@ export function Demarches<TFieldValues extends FieldValues, TType extends string
   state,
 }: DemarchesProps<TFieldValues, TType>) {
   const limitId = useId();
-  const { isAnswerOui, changeAnswer, announcement, currentDemarche, list, removalDialog } = state;
+  const { isAnswerOui, changeAnswer, announcement, current, list, removalDialog } = state;
   const { addButtonRef } = list;
 
   // Une seule saisie à la fois : à la place de la démarche qu'elle modifie, ou après les autres.
-  const currentDemarcheCard = currentDemarche.isOpen && (
+  const currentDemarcheCard = current.isOpen && (
     <DemarcheFields
       control={control}
       fields={fields}
       typeLabels={typeLabels}
-      title={formatDemarcheLabel(currentDemarche.index)}
+      title={formatDemarcheLabel(current.index)}
       highlight={{
-        isActive: currentDemarche.isHighlighted,
-        onFocusLeave: currentDemarche.removeHighlight,
+        isActive: current.isHighlighted,
+        onFocusLeave: current.removeHighlight,
       }}
     >
       <FormCardActions
         validateLabel="Valider la démarche"
-        isFilled={currentDemarche.isFilled}
-        onValidate={currentDemarche.validate}
+        isFilled={current.isFilled}
+        onValidate={current.validate}
         // La première démarche ne s'annule pas : on répond « non » (maquettes 10 et 13).
-        cancel={
-          currentDemarche.canCancel
-            ? { label: "Annuler", onClick: currentDemarche.cancel }
-            : undefined
-        }
+        cancel={current.canCancel ? { label: "Annuler", onClick: current.cancel } : undefined}
       />
     </DemarcheFields>
   );
@@ -94,8 +92,8 @@ export function Demarches<TFieldValues extends FieldValues, TType extends string
 
       {isAnswerOui && (
         <>
-          {list.demarches.map((demarche, index) =>
-            demarche.id === currentDemarche.demarcheId ? (
+          {list.items.map((demarche, index) =>
+            demarche.id === current.itemId ? (
               <Fragment key={demarche.id}>{currentDemarcheCard}</Fragment>
             ) : (
               <DemarcheCard
@@ -105,8 +103,8 @@ export function Demarches<TFieldValues extends FieldValues, TType extends string
                 intitule={findDemarcheIntitule(demarche, typeLabels)}
                 edit={{
                   onClick: () => list.edit(demarche),
-                  isDisabled: currentDemarche.isOpen,
-                  notice: demarche.id === list.blockedDemarcheId ? EDIT_BLOCKED_MESSAGE : undefined,
+                  isDisabled: current.isOpen,
+                  notice: demarche.id === list.blockedItemId ? EDIT_BLOCKED_MESSAGE : undefined,
                   buttonRef: list.registerEditButton(demarche.id),
                 }}
                 remove={{
@@ -117,9 +115,9 @@ export function Demarches<TFieldValues extends FieldValues, TType extends string
             ),
           )}
 
-          {currentDemarche.demarcheId === null && currentDemarcheCard}
+          {current.itemId === null && currentDemarcheCard}
 
-          {!currentDemarche.isOpen && (
+          {!current.isOpen && (
             <div className="flex flex-col items-start gap-2">
               {/* Au maximum, le bouton reste atteignable et dit pourquoi il n'ajoute plus rien. */}
               <Button

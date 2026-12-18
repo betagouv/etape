@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it } from "vitest";
 
 import { EMPTY_CURRENT_DEMARCHE, type CurrentDemarche, type Demarche } from "../../domain/demarche";
 import { OUI_NON } from "../../domain/oui-non";
-import type { UseDemarchesResult } from "../../hooks/use-demarches";
+import type { UseEditableListResult } from "../../hooks/use-editable-list";
 import { TYPE_DEMARCHE, type TypeDemarche } from "../domain/type-demarche";
 import { PROJET_FIELD, type ProjetFormData } from "../schema";
 import { useDemarchesConstruction } from "./use-demarches-construction";
@@ -12,7 +12,7 @@ import { useProjetForm, type UseProjetFormResult } from "./use-projet-form";
 
 afterEach(cleanup);
 
-type Result = UseProjetFormResult & UseDemarchesResult<TypeDemarche>;
+type Result = UseProjetFormResult & UseEditableListResult<Demarche<TypeDemarche>>;
 
 /** Le formulaire du volet et ses démarches, « oui » répondu et saisie en cours remplie de `values`. */
 function renderDemarches(values: Partial<ProjetFormData> = {}): { current: Result } {
@@ -48,7 +48,7 @@ describe("useDemarchesConstruction", () => {
       currentDemarche: { ...EMPTY_CURRENT_DEMARCHE, typeDemarche: TYPE_DEMARCHE.AUTRE },
     });
 
-    await act(() => result.current.currentDemarche.validate());
+    await act(() => result.current.current.validate());
 
     const { errors } = result.current.form.formState;
     expect(errors.currentDemarche?.precisionTypeDemarche?.message).toBe(
@@ -63,7 +63,7 @@ describe("useDemarchesConstruction", () => {
   it("écrit la démarche validée dans le volet et vide la saisie", async () => {
     const result = renderDemarches({ currentDemarche: BILAN });
 
-    await act(() => result.current.currentDemarche.validate());
+    await act(() => result.current.current.validate());
 
     const values = result.current.form.getValues();
     expect(values.demarches).toHaveLength(1);
@@ -77,11 +77,11 @@ describe("useDemarchesConstruction", () => {
     const countFields = (): number => result.current.progress.requiredFieldCount;
     const openCount = countFields();
 
-    await act(() => result.current.currentDemarche.validate());
+    await act(() => result.current.current.validate());
     expect(countFields()).toBe(openCount - 2);
 
     act(() => result.current.list.add());
-    expect(result.current.currentDemarche.isOpen).toBe(true);
+    expect(result.current.current.isOpen).toBe(true);
     expect(countFields()).toBe(openCount);
   });
 

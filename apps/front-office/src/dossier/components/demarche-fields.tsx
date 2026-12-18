@@ -13,7 +13,7 @@ import {
   PIECES_DEMARCHE_DESCRIPTION,
 } from "../domain/demarche";
 import { LONGUEUR_MAX_TEXTE } from "../domain/longueur-max-texte";
-import type { DemarchesFieldNames } from "../hooks/use-demarches";
+import type { DemarchesFieldNames } from "../demarches-list-binding";
 import { CharacterCountField } from "./character-count-field";
 import {
   PiecesJustificativesField,
