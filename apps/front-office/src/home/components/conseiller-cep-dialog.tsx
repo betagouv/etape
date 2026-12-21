@@ -1,11 +1,10 @@
 import type { ReactNode } from "react";
 
-import { Button } from "@etape/ui/components/button";
+import type { TypeProjet } from "@etape/api-contract";
 import {
   Dialog,
-  DialogClose,
   DialogContent,
-  DialogFooter,
+  DialogDescription,
   DialogHeader,
   DialogTitle,
   DialogTopBar,
@@ -13,7 +12,9 @@ import {
 } from "@etape/ui/components/dialog";
 import { Tag } from "@etape/ui/components/tag";
 
-import { TYPE_PROJET_LABELS, type TypeProjet } from "@/dossier/domain/type-projet";
+import { TYPE_PROJET_LABELS } from "@/dossier/domain/type-projet";
+import { useConseillerCepDialog } from "../hooks/use-conseiller-cep-dialog";
+import { ConseillerCepForm } from "./conseiller-cep-form";
 
 /** Ce que reçoit `ConseillerCepDialog` : le type de projet choisi et son bouton d'ouverture. */
 export interface ConseillerCepDialogProps {
@@ -24,10 +25,12 @@ export interface ConseillerCepDialogProps {
 
 /** L'étape « Votre conseiller CEP » de la création d'un projet. */
 export function ConseillerCepDialog({ typeProjet, children }: ConseillerCepDialogProps) {
+  const { isOpen, setOpen, creationStatus, createDossier } = useConseillerCepDialog(typeProjet);
+
   return (
-    <Dialog>
+    <Dialog open={isOpen} onOpenChange={setOpen}>
       <DialogTrigger asChild>{children}</DialogTrigger>
-      <DialogContent size="lg" aria-describedby={undefined}>
+      <DialogContent size="lg">
         <DialogTopBar>
           <Tag status="primary" size="md" multiline>
             {TYPE_PROJET_LABELS[typeProjet]}
@@ -35,14 +38,13 @@ export function ConseillerCepDialog({ typeProjet, children }: ConseillerCepDialo
         </DialogTopBar>
         <DialogHeader>
           <DialogTitle>Votre conseiller CEP</DialogTitle>
+          <DialogDescription>
+            Votre conseiller complète et signe sa partie du dossier. Renseignez son adresse dès
+            maintenant&nbsp;: vous pourrez lui envoyer le lien en un clic, depuis la section Mon
+            CEP, quand vous serez prêt.
+          </DialogDescription>
         </DialogHeader>
-        <DialogFooter>
-          <DialogClose asChild>
-            <Button type="button" variant="outline">
-              Annuler
-            </Button>
-          </DialogClose>
-        </DialogFooter>
+        <ConseillerCepForm creationStatus={creationStatus} onSubmitValid={createDossier} />
       </DialogContent>
     </Dialog>
   );

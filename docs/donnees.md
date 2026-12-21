@@ -10,7 +10,7 @@ L'identité appartient à Keycloak. Ce que la base garde n'en est qu'une
 **projection**, rafraîchie à chaque connexion. Trois raisons de la garder quand
 même, et aucune n'est « pour avoir les données » :
 
-- **une clé locale stable.** Les dossiers à venir doivent se rattacher à quelque
+- **une clé locale stable.** Les dossiers doivent se rattacher à quelque
   chose. Les rattacher au `sub` de Keycloak ferait entrer l'IAM dans toutes les
   tables et casserait l'invariant du dépôt — changer d'IAM revient à réécrire
   `OidcService` seul (`docs/authentification.md`) ;
@@ -175,6 +175,26 @@ un code, et `returnTo` est borné à 512 caractères.
 Cycles de vie et identifiants distincts, Keycloak gère son schéma lui-même
 (Liquibase) et il ne faut pas y toucher, et un dump des données du service ne
 contient pas les empreintes de mots de passe de l'IAM.
+
+## Le dossier du bénéficiaire
+
+La table `dossier` garde ce que le bénéficiaire choisit en créant un projet depuis l'accueil du
+front-office (ticket 237) : `type_projet`, et `email_conseiller` s'il l'a saisi. Le statut est posé
+par l'API, jamais par le front : `BROUILLON`, « Saisie en cours » à l'écran. La date de création est
+`created_at`.
+
+- **Un dossier appartient à un compte** (`account_id`), et n'est lisible que par lui : l'API répond
+  403 à tout autre compte, 404 si le dossier n'existe pas. Pas de table `beneficiaire` tant
+  qu'aucune donnée n'y vivrait.
+- **Le nombre de dossiers n'est pas limité**, du même type ou non.
+- **`email_conseiller` est l'adresse d'un tiers**, donnée par le bénéficiaire. Aucun e-mail ne part à
+  la création, et l'API ne la rend pas tant qu'aucun écran ne l'affiche.
+- **Un compte qui a un dossier ne se supprime pas** (`on delete restrict`), à l'inverse de ses
+  sessions, effacées avec lui.
+
+Les deux routes sont `POST /api/dossier` et `GET /api/dossier/:id`, réservées au front-office : un
+compte du back-office y reçoit 403. Ce que le bénéficiaire saisit
+dans les volets n'est pas encore enregistré.
 
 ## Le référentiel ROME : France Travail fait foi, la base recopie
 
@@ -607,3 +627,6 @@ Supprimer une ligne `account` ferme ses sessions dans la même transaction
 (`on delete cascade`). Cela ne supprime **pas** le compte Keycloak, qui détient
 l'identité et les moyens de connexion : un droit à l'effacement exercé demande
 les deux. Rien n'automatise encore cet enchaînement.
+
+Un compte qui a créé un dossier fait échouer cette suppression : ses lignes `dossier` s'effacent
+d'abord, en connaissance de cause.

@@ -30,8 +30,9 @@ Les tests Vitest couvrent les fonctions pures de `domain/`, sans DOM, et ce qui 
 - `src/main.tsx` — monte `SessionApp` (`packages/session`) : cache, routeur et région `role="status"`.
 - `src/navigation/` — `router.ts` (contexte du routeur : `apiBaseUrl`, `httpClient`, `queryClient` ; `AppErrorScreen` par défaut) et `routes.tsx`, dont chaque route s'accroche à `sessionRootRoute`. Pas de routage par fichiers : `tsc -b` tourne avant Vite et ne trouverait pas `routeTree.gen.ts` (`stack-front.md`, décision 12).
 - `src/navigation/routes.tsx` — toutes les routes des maquettes, y compris celles dont l'écran n'est pas encore intégré (`PlaceholderScreen`).
-- `src/home/` — l'accueil du bénéficiaire sans projet : bienvenue, choix du type de projet, étapes de la demande. « Créer mon projet » ouvre la fenêtre « Votre conseiller CEP », qui ne crée encore rien.
+- `src/home/` — l'accueil du bénéficiaire sans projet : bienvenue, choix du type de projet, étapes de la demande. « Créer mon projet » ouvre la fenêtre « Votre conseiller CEP », qui crée le dossier et l'ouvre sur son premier volet. L'accueil avec projets n'existe pas encore (ticket 235).
 - `src/lib/clients.ts` — `httpClient` et `queryClient`, reliés par `createSessionClients` (`packages/api-client`) : un 401 expire la session.
+- `src/dossier/load-dossier.ts` — le dossier de l'adresse, lu dans l'API par le `loader` de sa route ; absent ou à un autre compte, page introuvable. La saisie des volets, elle, reste dans le navigateur.
 - `src/dossier/dossier-volets-context.ts` — les formulaires des volets vivent sous `DossierScreen` ; les écrans de volet, rendus par l'`Outlet`, les lisent par `useDossierVolets`.
 
 ## Conventions
@@ -42,7 +43,7 @@ Les tests Vitest couvrent les fonctions pures de `domain/`, sans DOM, et ce qui 
 
 ## État et pièges
 
-- **Scaffold** : écrans sur données de démonstration ; seule la session appelle l'API. Ne pas le prendre pour un modèle — le code de référence du front est `apps/simulateur`.
+- **Scaffold** : la session, le dossier (type et statut) et les recherches des volets appellent l'API ; la saisie n'est pas enregistrée. Ne pas le prendre pour un modèle — le code de référence du front est `apps/simulateur`.
 - Toute l'app est derrière la connexion : sans session, la garde de `sessionRootRoute` part vers le formulaire de Keycloak. Il faut l'API et `docker compose up -d` (`docs/authentification.md`).
 - `VITE_API_BASE_URL` est relative (`/api`) et figée au build (déclarée dans `turbo.json`). En local, le proxy de Vite la relaie à l'API sur la même origine : pas de CORS.
 - Le proxy de `vite.config.ts` garde sa forme objet : la forme courte réécrit l'en-tête `Host`, auquel l'API reconnaît le front (421 sinon).

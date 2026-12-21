@@ -131,6 +131,20 @@ function DialogHeader({ className, ...props }: React.ComponentProps<"div">) {
   );
 }
 
+/** Entre l'en-tête et le pied d'une fenêtre `lg` : un formulaire, un encadré. */
+function DialogBody({ className, ...props }: React.ComponentProps<"div">) {
+  return (
+    <div
+      data-slot="dialog-body"
+      className={cn(
+        "flex flex-col gap-5 group-data-[size=lg]/dialog-content:px-5 group-data-[size=lg]/dialog-content:pb-5 sm:group-data-[size=lg]/dialog-content:px-9 sm:group-data-[size=lg]/dialog-content:pb-9",
+        className,
+      )}
+      {...props}
+    />
+  );
+}
+
 function DialogFooter({
   className,
   showCloseButton = false,
@@ -191,6 +205,7 @@ function DialogDescription({
 
 export {
   Dialog,
+  DialogBody,
   DialogClose,
   DialogContent,
   DialogDescription,

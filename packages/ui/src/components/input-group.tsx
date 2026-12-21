@@ -27,6 +27,8 @@ const inputGroupVariants = cva(
     variants: {
       size: {
         default: "h-8 rounded-lg",
+        /** `Size=MD` du kit : 40 px, marges de 16 px. */
+        md: "h-10 rounded-lg [&>input]:px-4",
         lg: "h-12 rounded-lg [&>input]:px-4",
         responsive: "h-11 rounded-lg md:h-8",
       },
@@ -57,8 +59,10 @@ const inputGroupAddonVariants = cva(
   {
     variants: {
       align: {
-        "inline-start": "order-first pl-2.5 group-data-[size=lg]/input-group:pl-4",
-        "inline-end": "order-last pr-2.5 group-data-[size=lg]/input-group:pr-4",
+        "inline-start":
+          "order-first pl-2.5 group-data-[size=lg]/input-group:pl-4 group-data-[size=md]/input-group:pl-4",
+        "inline-end":
+          "order-last pr-2.5 group-data-[size=lg]/input-group:pr-4 group-data-[size=md]/input-group:pr-4",
         // Sous la zone de texte (kit, « InputGroup / Addon Block », Align=End) : 40 px, marges 10 et 8 px.
         "block-end": "order-last min-h-10 w-full justify-between px-2.5 py-2",
       },
@@ -135,7 +139,7 @@ function InputGroupTrigger({ className, ...props }: React.ComponentProps<"button
     <button
       type="button"
       className={cn(
-        "data-[placeholder]:text-muted-foreground flex h-full min-w-0 flex-1 items-center gap-2 bg-transparent px-2.5 text-left text-sm outline-none group-data-[size=lg]/input-group:px-4 disabled:cursor-not-allowed disabled:opacity-50 md:text-sm",
+        "data-[placeholder]:text-muted-foreground flex h-full min-w-0 flex-1 items-center gap-2 bg-transparent px-2.5 text-left text-sm outline-none group-data-[size=lg]/input-group:px-4 group-data-[size=md]/input-group:px-4 disabled:cursor-not-allowed disabled:opacity-50 md:text-sm",
         "[&>span]:truncate",
         className,
       )}

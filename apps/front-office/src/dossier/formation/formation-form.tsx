@@ -1,5 +1,4 @@
 import { Controller, useWatch } from "react-hook-form";
-import { MailIcon } from "lucide-react";
 
 import { FormCheckboxGroup } from "@etape/ui/components/form-checkbox-group";
 import { FormField } from "@etape/ui/components/form-field";
@@ -9,13 +8,13 @@ import {
   FormSectionTitle,
 } from "@etape/ui/components/form-section";
 import { Input } from "@etape/ui/components/input";
-import { InputGroup, InputGroupAddon, InputGroupInput } from "@etape/ui/components/input-group";
 import { Separator } from "@etape/ui/components/separator";
 import { StatusRegion } from "@etape/ui/components/status-region";
 
 import { CharacterCountField } from "../components/character-count-field";
 import { DateField } from "../components/date-field";
 import { SectionCounter } from "../components/section-counter";
+import { EmailInput } from "../components/email-input";
 import { TelephoneInput } from "../components/telephone-input";
 import { VoletErrorsAlert } from "../components/volet-errors-alert";
 import { VoletNotice } from "../components/volet-notice";
@@ -196,12 +195,7 @@ export function FormationForm({ formId, notice, onSubmitValid }: FormationFormPr
               label={FORMATION_FIELD_LABEL.emailOrganismeFormation}
               required
               render={({ field, attributes }) => (
-                <InputGroup>
-                  <InputGroupAddon>
-                    <MailIcon aria-hidden="true" />
-                  </InputGroupAddon>
-                  <InputGroupInput {...field} {...attributes} type="email" autoComplete="off" />
-                </InputGroup>
+                <EmailInput field={field} attributes={attributes} autoComplete="off" />
               )}
             />
           </div>

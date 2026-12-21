@@ -19,4 +19,8 @@ declare module "@tanstack/react-router" {
   interface Register {
     router: typeof router;
   }
+  interface HistoryState {
+    /** Le dossier vient d'être créé : son premier titre prend le focus à l'arrivée. */
+    isNewDossier?: boolean;
+  }
 }

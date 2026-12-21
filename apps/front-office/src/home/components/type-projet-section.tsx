@@ -1,4 +1,5 @@
 import { useId } from "react";
+import { TYPE_PROJET } from "@etape/api-contract";
 import { InfoIcon } from "lucide-react";
 
 import { Alert, AlertActions, AlertDescription, AlertTitle } from "@etape/ui/components/alert";
@@ -7,7 +8,6 @@ import { ExternalLink } from "@etape/ui/components/external-link";
 import { Tag } from "@etape/ui/components/tag";
 
 import { NOM_DISPOSITIF_DD } from "@/dossier/domain/dispositif";
-import { TYPE_PROJET } from "@/dossier/domain/type-projet";
 import { HomeSection } from "./home-section";
 import { TypeProjetCard } from "./type-projet-card";
 

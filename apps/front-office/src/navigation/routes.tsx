@@ -3,10 +3,12 @@ import { createRoute, notFound, redirect } from "@tanstack/react-router";
 
 import { AppLayout } from "@/components/app-layout";
 import { PlaceholderScreen } from "@/components/placeholder-screen";
+import { DossierPendingScreen } from "@/dossier/components/dossier-pending-screen";
 import { DossierScreen } from "@/dossier/components/dossier-screen";
 import { VoletScreen } from "@/dossier/components/volet-screen";
 import { isVoletId } from "@/dossier/domain/volets";
-import { VOLETS_DOSSIER } from "@/dossier/domain/volets-dossier";
+import { FIRST_VOLET_ID } from "@/dossier/domain/volets-dossier";
+import { loadDossier } from "@/dossier/load-dossier";
 import { HomeScreen } from "@/home/components/home-screen";
 import { VOLET_PATH } from "./paths";
 
@@ -30,29 +32,24 @@ const accountRoute = createRoute({
   component: () => <PlaceholderScreen title="Mon profil" />,
 });
 
-const nouveauDossierRoute = createRoute({
-  getParentRoute: () => appLayoutRoute,
-  path: "nouveau-dossier",
-  component: () => <PlaceholderScreen title="Sélectionnez votre dispositif" />,
-});
-
-const typeProjetRoute = createRoute({
-  getParentRoute: () => appLayoutRoute,
-  path: "nouveau-dossier/$dispositif",
-  component: () => <PlaceholderScreen title="Type de projet" />,
-});
-
 const dossierRoute = createRoute({
   getParentRoute: () => appLayoutRoute,
   path: "dossiers/$dossierId",
+  loader: ({ context, params }) => loadDossier(context.queryClient, params.dossierId),
+  // Lu une fois : une relecture en arrière-plan qui échouerait remplacerait l'écran par une
+  // erreur, et la saisie en cours avec lui.
+  staleTime: Infinity,
+  // La saisie d'un dossier ne doit pas passer dans un autre.
+  remountDeps: ({ params }) => params.dossierId,
   component: DossierScreen,
+  pendingComponent: DossierPendingScreen,
 });
 
 const dossierIndexRoute = createRoute({
   getParentRoute: () => dossierRoute,
   path: "/",
   beforeLoad: ({ params }) => {
-    throw redirect({ to: VOLET_PATH, params: { ...params, voletId: VOLETS_DOSSIER[0].id } });
+    throw redirect({ to: VOLET_PATH, params: { ...params, voletId: FIRST_VOLET_ID } });
   },
 });
 
@@ -74,8 +71,6 @@ export const routeTree = sessionRootRoute.addChildren([
   appLayoutRoute.addChildren([
     homeRoute,
     accountRoute,
-    nouveauDossierRoute,
-    typeProjetRoute,
     dossierRoute.addChildren([dossierIndexRoute, voletRoute]),
   ]),
 ]);
