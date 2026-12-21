@@ -112,7 +112,7 @@ export function SessionDialog({
         ) : (
           <>
             {/* Montée avec le dialogue, vide tant que l'action n'a pas échoué. */}
-            <p role="status" className="text-destructive-text text-sm">
+            <p role="status" className="text-destructive-text px-4 pb-4 text-sm empty:pb-0">
               {action.failureMessage}
             </p>
             <AlertDialogFooter>
